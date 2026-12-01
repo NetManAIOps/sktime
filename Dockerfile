@@ -11,15 +11,9 @@
 #   sudo docker run --rm tsbox-playground:latest \
 #     libraryts run --spec '{"task":"forecasting"}' --compact
 #
-# Remote build (Agent Office / agi build service):
-#   agi build submit . --dest <registry>/libraryts:<tag> -o json
-#
-# Mirrors default to pypi.org: measured from the agi build service it is
-# ~700x faster than mirrors.aliyun.com (340 MB/s vs 0.5 MB/s). For CN-only
-# hosts, override with e.g.:
+# Mirrors default to pypi.org. For CN-only hosts, override with e.g.:
 #   --build-arg PIP_INDEX_URL=https://mirrors.aliyun.com/pypi/simple/ \
 #   --build-arg BASE_IMAGE=docker.m.daocloud.io/library/python:3.12-slim
-# (pypi.msh.team/simple is NOT a PyPI proxy — internal packages only.)
 
 ARG BASE_IMAGE=docker.m.daocloud.io/library/python:3.12-slim
 FROM ${BASE_IMAGE}

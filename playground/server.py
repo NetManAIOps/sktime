@@ -7,9 +7,14 @@ import json
 import math
 import mimetypes
 import sys
+import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
+
+# Serialize catalog builds and API computations so Numba's workqueue backend
+# cannot be entered concurrently by the warm-up thread and request handlers.
+COMPUTE_LOCK = threading.Lock()
 
 HERE = Path(__file__).resolve().parent
 STATIC_ROOT = HERE / "static"
@@ -29,7 +34,9 @@ class PlaygroundHandler(BaseHTTPRequestHandler):
     def do_GET(self):
         parsed = urlparse(self.path)
         if parsed.path == "/api/catalog":
-            self._json(build_catalog(include_registered=True))
+            with COMPUTE_LOCK:
+                catalog = build_catalog(include_registered=True)
+            self._json(catalog)
             return
         if parsed.path == "/api/export/script":
             self._export(parsed.query, "code", "text/x-python", "experiment.py")
@@ -86,55 +93,8 @@ class PlaygroundHandler(BaseHTTPRequestHandler):
             length = int(self.headers.get("Content-Length", "0"))
             body = self.rfile.read(length).decode("utf-8")
             spec = json.loads(body) if body else {}
-            if parsed.path == "/api/analyze":
-                from analyzer import run_analysis
-
-                result = run_analysis(spec)
-            elif parsed.path == "/api/dist":
-                from domain_runners import distance_report
-
-                max_instances = int(spec.get("max_instances") or 20)
-                if max_instances < 2:
-                    raise PlaygroundError("max_instances must be >= 2.")
-                result = {
-                    "status": "ok",
-                    **distance_report(
-                        spec.get("dataset_id"),
-                        list(spec.get("metrics") or []),
-                        spec.get("params") or {},
-                        max_instances,
-                    ),
-                }
-            elif parsed.path == "/api/evaluate":
-                from runners import evaluate_saved_run
-
-                saved = get_run(spec.get("run_id") or "")
-                if saved is None:
-                    raise PlaygroundError(
-                        f"Unknown run_id: {spec.get('run_id')!r}; run an experiment first."
-                    )
-                metric_ids = list(spec.get("metrics") or [])
-                if not metric_ids:
-                    raise PlaygroundError("Pick at least one metric to evaluate.")
-                result = evaluate_saved_run(saved, metric_ids)
-            elif parsed.path == "/api/train":
-                from trainer import train as train_model
-
-                result = train_model(spec)
-            elif spec.get("model_id"):
-                # same code path as `libraryts run --model-id`
-                from trainer import run_trained_model
-
-                result = run_trained_model(
-                    spec["model_id"],
-                    spec.get("dataset_id"),
-                    spec.get("params") or {},
-                    spec.get("metrics") or [],
-                )
-                if result.get("run_id"):
-                    RUNS[result["run_id"]] = result
-            else:
-                result = run_experiment(spec)
+            with COMPUTE_LOCK:
+                result = self._compute(parsed.path, spec)
             self._json(result)
         except PlaygroundError as exc:
             self._json({"status": "blocked", "error": str(exc)}, status=200)
@@ -143,6 +103,58 @@ class PlaygroundHandler(BaseHTTPRequestHandler):
                 {"status": "error", "error": f"{type(exc).__name__}: {exc}"},
                 status=500,
             )
+
+    @staticmethod
+    def _compute(path: str, spec: dict):
+        if path == "/api/analyze":
+            from analyzer import run_analysis
+
+            return run_analysis(spec)
+        if path == "/api/dist":
+            from domain_runners import distance_report
+
+            max_instances = int(spec.get("max_instances") or 20)
+            if max_instances < 2:
+                raise PlaygroundError("max_instances must be >= 2.")
+            return {
+                "status": "ok",
+                **distance_report(
+                    spec.get("dataset_id"),
+                    list(spec.get("metrics") or []),
+                    spec.get("params") or {},
+                    max_instances,
+                ),
+            }
+        if path == "/api/evaluate":
+            from runners import evaluate_saved_run
+
+            saved = get_run(spec.get("run_id") or "")
+            if saved is None:
+                raise PlaygroundError(
+                    f"Unknown run_id: {spec.get('run_id')!r}; run an experiment first."
+                )
+            metric_ids = list(spec.get("metrics") or [])
+            if not metric_ids:
+                raise PlaygroundError("Pick at least one metric to evaluate.")
+            return evaluate_saved_run(saved, metric_ids)
+        if path == "/api/train":
+            from trainer import train as train_model
+
+            return train_model(spec)
+        if spec.get("model_id"):
+            # Same code path as `libraryts run --model-id`.
+            from trainer import run_trained_model
+
+            result = run_trained_model(
+                spec["model_id"],
+                spec.get("dataset_id"),
+                spec.get("params") or {},
+                spec.get("metrics") or [],
+            )
+            if result.get("run_id"):
+                RUNS[result["run_id"]] = result
+            return result
+        return run_experiment(spec)
 
     def log_message(self, fmt, *args):
         sys.stderr.write("[%s] %s\n" % (self.log_date_time_string(), fmt % args))
@@ -220,15 +232,14 @@ def main():
     httpd = ThreadingHTTPServer((args.host, args.port), PlaygroundHandler)
     url = f"http://{args.host}:{args.port}"
 
-    import threading
-
     def _warm_catalog():
         # Build the catalog (disk-cached) in the background so the first
         # page load does not pay for discovery.
         try:
-            build_catalog(include_registered=True)
-            if args.refresh_snapshot:
-                sys.stderr.write(f"Catalog snapshot refreshed: {write_snapshot()}\n")
+            with COMPUTE_LOCK:
+                build_catalog(include_registered=True)
+                if args.refresh_snapshot:
+                    sys.stderr.write(f"Catalog snapshot refreshed: {write_snapshot()}\n")
         except Exception as exc:
             sys.stderr.write(f"Catalog warm-up skipped: {type(exc).__name__}: {exc}\n")
 
