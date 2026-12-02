@@ -147,6 +147,9 @@ python3 playground/test_playground.py # unittest suite
 
 Open `http://127.0.0.1:8765`.
 
+For cloud-hosted LibraryTS templates, concurrent E2B rollouts, and live
+execution traces, use the [Alibaba Cloud Agent Sandbox skill](../aliyun-agent-sandbox/SKILL.md).
+
 ### Catalog snapshot (for coding agents)
 
 A read-only JSON mirror of `/api/catalog` is kept at:
