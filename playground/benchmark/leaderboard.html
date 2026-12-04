@@ -57,11 +57,11 @@
   .hero p { margin-top: 18px; color: var(--text-2); max-width: 620px; font-size: 16px; }
 
   /* ---------- stats ---------- */
-  .stats { display: grid; grid-template-columns: repeat(4, 1fr); border-bottom: 1px solid var(--hairline); }
-  .stat { padding: 26px 0 26px; border-left: 1px solid var(--hairline); padding-left: 26px; }
+  .stats { display: grid; grid-template-columns: repeat(5, 1fr); border-bottom: 1px solid var(--hairline); }
+  .stat { padding: 26px 0 26px; border-left: 1px solid var(--hairline); padding-left: 22px; padding-right: 12px; }
   .stat:first-child { border-left: none; padding-left: 0; }
-  .stat .num { font-size: 30px; font-weight: 500; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
-  .stat .lbl { margin-top: 4px; font-size: 12px; letter-spacing: .1em; text-transform: uppercase; color: var(--text-3); }
+  .stat .num { font-size: 28px; font-weight: 500; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+  .stat .lbl { margin-top: 4px; font-size: 11.5px; letter-spacing: .09em; text-transform: uppercase; color: var(--text-3); }
 
   /* ---------- tabs ---------- */
   .tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--hairline); overflow-x: auto; }
@@ -215,9 +215,9 @@
        Click a row for the citation, protocol, and commands.</p>
   </section>
 
-  <section class="stats" id="stats"><div class="stat"><div class="num">327</div><div class="lbl">algorithms tracked</div></div><div class="stat"><div class="num">786</div><div class="lbl">groundtruth claims</div></div><div class="stat"><div class="num">698/786</div><div class="lbl">claims reproduced</div></div><div class="stat"><div class="num">88.8%</div><div class="lbl">reproduction rate</div></div></section>
+  <section class="stats" id="stats"><div class="stat"><div class="num">327</div><div class="lbl">algorithms tracked</div></div><div class="stat"><div class="num">191/327</div><div class="lbl">algorithms run</div></div><div class="stat"><div class="num">58.4%</div><div class="lbl">algorithm coverage</div></div><div class="stat"><div class="num">698/786</div><div class="lbl">claims reproduced</div></div><div class="stat"><div class="num">88.8%</div><div class="lbl">reproduction rate</div></div></section>
 
-  <nav class="tabs" id="tabs"><a class="tab" href="#forecasting" data-task="forecasting">Forecasting<span class="cnt">140</span></a><a class="tab" href="#classification" data-task="classification">Classification<span class="cnt">66</span></a><a class="tab" href="#regression" data-task="regression">Regression<span class="cnt">22</span></a><a class="tab" href="#clustering" data-task="clustering">Clustering<span class="cnt">11</span></a><a class="tab" href="#anomaly_detection" data-task="anomaly_detection">Anomaly Detection<span class="cnt">84</span></a><a class="tab" href="#causal" data-task="causal">Causal Discovery<span class="cnt">4</span></a></nav>
+  <nav class="tabs" id="tabs"><a class="tab" href="#forecasting" data-task="forecasting">Forecasting<span class="cnt">73/140</span></a><a class="tab" href="#classification" data-task="classification">Classification<span class="cnt">46/66</span></a><a class="tab" href="#regression" data-task="regression">Regression<span class="cnt">18/22</span></a><a class="tab" href="#clustering" data-task="clustering">Clustering<span class="cnt">6/11</span></a><a class="tab" href="#anomaly_detection" data-task="anomaly_detection">Anomaly Detection<span class="cnt">45/84</span></a><a class="tab" href="#causal" data-task="causal">Causal Discovery<span class="cnt">3/4</span></a></nav>
 
   <div id="sections">
 <section class="task-section panel" id="task-forecasting">
@@ -225,7 +225,7 @@
     <h2>Forecasting</h2>
     <span class="desc">Predict future values of a series.</span>
   </div>
-  <div class="panel-sub">110 of 140 algorithms runnable in this environment</div>
+  <div class="panel-sub">73 of 140 algorithms run (52.1%) · 110 runnable · 154/183 claims reproduced (84.2%)</div>
 
   <div class="section-label">Algorithms — 71 with tracked claims · 67 not run yet</div>
   <input class="filter" type="search" placeholder="Filter algorithms…" />
@@ -9587,7 +9587,7 @@
     <h2>Classification</h2>
     <span class="desc">Assign series to discrete classes.</span>
   </div>
-  <div class="panel-sub">55 of 66 algorithms runnable in this environment</div>
+  <div class="panel-sub">46 of 66 algorithms run (69.7%) · 55 runnable · 230/249 claims reproduced (92.4%)</div>
 
   <div class="section-label">Algorithms — 47 with tracked claims · 20 not run yet</div>
   <input class="filter" type="search" placeholder="Filter algorithms…" />
@@ -21420,7 +21420,7 @@
     <h2>Regression</h2>
     <span class="desc">Predict a continuous value from a series.</span>
   </div>
-  <div class="panel-sub">21 of 22 algorithms runnable in this environment</div>
+  <div class="panel-sub">18 of 22 algorithms run (81.8%) · 21 runnable · 20/21 claims reproduced (95.2%)</div>
 
   <div class="section-label">Algorithms — 21 with tracked claims · 4 not run yet</div>
   <input class="filter" type="search" placeholder="Filter algorithms…" />
@@ -22627,7 +22627,7 @@
     <h2>Clustering</h2>
     <span class="desc">Group series without labels.</span>
   </div>
-  <div class="panel-sub">7 of 11 algorithms runnable in this environment</div>
+  <div class="panel-sub">6 of 11 algorithms run (54.5%) · 7 runnable · 196/220 claims reproduced (89.1%)</div>
 
   <div class="section-label">Algorithms — 7 with tracked claims · 5 not run yet</div>
   <input class="filter" type="search" placeholder="Filter algorithms…" />
@@ -32640,7 +32640,7 @@
     <h2>Anomaly Detection</h2>
     <span class="desc">Flag anomalous points or segments.</span>
   </div>
-  <div class="panel-sub">84 of 84 algorithms runnable in this environment</div>
+  <div class="panel-sub">45 of 84 algorithms run (53.6%) · 84 runnable · 93/106 claims reproduced (87.7%)</div>
 
   <div class="section-label">Algorithms — 37 with tracked claims · 39 not run yet</div>
   <input class="filter" type="search" placeholder="Filter algorithms…" />
@@ -38023,7 +38023,7 @@
     <h2>Causal Discovery</h2>
     <span class="desc">Recover the causal graph behind the data.</span>
   </div>
-  <div class="panel-sub">1 of 4 algorithms runnable in this environment</div>
+  <div class="panel-sub">3 of 4 algorithms run (75.0%) · 1 runnable · 5/7 claims reproduced (71.4%)</div>
 
   <div class="section-label">Algorithms — 3 with tracked claims · 1 not run yet</div>
   <input class="filter" type="search" placeholder="Filter algorithms…" />
@@ -38384,7 +38384,7 @@
 </section></div>
 
   <footer>
-    Built by LibraryTS · state generated 2026-12-04 05:52:20 UTC · groundtruth curated under
+    Built by LibraryTS · state generated 2026-12-04 06:10:37 UTC · groundtruth curated under
     <code>playground/benchmark/groundtruth/</code> ·
     re-run with <code>python playground/benchmark/reproduce.py</code> ·
     refresh with <code>python playground/benchmark/build_state.py</code>

@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-04T05:52:20.221343+00:00",
+  "generated_at": "2026-12-04T06:10:37.715346+00:00",
   "catalog_source": "snapshot",
   "tasks": [
     {
@@ -7,42 +7,54 @@
       "name": "Forecasting",
       "description": "Predict future values of a series.",
       "algorithm_count": 140,
-      "enabled_count": 110
+      "enabled_count": 110,
+      "algorithms_run": 73,
+      "algorithms_run_pct": 52.1
     },
     {
       "id": "classification",
       "name": "Classification",
       "description": "Assign series to discrete classes.",
       "algorithm_count": 66,
-      "enabled_count": 55
+      "enabled_count": 55,
+      "algorithms_run": 46,
+      "algorithms_run_pct": 69.7
     },
     {
       "id": "regression",
       "name": "Regression",
       "description": "Predict a continuous value from a series.",
       "algorithm_count": 22,
-      "enabled_count": 21
+      "enabled_count": 21,
+      "algorithms_run": 18,
+      "algorithms_run_pct": 81.8
     },
     {
       "id": "clustering",
       "name": "Clustering",
       "description": "Group series without labels.",
       "algorithm_count": 11,
-      "enabled_count": 7
+      "enabled_count": 7,
+      "algorithms_run": 6,
+      "algorithms_run_pct": 54.5
     },
     {
       "id": "anomaly_detection",
       "name": "Anomaly Detection",
       "description": "Flag anomalous points or segments.",
       "algorithm_count": 84,
-      "enabled_count": 84
+      "enabled_count": 84,
+      "algorithms_run": 45,
+      "algorithms_run_pct": 53.6
     },
     {
       "id": "causal",
       "name": "Causal Discovery",
       "description": "Recover the causal graph behind the data.",
       "algorithm_count": 4,
-      "enabled_count": 1
+      "enabled_count": 1,
+      "algorithms_run": 3,
+      "algorithms_run_pct": 75.0
     }
   ],
   "algorithms": {
@@ -45632,6 +45644,9 @@
     }
   ],
   "summary": {
+    "algorithms_total": 327,
+    "algorithms_run": 191,
+    "algorithms_run_pct": 58.4,
     "entries": 786,
     "reproduced": 698,
     "deviation": 88,

@@ -283,6 +283,12 @@ def render_notrun_row(alg: dict) -> str:
 </div>"""
 
 
+def _count_algorithms_run(algs: list[dict], entries: list[dict]) -> int:
+    """Count catalog algorithms in a task that have at least one non-pending run."""
+    ran_keys = {e["algorithm"] for e in entries if e["status"] != "pending"}
+    return sum(1 for a in algs if a["name"] in ran_keys or a["id"] in ran_keys)
+
+
 def render_section(task: dict, entries: list[dict], algs: list[dict]) -> str:
     groups: dict[str, list[dict]] = {}
     for e in entries:
@@ -301,6 +307,9 @@ def render_section(task: dict, entries: list[dict], algs: list[dict]) -> str:
             '<div class="empty">No algorithms or groundtruth claims yet for this task — '
             "add one under <code>playground/benchmark/groundtruth/</code>.</div>"
         )
+    run_claims = sum(1 for e in entries if e["status"] in ("reproduced", "deviation", "error"))
+    repro_claims = sum(1 for e in entries if e["status"] == "reproduced")
+    repro_pct = f"{round(100 * repro_claims / run_claims, 1)}%" if run_claims else "—"
     label = f"Algorithms — {len(ordered)} with tracked claims · {len(notrun)} not run yet"
     return f"""
 <section class="task-section panel" id="task-{esc(task['id'])}">
@@ -308,7 +317,7 @@ def render_section(task: dict, entries: list[dict], algs: list[dict]) -> str:
     <h2>{esc(task['name'])}</h2>
     <span class="desc">{esc(task['description'])}</span>
   </div>
-  <div class="panel-sub">{task['enabled_count']} of {task['algorithm_count']} algorithms runnable in this environment</div>
+  <div class="panel-sub">{task['algorithms_run']} of {task['algorithm_count']} algorithms run ({task['algorithms_run_pct']}%) · {task['enabled_count']} runnable · {repro_claims}/{run_claims} claims reproduced ({repro_pct})</div>
 
   <div class="section-label">{esc(label)}</div>
   <input class="filter" type="search" placeholder="Filter algorithms…" />
@@ -317,12 +326,18 @@ def render_section(task: dict, entries: list[dict], algs: list[dict]) -> str:
 
 
 def render_stats(summary: dict, total_algorithms: int) -> str:
-    pct = "—" if summary["reproduced_pct"] is None else f"{summary['reproduced_pct']}%"
+    run_pct = (
+        "—"
+        if summary.get("algorithms_run_pct") is None
+        else f"{summary['algorithms_run_pct']}%"
+    )
+    repro_pct = "—" if summary["reproduced_pct"] is None else f"{summary['reproduced_pct']}%"
     cells = [
         (total_algorithms, "algorithms tracked"),
-        (summary["entries"], "groundtruth claims"),
+        (f"{summary['algorithms_run']}/{total_algorithms}", "algorithms run"),
+        (run_pct, "algorithm coverage"),
         (f"{summary['reproduced']}/{summary['run_total']}", "claims reproduced"),
-        (pct, "reproduction rate"),
+        (repro_pct, "reproduction rate"),
     ]
     return "".join(
         f'<div class="stat"><div class="num">{esc(n)}</div>'
@@ -334,7 +349,7 @@ def render_stats(summary: dict, total_algorithms: int) -> str:
 def render_tabs(tasks: list[dict]) -> str:
     return "".join(
         f'<a class="tab" href="#{esc(t["id"])}" data-task="{esc(t["id"])}">'
-        f'{esc(t["name"])}<span class="cnt">{t["algorithm_count"]}</span></a>'
+        f'{esc(t["name"])}<span class="cnt">{t["algorithms_run"]}/{t["algorithm_count"]}</span></a>'
         for t in tasks
     )
 
@@ -390,22 +405,39 @@ def main() -> int:
 
     reproduced = count("reproduced")
     run_total = reproduced + count("deviation") + count("error")
-    state = {
-        "generated_at": datetime.datetime.now(datetime.timezone.utc).isoformat(),
-        "catalog_source": "live" if not args.snapshot else "snapshot",
-        "tasks": [
+    tasks_summary = []
+    for tid, name, desc in TASKS:
+        task_algs = algorithms.get(tid, [])
+        task_entries = [e for e in entries if e["task"] == tid]
+        alg_total = len(task_algs)
+        alg_run = _count_algorithms_run(task_algs, task_entries)
+        tasks_summary.append(
             {
                 "id": tid,
                 "name": name,
                 "description": desc,
-                "algorithm_count": len(algorithms.get(tid, [])),
-                "enabled_count": sum(1 for a in algorithms.get(tid, []) if a["enabled"]),
+                "algorithm_count": alg_total,
+                "enabled_count": sum(1 for a in task_algs if a["enabled"]),
+                "algorithms_run": alg_run,
+                "algorithms_run_pct": round(100 * alg_run / alg_total, 1) if alg_total else 0.0,
             }
-            for tid, name, desc in TASKS
-        ],
+        )
+    total_algorithms = sum(t["algorithm_count"] for t in tasks_summary)
+    total_algorithms_run = sum(t["algorithms_run"] for t in tasks_summary)
+    state = {
+        "generated_at": datetime.datetime.now(datetime.timezone.utc).isoformat(),
+        "catalog_source": "live" if not args.snapshot else "snapshot",
+        "tasks": tasks_summary,
         "algorithms": {tid: algorithms.get(tid, []) for tid, _, _ in TASKS},
         "entries": entries,
         "summary": {
+            "algorithms_total": total_algorithms,
+            "algorithms_run": total_algorithms_run,
+            "algorithms_run_pct": (
+                round(100 * total_algorithms_run / total_algorithms, 1)
+                if total_algorithms
+                else None
+            ),
             "entries": len(entries),
             "reproduced": reproduced,
             "deviation": count("deviation"),
