@@ -63,6 +63,7 @@ from __future__ import annotations
 import datetime
 import json
 import shutil
+import tempfile
 from pathlib import Path
 
 from runners import PlaygroundError
@@ -100,6 +101,14 @@ def read_manifest(model_dir: str | Path) -> dict:
     return json.loads(path.read_text(encoding="utf-8"))
 
 
+def _save_zip_artifact(estimator, dest_zip: Path) -> None:
+    """Save via a local temp directory so FUSE/object mounts never corrupt archives."""
+    with tempfile.TemporaryDirectory() as tmp_dir:
+        tmp_base = Path(tmp_dir) / "artifact"
+        estimator.save(tmp_base).close()
+        shutil.copyfile(Path(tmp_dir) / "artifact.zip", dest_zip)
+
+
 def save_sktime_model(
     estimator,
     *,
@@ -133,10 +142,10 @@ def save_sktime_model(
         shutil.rmtree(model_dir)
     model_dir.mkdir(parents=True)
     try:
-        estimator.save(model_dir / "model").close()
+        _save_zip_artifact(estimator, model_dir / MODEL_ARTIFACT)
         artifacts = {"model": MODEL_ARTIFACT, "preprocessor": None}
         if preprocessor is not None:
-            preprocessor.save(model_dir / "preprocessor").close()
+            _save_zip_artifact(preprocessor, model_dir / PREPROCESSOR_ARTIFACT)
             artifacts["preprocessor"] = PREPROCESSOR_ARTIFACT
     except Exception as exc:
         shutil.rmtree(model_dir, ignore_errors=True)
@@ -163,11 +172,15 @@ def save_sktime_model(
 
 
 def _load_artifact(model_dir: str | Path, name: str):
-    # sktime.base.load dispatches to the concrete class's loader; the base
-    # class loader drops the keras model of deep-learning estimators.
+    # sktime.base.load dispatches to the concrete class's loader; copy to a
+    # local temp file first so loaders that unzip next to the archive work on FUSE.
     from sktime.base import load
 
-    return load(Path(model_dir) / name)
+    src = Path(model_dir) / name
+    with tempfile.TemporaryDirectory() as tmp_dir:
+        local_zip = Path(tmp_dir) / Path(name).name
+        shutil.copyfile(src, local_zip)
+        return load(local_zip)
 
 
 def load_sktime_model(model_dir: str | Path):
@@ -233,7 +246,7 @@ def save_sktime_multiseries_model(
                 )
             sub = Path("series") / f"{i:04d}"
             (model_dir / sub).mkdir(parents=True, exist_ok=True)
-            estimator.save(model_dir / sub / "model").close()
+            _save_zip_artifact(estimator, model_dir / sub / MODEL_ARTIFACT)
             series_entries.append(
                 {"name": name, "artifact": str(sub / MODEL_ARTIFACT)}
             )

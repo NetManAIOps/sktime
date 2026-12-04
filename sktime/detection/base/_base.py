@@ -1156,3 +1156,55 @@ class BaseDetector(BaseEstimator):
             return BaseDetector._empty_sparse()
         change_points = y_sparse.set_index("ilocs").index.left
         return change_points
+
+    def save(self, path=None, serialization_format="pickle"):
+        """Save serialized self to bytes-like object or to (.zip) file.
+
+        Writes ``_metadata`` and ``_obj`` directly into the destination zip
+        archive when ``path`` is provided, avoiding intermediate directory
+        round-trips that can yield stale or empty reads on FUSE mounts.
+        """
+        if path is None:
+            return super().save(path=None, serialization_format=serialization_format)
+
+        import io
+        import os
+        import pickle
+        from pathlib import Path
+        from zipfile import ZipFile
+
+        from sktime.base._base import SERIALIZATION_FORMATS
+        from sktime.utils.dependencies import _check_soft_dependencies
+
+        if serialization_format not in SERIALIZATION_FORMATS:
+            raise ValueError(
+                f"The provided `serialization_format`='{serialization_format}' "
+                "is not yet supported. The possible formats are: "
+                f"{SERIALIZATION_FORMATS}."
+            )
+        if not isinstance(path, (str, Path)):
+            raise TypeError(
+                "`path` is expected to either be a string or a Path object "
+                f"but found of type:{type(path)}."
+            )
+
+        path = Path(path)
+        if serialization_format == "cloudpickle":
+            _check_soft_dependencies("cloudpickle", severity="error")
+            import cloudpickle as serializer
+        else:
+            serializer = pickle
+
+        meta_bytes = serializer.dumps(type(self))
+        obj_bytes = serializer.dumps(self)
+        zip_path = path.with_name(f"{path.stem}.zip")
+        buf = io.BytesIO()
+        with ZipFile(buf, "w") as zf:
+            zf.writestr("_metadata", meta_bytes)
+            zf.writestr("_obj", obj_bytes)
+        zip_bytes = buf.getvalue()
+        with open(zip_path, "wb") as f:
+            f.write(zip_bytes)
+            f.flush()
+            os.fsync(f.fileno())
+        return ZipFile(io.BytesIO(zip_bytes))

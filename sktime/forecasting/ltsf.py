@@ -78,10 +78,12 @@ class LTSFLinearForecaster(BaseDeepNetworkPyTorch):
         # estimator type vars inherited from BaseDeepNetworkPyTorch
     }
 
+    _use_zscore = True
+
     def __init__(
         self,
-        seq_len,
-        pred_len,
+        seq_len=96,
+        pred_len=96,
         *,
         num_epochs=16,
         batch_size=8,
@@ -143,10 +145,15 @@ class LTSFLinearForecaster(BaseDeepNetworkPyTorch):
     def _build_network(self, fh):
         from sktime.networks.ltsf.models.linear import LTSFLinearNetwork
 
+        in_channels = (
+            self._y.shape[-1]
+            if getattr(self, "_y", None) is not None and self.in_channels == 1
+            else self.in_channels
+        )
         return LTSFLinearNetwork(
             self.seq_len,
             fh,
-            self.in_channels,
+            in_channels,
             self.individual,
         )._build()
 
@@ -264,10 +271,12 @@ class LTSFDLinearForecaster(BaseDeepNetworkPyTorch):
         # estimator type vars inherited from BaseDeepNetworkPyTorch
     }
 
+    _use_zscore = True
+
     def __init__(
         self,
-        seq_len,
-        pred_len,
+        seq_len=96,
+        pred_len=96,
         *,
         num_epochs=16,
         batch_size=8,
@@ -329,10 +338,15 @@ class LTSFDLinearForecaster(BaseDeepNetworkPyTorch):
     def _build_network(self, fh):
         from sktime.networks.ltsf.models.linear import LTSFDLinearNetwork
 
+        in_channels = (
+            self._y.shape[-1]
+            if getattr(self, "_y", None) is not None and self.in_channels == 1
+            else self.in_channels
+        )
         return LTSFDLinearNetwork(
             self.seq_len,
             fh,
-            self.in_channels,
+            in_channels,
             self.individual,
         )._build()
 
@@ -450,10 +464,12 @@ class LTSFNLinearForecaster(BaseDeepNetworkPyTorch):
         # estimator type vars inherited from BaseDeepNetworkPyTorch
     }
 
+    _use_zscore = True
+
     def __init__(
         self,
-        seq_len,
-        pred_len,
+        seq_len=96,
+        pred_len=96,
         *,
         num_epochs=16,
         batch_size=8,
@@ -515,10 +531,15 @@ class LTSFNLinearForecaster(BaseDeepNetworkPyTorch):
     def _build_network(self, fh):
         from sktime.networks.ltsf.models.linear import LTSFNLinearNetwork
 
+        in_channels = (
+            self._y.shape[-1]
+            if getattr(self, "_y", None) is not None and self.in_channels == 1
+            else self.in_channels
+        )
         return LTSFNLinearNetwork(
             self.seq_len,
             fh,
-            self.in_channels,
+            in_channels,
             self.individual,
         )._build()
 
@@ -660,11 +681,13 @@ class LTSFTransformerForecaster(BaseDeepNetworkPyTorch):
         # estimator type vars inherited from BaseDeepNetworkPyTorch
     }
 
+    _use_zscore = True
+
     def __init__(
         self,
-        seq_len,
-        context_len,
-        pred_len,
+        seq_len=96,
+        context_len=48,
+        pred_len=96,
         *,
         num_epochs=16,
         batch_size=8,
@@ -878,6 +901,76 @@ class LTSFTransformerForecaster(BaseDeepNetworkPyTorch):
             activation=self.activation,
             c_out=self.c_out,
         )._build()
+
+    def predict_windows(self, y, starts, horizon, batch_size=256):
+        """Refit-free rolling-window predictions for LTSFTransformerForecaster."""
+        import torch
+
+        if horizon > self._pred_len:
+            raise ValueError(f"horizon {horizon} exceeds pred_len {self._pred_len}")
+        values = y.to_numpy(dtype=np.float32) if "np" in globals() else __import__("numpy").asarray(y.to_numpy(), dtype="float32")
+        if getattr(self, "_std", None) is not None and getattr(self, "_mean", None) is not None:
+            values = (values - self._mean) / self._std
+        marks = None
+        if self._temporal_encoding:
+            from sktime.networks.ltsf.utils.timefeatures import generate_temporal_features
+
+            marks = generate_temporal_features(
+                index=y.index,
+                temporal_encoding_type=self.temporal_encoding_type,
+                freq=self.freq,
+            )
+
+        seq_len, ctx_len, pred_len = self.seq_len, self.context_len, self._pred_len
+        n_cols = values.shape[1]
+        self.network.eval()
+        outputs = []
+        with torch.no_grad():
+            for i in range(0, len(starts), batch_size):
+                batch = starts[i : i + batch_size]
+                x_enc = torch.stack(
+                    [torch.from_numpy(values[s - seq_len : s]).float() for s in batch]
+                )
+                dec_zeros = torch.zeros(len(batch), pred_len, n_cols)
+                dec_ctx = torch.stack(
+                    [torch.from_numpy(values[s - ctx_len : s]).float() for s in batch]
+                )
+                x_dec = torch.cat([dec_ctx, dec_zeros], dim=1)
+                if marks is not None:
+                    x_mark_enc = torch.stack(
+                        [torch.from_numpy(marks[s - seq_len : s]).float() for s in batch]
+                    )
+                    last_mark = marks[-1:]
+                    mark_dec_list = []
+                    for s in batch:
+                        if s + pred_len <= len(marks):
+                            m = marks[s - ctx_len : s + pred_len]
+                        else:
+                            avail = marks[s - ctx_len :]
+                            pad = __import__("numpy").repeat(
+                                last_mark, ctx_len + pred_len - len(avail), axis=0
+                            )
+                            m = __import__("numpy").concatenate([avail, pad], axis=0)
+                        mark_dec_list.append(torch.from_numpy(m).float())
+                    x_mark_dec = torch.stack(mark_dec_list)
+                else:
+                    x_mark_enc = torch.empty((len(batch), seq_len, 0)).float()
+                    x_mark_dec = torch.empty((len(batch), ctx_len + pred_len, 0)).float()
+
+                out = self.network(
+                    {
+                        "x_enc": x_enc,
+                        "x_mark_enc": x_mark_enc,
+                        "x_dec": x_dec,
+                        "x_mark_dec": x_mark_dec,
+                    }
+                )
+                outputs.append(out[:, :horizon, :].detach().cpu().numpy())
+        np_mod = __import__("numpy")
+        pred = np_mod.concatenate(outputs, axis=0)
+        if getattr(self, "_std", None) is not None and getattr(self, "_mean", None) is not None:
+            pred = pred * self._std + self._mean
+        return pred
 
     @classmethod
     def get_test_params(cls, parameter_set="default"):

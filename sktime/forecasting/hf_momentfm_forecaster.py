@@ -146,12 +146,11 @@ class MomentFMForecaster(_BaseGlobalForecaster):
             "pd_multiindex_hier",
         ],
         "capability:exogenous": False,
-        "requires-fh-in-fit": True,
+        "requires-fh-in-fit": False,
         "python_dependencies": [
             "torch",
             "tqdm",
-            "huggingface-hub",
-            "hf-xet",
+            "huggingface_hub",
             # "momentfm",
             "accelerate",
             "transformers",
@@ -188,6 +187,7 @@ class MomentFMForecaster(_BaseGlobalForecaster):
         criterion=None,
         config=None,
         return_model_to_cpu=False,
+        pred_len=96,
     ):
         super().__init__()
         from torch.nn import MSELoss
@@ -214,8 +214,9 @@ class MomentFMForecaster(_BaseGlobalForecaster):
         self._criterion = self.criterion if self.criterion else MSELoss()
         self._moment_seq_len = 512
         self.return_model_to_cpu = return_model_to_cpu
+        self.pred_len = pred_len
 
-    def _fit(self, fh, y, X=None):
+    def _fit(self, y, fh=None, X=None):
         """Assumes y is a single or multivariate time series."""
         from accelerate import Accelerator
         from torch.optim import Adam
@@ -224,7 +225,12 @@ class MomentFMForecaster(_BaseGlobalForecaster):
 
         from sktime.libs.momentfm import MOMENTPipeline
 
-        # keep a copy of y in case y is None in predict
+        vals = y.to_numpy(dtype=np.float32)
+        self._mean = np.mean(vals, axis=0)
+        std = np.std(vals, axis=0)
+        self._std = np.where(std == 0, 1.0, std)
+        y = pd.DataFrame((vals - self._mean) / self._std, index=y.index, columns=y.columns)
+
         self._y = y
         self._y_index = self._y.index
         self._y_cols = self._y.columns
@@ -276,9 +282,11 @@ class MomentFMForecaster(_BaseGlobalForecaster):
         max_epoch = self.epochs
         if fh is not None:
             self._fh_input = max(fh.to_relative(self.cutoff))
-        self._fh = self._fh_input if fh is not None else self._fh_config
-        # self._model_fh is guaranteed to be an int value
-        self._model_fh = self._fh
+            self._model_fh = self._fh_input
+        elif self._fh_config is not None:
+            self._model_fh = self._fh_config
+        else:
+            self._model_fh = int(self.pred_len)
         # revert self._fh back to fh to pass checks
         self._fh = fh
 
@@ -383,8 +391,12 @@ class MomentFMForecaster(_BaseGlobalForecaster):
         # use y values from fit if y is None in predict
         if y is None:
             y = self._y
+        if fh is None:
+            fh = self.fh if self._fh is None else self._fh
+        else:
+            fh = fh.to_relative(self.cutoff)
 
-        index = self._fh.to_absolute_index(self.cutoff)
+        index = fh.to_absolute_index(self.cutoff)
         from torch import from_numpy
 
         self.model = self.model.to(self._device)
@@ -444,6 +456,8 @@ class MomentFMForecaster(_BaseGlobalForecaster):
         pred = forecast_output.detach().cpu().numpy()
         # revert back to (B, S, C)
         pred = np.transpose(pred, (0, 2, 1))
+        if getattr(self, "_std", None) is not None and getattr(self, "_mean", None) is not None:
+            pred = pred * self._std + self._mean
 
         if isinstance(y.index, pd.MultiIndex):
             ins = np.array(list(np.unique(y.index.droplevel(-1)).repeat(pred.shape[1])))
@@ -485,6 +499,39 @@ class MomentFMForecaster(_BaseGlobalForecaster):
             empty_cache()
 
         return df_pred
+
+    def predict_windows(self, y, starts, horizon, batch_size=32):
+        """Refit-free rolling-window predictions."""
+        from torch import from_numpy, no_grad
+
+        if horizon > self._model_fh:
+            raise ValueError(f"horizon {horizon} exceeds forecast_horizon {self._model_fh}")
+        values = y.to_numpy(dtype=np.float32)
+        if getattr(self, "_std", None) is not None and getattr(self, "_mean", None) is not None:
+            values = (values - self._mean) / self._std
+        self.model = self.model.to(self._device)
+        self.model.eval()
+        ctx_len = self._seq_len
+        outputs = []
+        with no_grad():
+            for i in range(0, len(starts), batch_size):
+                batch = starts[i : i + batch_size]
+                arr = np.stack([values[s - ctx_len : s] for s in batch], axis=0)
+                if ctx_len < self._moment_seq_len:
+                    arr = _create_padding(
+                        arr, (len(batch), self._moment_seq_len - ctx_len, arr.shape[2])
+                    )
+                    mask = _create_mask(ctx_len, self._moment_seq_len - ctx_len)
+                else:
+                    mask = _create_mask(self._moment_seq_len)
+                y_t = from_numpy(arr.transpose(0, 2, 1)).float().to(self._device)
+                m_t = mask.to(self._device)
+                out = self.model(x_enc=y_t, mask=m_t).forecast.detach().cpu().numpy()
+                outputs.append(np.transpose(out, (0, 2, 1))[:, :horizon, :])
+        pred = np.concatenate(outputs, axis=0)
+        if getattr(self, "_std", None) is not None and getattr(self, "_mean", None) is not None:
+            pred = pred * self._std + self._mean
+        return pred
 
     @classmethod
     def get_test_params(cls, parameter_set="default"):

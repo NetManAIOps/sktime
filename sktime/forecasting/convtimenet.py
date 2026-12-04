@@ -163,11 +163,13 @@ class ConvTimeNetForecaster(_pytorch.BaseDeepNetworkPyTorch):
         "tests:vm": True,
     }
 
+    _use_zscore = True
+
     def __init__(
         self,
-        context_window,
-        patch_ks,
-        patch_sd,
+        context_window=96,
+        patch_ks=8,
+        patch_sd=4,
         dw_ks=(9, 3),
         d_model=64,
         d_ff=256,
@@ -192,8 +194,10 @@ class ConvTimeNetForecaster(_pytorch.BaseDeepNetworkPyTorch):
         lr=0.001,
         device="cpu",
         random_state=None,
+        pred_len=96,
     ):
         self.context_window = context_window
+        self.pred_len = pred_len
         self.patch_ks = patch_ks
         self.patch_sd = patch_sd
         self.dw_ks = dw_ks
@@ -332,7 +336,7 @@ class ConvTimeNetForecaster(_pytorch.BaseDeepNetworkPyTorch):
         dataset = _pytorch.PyTorchTrainDataset(
             y=y,
             seq_len=self.network.seq_len,
-            fh=self._fh.to_relative(self.cutoff)._values[-1],
+            fh=self.network.pred_len,
         )
 
         # Check if we need to drop the last batch to avoid single sample

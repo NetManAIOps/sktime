@@ -83,7 +83,7 @@ class TimeLLMForecaster(BaseForecaster):
         "y_inner_mtype": "pd.DataFrame",
         "X_inner_mtype": "pd.DataFrame",
         "capability:exogenous": False,
-        "requires-fh-in-fit": True,
+        "requires-fh-in-fit": False,
         # testing configuration
         # ---------------------
         "tests:vm": True,
@@ -226,18 +226,25 @@ class TimeLLMForecaster(BaseForecaster):
         y_pred : pd.DataFrame
             Point predictions
         """
+        if fh is None:
+            fh = self.fh
+        fh_rel = fh.to_relative(self.cutoff)
+        n_cols = self.last_values.shape[1]
+        seq = self.last_values.values[-self.seq_len :]
         X_tensor = (
-            torch.tensor(self.last_values.values).reshape(1, -1, 1).to(self.device_)
+            torch.tensor(seq).reshape(1, len(seq), n_cols).to(self.device_)
         )
         X_tensor = X_tensor.to(torch.float32)
-        res = self.model_.forward(
-            X_tensor, x_mark_enc=None, x_mark_dec=None, x_dec=None
-        )
+        with torch.no_grad():
+            res = self.model_.forward(
+                X_tensor, x_mark_enc=None, x_mark_dec=None, x_dec=None
+            )
 
         forecast_index = fh.to_absolute(self.cutoff).to_pandas()
+        pred_np = res[0, fh_rel._values.values - 1, :].detach().to(torch.float32).cpu().numpy()
 
         y_pred = pd.DataFrame(
-            data=res.detach().cpu().numpy().flatten(),
+            data=pred_np,
             index=forecast_index,
             columns=self.last_values.columns,
         )

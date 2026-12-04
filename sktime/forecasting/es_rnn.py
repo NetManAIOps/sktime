@@ -157,6 +157,7 @@ class ESRNNForecaster(BaseDeepNetworkPyTorch):
         criterion_kwargs=None,
         custom_dataset_train=None,
         custom_dataset_pred=None,
+        pred_len=12,
     ) -> None:
         super().__init__()
         self.hidden_size = hidden_size
@@ -175,6 +176,7 @@ class ESRNNForecaster(BaseDeepNetworkPyTorch):
         self.custom_dataset_train = custom_dataset_train
         self.custom_dataset_pred = custom_dataset_pred
         self.lr = lr
+        self.pred_len = pred_len
         if _check_soft_dependencies("torch", severity="none"):
             import torch
 

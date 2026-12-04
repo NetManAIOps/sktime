@@ -165,14 +165,21 @@ class HIVECOTEV1(BaseClassifier):
         ending in "_" and sets is_fitted flag to True.
         """
         # Default values from HC1 paper
-        if self.stc_params is None:
-            self._stc_params = {"transform_limit_in_minutes": 120}
-        if self.tsf_params is None:
-            self._tsf_params = {"n_estimators": 500}
-        if self.rise_params is None:
-            self._rise_params = {"n_estimators": 500}
-        if self.cboss_params is None:
-            self._cboss_params = {}
+        import ast
+
+        def _parse_dict(val, default):
+            if val is None:
+                return default
+            if isinstance(val, str):
+                return ast.literal_eval(val)
+            return val
+
+        self._stc_params = _parse_dict(
+            self.stc_params, {"transform_limit_in_minutes": 120}
+        )
+        self._tsf_params = _parse_dict(self.tsf_params, {"n_estimators": 500})
+        self._rise_params = _parse_dict(self.rise_params, {"n_estimators": 500})
+        self._cboss_params = _parse_dict(self.cboss_params, {})
 
         # Cross-validation size for TSF and RISE
         cv_size = 10

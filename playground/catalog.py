@@ -1356,13 +1356,22 @@ def get_dataset(dataset_id: str) -> dict | None:
 
 
 def _sanitize_for_json(obj):
-    """Replace non-finite floats with None so the snapshot stays valid JSON."""
+    """Replace non-finite floats and numpy scalars/arrays with JSON-safe values."""
     if isinstance(obj, float):
         return obj if math.isfinite(obj) else None
     if isinstance(obj, dict):
         return {k: _sanitize_for_json(v) for k, v in obj.items()}
     if isinstance(obj, (list, tuple)):
         return [_sanitize_for_json(v) for v in obj]
+    try:
+        import numpy as np
+    except ImportError:
+        np = None
+    if np is not None:
+        if isinstance(obj, np.ndarray):
+            return [_sanitize_for_json(v) for v in obj.tolist()]
+        if isinstance(obj, np.generic):
+            return _sanitize_for_json(obj.item())
     return obj
 
 

@@ -321,7 +321,7 @@ _CLI_LITERALS = {"true": True, "false": False, "none": None, "null": None}
 
 
 def _coerce_cli_value(value: str):
-    """int/float when numeric; true/false/none/null (any case) as literals."""
+    """int/float when numeric; JSON object/array; true/false/none/null literals."""
     try:
         return int(value)
     except ValueError:
@@ -330,6 +330,14 @@ def _coerce_cli_value(value: str):
         return float(value)
     except ValueError:
         pass
+    if value.startswith(("{", "[")):
+        try:
+            parsed = json.loads(value)
+        except json.JSONDecodeError:
+            pass
+        else:
+            if isinstance(parsed, (dict, list)):
+                return parsed
     return _CLI_LITERALS.get(value.lower(), value)
 
 

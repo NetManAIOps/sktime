@@ -740,5 +740,146 @@ class CliRunModelIdTests(TrainerTestCase):
             self.assertIn("single directory name", envelope["error"], argv)
 
 
+class NestedAndFallbackTests(TrainerTestCase):
+    """Nested estimator support in trainer/CLI, anomaly score fallback, JSON sanitize."""
+
+    def test_nested_direct_reduction_train_predict_matches_one_shot(self):
+        from runners import run_experiment
+
+        spec = {
+            "task": "forecasting",
+            "algorithm_id": "DirectReductionForecaster",
+            "dataset_id": "airline",
+            "model_id": "t-nested-direct",
+            "params": {
+                "horizon": 6,
+                "estimator": {"estimator": {"module": "sklearn.linear_model.Ridge"}},
+            },
+        }
+        trained = self._train_or_skip(spec)
+        self.assertEqual(trained["status"], "ok")
+        result = trainer.predict_estimator("t-nested-direct", "airline", {})
+        one_shot = run_experiment(spec)
+        self.assertEqual(result["metrics"], one_shot["metrics"])
+
+    def test_nested_ts_regressor_inside_reduction_forecaster(self):
+        spec = {
+            "task": "forecasting",
+            "algorithm_id": "DirectTimeSeriesRegressionForecaster",
+            "dataset_id": "airline",
+            "model_id": "t-nested-tsreg",
+            "params": {
+                "horizon": 4,
+                "estimator": {
+                    "estimator": {
+                        "algorithm_id": "registered-regression-KNeighborsTimeSeriesRegressor",
+                        "params": {"distance": "euclidean"},
+                    }
+                },
+            },
+        }
+        trained = self._train_or_skip(spec)
+        self.assertEqual(trained["status"], "ok")
+        result = trainer.predict_estimator("t-nested-tsreg", "airline", {})
+        self.assertEqual(result["status"], "ok")
+        self.assertIn("MAE", result["metrics"])
+
+    def test_cli_train_parses_json_param(self):
+        import contextlib
+        import io
+
+        import libraryts
+
+        buf = io.StringIO()
+        with contextlib.redirect_stdout(buf):
+            code = libraryts.main(
+                [
+                    "train",
+                    "--algorithm",
+                    "DirectTabularRegressionForecaster",
+                    "--dataset",
+                    "airline",
+                    "--model-id",
+                    "t-cli-nested",
+                    "--param",
+                    "horizon=6",
+                    "--param",
+                    'estimator={"estimator":{"module":"sklearn.linear_model.Ridge"}}',
+                ]
+            )
+        self.assertEqual(code, 0)
+        trained = json.loads(buf.getvalue().strip().splitlines()[-1])
+        self.assertEqual(trained["status"], "ok")
+
+        buf2 = io.StringIO()
+        with contextlib.redirect_stdout(buf2):
+            code2 = libraryts.main(
+                ["run", "--model-id", "t-cli-nested", "--compact"]
+            )
+        self.assertEqual(code2, 0)
+        ran = json.loads(buf2.getvalue().strip().splitlines()[-1])
+        self.assertIn("MAE", ran["data"]["metrics"])
+
+    def test_train_rejects_missing_required_nested_param(self):
+        with self.assertRaises(PlaygroundError) as ctx:
+            trainer.train(
+                {
+                    "algorithm_id": "DirectReductionForecaster",
+                    "dataset_id": "airline",
+                    "model_id": "t-missing-est",
+                    "params": {"horizon": 6},
+                }
+            )
+        self.assertIn("requires constructor params", str(ctx.exception))
+
+    def test_anomaly_score_fallback_and_json_sanitize(self):
+        import numpy as np
+        import pandas as pd
+        from catalog import _sanitize_for_json
+        from runners import predict_anomaly_with_score_fallback
+
+        class _ScoreOnlyDetector:
+            def __init__(self, constant=False):
+                self.is_fitted = False
+                self._constant = constant
+
+            def fit(self, X):
+                self.is_fitted = True
+                return self
+
+            def predict(self, X):
+                raise NotImplementedError("Use transform_scores")
+
+            def fit_predict(self, X):
+                return self.fit(X).predict(X)
+
+            def transform_scores(self, X):
+                if self._constant:
+                    return np.ones(len(X), dtype=float)
+                return np.arange(len(X), dtype=float)
+
+        raw = pd.Series(np.zeros(100, dtype=float))
+        mask, scores = predict_anomaly_with_score_fallback(
+            _ScoreOnlyDetector(constant=False), raw, fitted=False, quantile=0.95
+        )
+        self.assertEqual(int(mask.sum()), 5)
+        self.assertEqual(len(scores), 100)
+
+        const_mask, const_scores = predict_anomaly_with_score_fallback(
+            _ScoreOnlyDetector(constant=True), raw, fitted=True, quantile=0.95
+        )
+        self.assertEqual(int(const_mask.sum()), 0)
+        self.assertEqual(len(const_scores), 100)
+
+        sanitized = _sanitize_for_json(
+            {
+                "arr": np.array([1.0, np.nan, 2.5]),
+                "scalar": np.int64(7),
+                "bad": np.float32("inf"),
+            }
+        )
+        self.assertEqual(sanitized, {"arr": [1.0, None, 2.5], "scalar": 7, "bad": None})
+
+
 if __name__ == "__main__":
     unittest.main()

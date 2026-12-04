@@ -313,7 +313,7 @@ class ChronosForecaster(BaseForecaster):
         "capability:pred_int": False,
         "X_inner_mtype": "pd.DataFrame",
         "y_inner_mtype": "pd.DataFrame",
-        "scitype:y": "univariate",
+        "scitype:y": "both",
         "capability:insample": False,
         "capability:pred_int:insample": False,
         "capability:global_forecasting": True,
@@ -424,6 +424,10 @@ class ChronosForecaster(BaseForecaster):
         -------
         self : reference to self
         """
+        vals = y.to_numpy(dtype=float)
+        self._mean = np.mean(vals, axis=0)
+        std = np.std(vals, axis=0)
+        self._std = np.where(std == 0, 1.0, std)
         self.model_pipeline = self._load_pipeline()
         return self
 
@@ -579,12 +583,15 @@ class ChronosForecaster(BaseForecaster):
         _y_df = _y
 
         index_names = _y.index.names
-        _y = _y.values.reshape(1, -1, 1)
+        _y_arr = _y.values
+        if _y_arr.ndim == 1:
+            _y_arr = _y_arr.reshape(-1, 1)
+        context_len = self.model_pipeline.model.config.context_length
+        n_cols = _y_arr.shape[1]
 
         results = []
-        for i in range(_y.shape[0]):
-            _y_i = _y[i, :, 0]
-            _y_i = _y_i[-self.model_pipeline.model.config.context_length :]
+        for i in range(n_cols):
+            _y_i = _y_arr[-context_len:, i]
 
             values = self.model_strategy.predict(
                 self.model_pipeline, torch.Tensor(_y_i), prediction_length, self._config
@@ -600,16 +607,73 @@ class ChronosForecaster(BaseForecaster):
         )
         pred_out = fh.get_expected_pred_idx(_y, cutoff=self.cutoff)
 
+        cols = _y_df.columns if isinstance(_y_df, pd.DataFrame) else [_y_df.name]
         pred = pd.DataFrame(
-            pred.reshape(-1, 1),
+            pred.reshape(-1, n_cols),
             index=index,
-            columns=_y_df.columns,
+            columns=cols,
         )
         dateindex = pred.index.get_level_values(-1).map(lambda x: x in pred_out)
         pred.index.names = index_names
 
         y_pred = pred.loc[dateindex]
         return y_pred
+
+    def predict_windows(self, y, starts, horizon, batch_size=256):
+        """Refit-free rolling-window zero-shot predictions across all channels."""
+        self._ensure_model_pipeline_loaded()
+        transformers.set_seed(self._seed)
+        values = y.to_numpy(dtype=np.float32)
+        if values.ndim == 1:
+            values = values.reshape(-1, 1)
+        n_cols = values.shape[1]
+        context_len = self.model_pipeline.model.config.context_length
+        is_bolt = isinstance(self.model_strategy, ChronosBoltStrategy)
+
+        outputs = []
+        for i in range(0, len(starts), batch_size):
+            batch = starts[i : i + batch_size]
+            # Collect (len(batch), n_cols, ctx) -> flatten channels for univariate pipeline
+            ctx_list = [values[max(0, s - context_len) : s].T for s in batch]
+            # Note: batch elements may have uniform context length when s >= context_len,
+            # otherwise pad or process cleanly; ETTh1 rolling test_start > context_len.
+            if all(c.shape[1] == ctx_list[0].shape[1] for c in ctx_list):
+                arr = np.stack(ctx_list, axis=0).reshape(-1, ctx_list[0].shape[1])
+                ctx_tensor = torch.from_numpy(arr).float()
+                if is_bolt:
+                    res = self.model_pipeline.predict(
+                        ctx_tensor,
+                        horizon,
+                        limit_prediction_length=self._config["limit_prediction_length"],
+                    )
+                else:
+                    res = self.model_pipeline.predict(
+                        ctx_tensor,
+                        horizon,
+                        num_samples=self._config["num_samples"],
+                        temperature=self._config["temperature"],
+                        top_k=self._config["top_k"],
+                        top_p=self._config["top_p"],
+                        limit_prediction_length=self._config["limit_prediction_length"],
+                    )
+                med = np.median(res.numpy(), axis=1)  # (B*C, H)
+                med = med.reshape(len(batch), n_cols, horizon).transpose(0, 2, 1)
+                outputs.append(med)
+            else:
+                for s in batch:
+                    ch_preds = []
+                    for c in range(n_cols):
+                        seg = values[max(0, s - context_len) : s, c]
+                        ch_preds.append(
+                            self.model_strategy.predict(
+                                self.model_pipeline,
+                                torch.Tensor(seg),
+                                horizon,
+                                self._config,
+                            )
+                        )
+                    outputs.append(np.stack(ch_preds, axis=1)[None, ...])
+        return np.concatenate(outputs, axis=0)
 
     @classmethod
     def get_test_params(cls, parameter_set="default"):

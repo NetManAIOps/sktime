@@ -330,6 +330,13 @@ class CNTCClassifier(BaseDeepClassifier):
         return probs
 
     @classmethod
+    def _get_load_model_kwargs(cls):
+        """Register custom SeqSelfAttention layer for Keras model loading."""
+        from sktime.libs._keras_self_attention import SeqSelfAttention
+
+        return {"custom_objects": {"SeqSelfAttention": SeqSelfAttention}}
+
+    @classmethod
     def get_test_params(cls, parameter_set="default"):
         """Return testing parameter settings for the estimator.
 

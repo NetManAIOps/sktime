@@ -308,13 +308,20 @@ class HFTransformersForecaster(BaseForecaster):
             eval_dataset = None
 
         # Prepare training arguments
-        training_args = deepcopy(self.training_args)
+        import tempfile
+
+        training_args = deepcopy(self._training_args)
+        training_args.setdefault("output_dir", tempfile.mkdtemp(prefix="hf_tf_"))
+        training_args.setdefault("overwrite_output_dir", True)
+        training_args.setdefault("report_to", "none")
+        training_args.setdefault("save_strategy", "no")
         training_args["label_names"] = ["future_values"]
         training_args = TrainingArguments(**training_args)
 
         # Handle fine-tuning strategy
         if self.fit_strategy == "minimal":
-            if self.model is None and len(self.info["mismatched_keys"]) == 0:
+            info = getattr(self, "info", {"mismatched_keys": [], "missing_keys": []})
+            if len(info.get("mismatched_keys", [])) == 0 and len(info.get("missing_keys", [])) == 0:
                 return
         elif self.fit_strategy == "full":
             for param in self.model.parameters():

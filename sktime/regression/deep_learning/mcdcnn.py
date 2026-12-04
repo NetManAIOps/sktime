@@ -222,6 +222,7 @@ class MCDCNNRegressor(BaseDeepRegressor):
             X,
             y,
             batch_size=self.batch_size,
+            epochs=self.n_epochs,
             verbose=self.verbose,
             callbacks=self.callbacks_,
         )

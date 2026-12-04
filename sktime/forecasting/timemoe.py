@@ -125,7 +125,7 @@ class TimeMoEForecaster(_BaseGlobalForecaster):
             "pd-multiindex",
             "pd_multiindex_hier",
         ],
-        "scitype:y": "univariate",
+        "scitype:y": "both",
         "capability:insample": False,
         "capability:pred_int:insample": False,
         "capability:global_forecasting": True,
@@ -189,6 +189,11 @@ class TimeMoEForecaster(_BaseGlobalForecaster):
         -------
         self : returns an instance of self.
         """
+        vals = y.to_numpy(dtype=float) if isinstance(y, pd.DataFrame) else y.to_numpy(dtype=float).reshape(-1, 1)
+        self._mean = np.mean(vals, axis=0)
+        std = np.std(vals, axis=0)
+        self._std = np.where(std == 0, 1.0, std)
+
         config = self._config
         if isinstance(y, pd.DataFrame) and y.shape[1] > 1:
             config["input_size"] = y.shape[1]
@@ -310,32 +315,31 @@ class TimeMoEForecaster(_BaseGlobalForecaster):
             else:
                 _y = _y.values.reshape(1, -1, 1)
 
+        context_len = min(512, getattr(self.model.config, "max_position_embeddings", 4096))
         results = []
+        self.model.eval()
         for i in range(_y.shape[0]):
             current_results = []
             for j in range(_y.shape[2]):
-                _y_i = _y[i, :, j]
+                _y_i = np.asarray(_y[i, -context_len:, j], dtype=np.float32)
+                mean_ij = float(np.mean(_y_i))
+                std_ij = float(np.std(_y_i))
+                scale_ij = std_ij if std_ij > 1e-8 else 1.0
+                normed = (_y_i - mean_ij) / scale_ij
 
                 input_tensor = torch.tensor(
-                    _y_i, dtype=self._config["torch_dtype"]
+                    normed, dtype=self._config["torch_dtype"]
                 ).unsqueeze(0)
 
-                attention_mask = torch.ones(input_tensor.shape[:2], dtype=torch.long)
-
                 with torch.no_grad():
-                    output = self.model(
+                    output = self.model.generate(
                         input_tensor,
-                        attention_mask,
-                        max_horizon_length=prediction_length,
-                        use_cache=True,
-                        return_dict=True,
+                        max_new_tokens=prediction_length,
                     )
 
-                predictions = output.logits.squeeze(0).to(torch.float).cpu().numpy()
-                final_predictions = predictions[-prediction_length:]
-                final_predictions = final_predictions.reshape(
-                    prediction_length, self._config["input_size"]
-                )
+                predictions = output.squeeze(0).to(torch.float).cpu().numpy()
+                final_predictions = predictions[-prediction_length:] * scale_ij + mean_ij
+                final_predictions = final_predictions.reshape(prediction_length, 1)
                 selected_indices = [h - 1 for h in fh.to_relative(self.cutoff)]
                 final_predictions = final_predictions[selected_indices]
                 current_results.append(final_predictions)
@@ -382,6 +386,58 @@ class TimeMoEForecaster(_BaseGlobalForecaster):
             y_pred.index.names = _y_df.index.names
 
         return y_pred
+
+    def predict_windows(self, y, starts, horizon, batch_size=64):
+        """Refit-free rolling-window zero-shot predictions across all channels."""
+        import torch
+        import transformers
+
+        transformers.set_seed(self._seed)
+        values = y.to_numpy(dtype=np.float32)
+        if values.ndim == 1:
+            values = values.reshape(-1, 1)
+        n_cols = values.shape[1]
+        context_len = min(512, getattr(self.model.config, "max_position_embeddings", 4096))
+        outputs = []
+        self.model.eval()
+        with torch.no_grad():
+            for i in range(0, len(starts), batch_size):
+                batch = starts[i : i + batch_size]
+                ctx_list = [values[max(0, s - context_len) : s].T for s in batch]
+                if all(c.shape[1] == ctx_list[0].shape[1] for c in ctx_list):
+                    arr = np.stack(ctx_list, axis=0).reshape(-1, ctx_list[0].shape[1])
+                    mean_a = np.mean(arr, axis=1, keepdims=True)
+                    std_a = np.std(arr, axis=1, keepdims=True)
+                    std_a = np.where(std_a > 1e-8, std_a, 1.0)
+                    arr_norm = (arr - mean_a) / std_a
+                    input_tensor = torch.tensor(arr_norm, dtype=self._config["torch_dtype"])
+                    output = self.model.generate(
+                        input_tensor,
+                        max_new_tokens=horizon,
+                    )
+                    preds = output[:, -horizon:].to(torch.float).cpu().numpy()
+                    preds = preds * std_a + mean_a
+                    preds = preds.reshape(len(batch), n_cols, horizon).transpose(0, 2, 1)
+                    outputs.append(preds)
+                else:
+                    for s in batch:
+                        ch_preds = []
+                        for j in range(n_cols):
+                            seg = values[max(0, s - context_len) : s, j]
+                            m_j = float(np.mean(seg))
+                            s_j = float(np.std(seg))
+                            sc_j = s_j if s_j > 1e-8 else 1.0
+                            input_tensor = torch.tensor(
+                                (seg - m_j) / sc_j, dtype=self._config["torch_dtype"]
+                            ).unsqueeze(0)
+                            output = self.model.generate(
+                                input_tensor,
+                                max_new_tokens=horizon,
+                            )
+                            p = output.squeeze(0)[-horizon:].to(torch.float).cpu().numpy()
+                            ch_preds.append(p * sc_j + m_j)
+                        outputs.append(np.stack(ch_preds, axis=1)[None, ...])
+        return np.concatenate(outputs, axis=0)
 
     @classmethod
     def get_test_params(cls, parameter_default="default"):

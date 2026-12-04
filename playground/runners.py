@@ -816,11 +816,40 @@ def _contains_nested_estimator(value) -> bool:
     return False
 
 
-def _validate_sub_estimator_scitype(klass: type, parent_task: str | None) -> None:
+def _parent_estimator_scitype(parent_algorithm: dict | None) -> str | None:
+    module = (parent_algorithm or {}).get("module")
+    if not module:
+        return None
+    try:
+        klass = import_estimator_class(module)
+    except Exception:
+        return None
+    return getattr(klass, "_estimator_scitype", None)
+
+
+def _allowed_sub_tasks(parent_algorithm: dict | None) -> set[str]:
+    parent_task = (parent_algorithm or {}).get("task")
+    allowed = {parent_task, "all"} if parent_task else {"all"}
+    if (
+        parent_task == "forecasting"
+        and _parent_estimator_scitype(parent_algorithm) == "time-series-regressor"
+    ):
+        allowed.add("regression")
+    return allowed
+
+
+def _validate_sub_estimator_scitype(
+    klass: type, parent_task: str | None, parent_algorithm: dict | None = None
+) -> None:
     """A nested estimator must match the parent task (or be a transformer)."""
-    allowed = _TASK_SCITYPES.get(parent_task or "")
+    allowed = set(_TASK_SCITYPES.get(parent_task or "") or ())
     if not allowed:
         return
+    if (
+        parent_task == "forecasting"
+        and _parent_estimator_scitype(parent_algorithm) == "time-series-regressor"
+    ):
+        allowed.add("regressor")
     try:
         scitype = klass.get_class_tag("object_type")
     except Exception:
@@ -853,7 +882,7 @@ def _build_sub_estimator(sub_spec: dict, parent_algorithm: dict):
                 f"Nested estimator is not enabled: {sub_spec['algorithm_id']}"
             )
         sub_task = sub.get("task")
-        if sub_task not in (parent_task, "all"):
+        if sub_task not in _allowed_sub_tasks(parent_algorithm):
             raise PlaygroundError(
                 f"Nested estimator `{sub['name']}` is a `{sub_task}` algorithm and "
                 f"cannot be used inside a `{parent_task}` pipeline."
@@ -861,7 +890,7 @@ def _build_sub_estimator(sub_spec: dict, parent_algorithm: dict):
         return _build_estimator(sub, params)
     if sub_spec.get("module"):
         klass = import_estimator_class(sub_spec["module"])
-        _validate_sub_estimator_scitype(klass, parent_task)
+        _validate_sub_estimator_scitype(klass, parent_task, parent_algorithm)
         return _build_estimator(
             {"module": sub_spec["module"], "name": klass.__name__, "params": {}},
             params,
@@ -951,6 +980,16 @@ def _build_estimator(algorithm: dict, est_params: dict):
     coerced = {}
     for key, value in est_params.items():
         default = defaults.get(key)
+        if isinstance(value, str) and not isinstance(default, str):
+            stripped = value.lstrip()
+            if stripped.startswith(("{", "[")):
+                try:
+                    parsed = json.loads(stripped)
+                except json.JSONDecodeError:
+                    pass
+                else:
+                    if isinstance(parsed, (dict, list)):
+                        value = parsed
         if _contains_nested_estimator(value):
             coerced[key] = _resolve_nested_params(value, algorithm)
         elif isinstance(default, bool):
@@ -1208,8 +1247,14 @@ def _run_forecasting_generic(spec: dict, dataset: dict, algorithm: dict, preproc
             index=y_test.index,
         )
     else:
-        forecaster.fit(y_train)
-        y_pred = forecaster.predict(fh=list(range(1, len(y_test) + 1)))
+        fh = list(range(1, len(y_test) + 1))
+        if callable(getattr(forecaster, "get_tag", None)) and forecaster.get_tag(
+            "requires-fh-in-fit", False
+        ):
+            forecaster.fit(y_train, fh=fh)
+        else:
+            forecaster.fit(y_train)
+        y_pred = forecaster.predict(fh=fh)
         y_pred.index = y_test.index
 
     residual = (y_test - y_pred).astype(float)
@@ -1513,7 +1558,54 @@ def resolve_series_dir(dataset: dict) -> Path:
     return path
 
 
-def _anomaly_series_row(detector, sparse, raw, y_true, auc_entry, series_name: str) -> dict:
+def predict_anomaly_with_score_fallback(
+    detector,
+    raw,
+    fitted: bool = True,
+    quantile: float = 0.99,
+) -> tuple[object, np.ndarray | None]:
+    """Run ``predict``/``fit_predict``, falling back to ``transform_scores`` on NotImplementedError.
+
+    Detectors that only produce continuous anomaly scores (e.g. ``FITS``, ``TimesNet``,
+    ``SubLOF``, ``MCD``) intentionally raise ``NotImplementedError`` in ``_predict``.
+    For those, compute continuous scores via ``transform_scores`` and threshold them at
+    ``quantile`` (returning an all-zero mask when scores are empty or constant).
+    """
+    X = raw.to_frame("data")
+    try:
+        sparse = detector.predict(X) if fitted else detector.fit_predict(X)
+        return sparse, None
+    except NotImplementedError:
+        if not fitted and not getattr(detector, "is_fitted", False):
+            detector.fit(X)
+        scores = None
+        try:
+            raw_scores = detector.transform_scores(X)
+            arr = np.asarray(raw_scores, dtype=float).ravel()
+            if arr.size == len(raw):
+                scores = arr
+        except Exception:
+            scores = None
+        if scores is None:
+            scores = _extract_anomaly_scores(
+                detector, raw, np.zeros(len(raw), dtype=int)
+            )
+        if scores.size == 0:
+            return np.zeros(len(raw), dtype=int), scores
+        finite = np.isfinite(scores)
+        if not finite.any():
+            return np.zeros(len(raw), dtype=int), np.zeros(len(raw), dtype=float)
+        finite_vals = scores[finite]
+        if np.all(finite_vals == finite_vals[0]):
+            return np.zeros(len(raw), dtype=int), scores
+        thr = float(np.nanquantile(scores, quantile))
+        mask = (np.isfinite(scores) & (scores > thr)).astype(int)
+        return mask, scores
+
+
+def _anomaly_series_row(
+    detector, sparse, raw, y_true, auc_entry, series_name: str, scores=None
+) -> dict:
     """Per-series metrics row from a fitted detector's sparse output.
 
     Shared by the multi-series runner and `trainer` predict (persisted
@@ -1529,7 +1621,8 @@ def _anomaly_series_row(detector, sparse, raw, y_true, auc_entry, series_name: s
     y_pred = np.zeros(len(raw), dtype=int)
     valid = pred_indices[(pred_indices >= 0) & (pred_indices < len(raw))]
     y_pred[valid] = 1
-    scores = _extract_anomaly_scores(detector, raw, y_pred)
+    if scores is None:
+        scores = _extract_anomaly_scores(detector, raw, y_pred)
     tp = int(((y_true == 1) & (y_pred == 1)).sum())
     fp = int(((y_true == 0) & (y_pred == 1)).sum())
     fn = int(((y_true == 1) & (y_pred == 0)).sum())
@@ -1612,9 +1705,11 @@ def _run_anomaly_multiseries(
         raw = frame["data"].astype(float)
         y_true = frame["label"].astype(int).to_numpy()
         detector = _build_estimator(algorithm, est_params)
-        sparse = detector.fit_predict(raw.to_frame("data"))
+        sparse, scores = predict_anomaly_with_score_fallback(detector, raw, fitted=False)
         per_series.append(
-            _anomaly_series_row(detector, sparse, raw, y_true, auc_entry, path.name)
+            _anomaly_series_row(
+                detector, sparse, raw, y_true, auc_entry, path.name, scores=scores
+            )
         )
         if (i + 1) % 50 == 0:
             log.append(f"Scored {i + 1}/{len(files)} series")
@@ -1636,7 +1731,7 @@ def _run_anomaly_generic(spec: dict, dataset: dict, algorithm: dict, preprocesso
 
     raw, y_true = load_anomaly_series(dataset, preprocessor, spec, log)
 
-    sparse = detector.fit_predict(raw.to_frame("data"))
+    sparse, scores = predict_anomaly_with_score_fallback(detector, raw, fitted=False)
     arr = np.asarray(sparse).ravel() if sparse is not None else np.array([])
     if arr.size == len(raw) and arr.size > 0:
         pred_indices = np.where(arr != 0)[0]
@@ -1645,7 +1740,8 @@ def _run_anomaly_generic(spec: dict, dataset: dict, algorithm: dict, preprocesso
     y_pred = np.zeros(len(raw), dtype=int)
     valid = pred_indices[(pred_indices >= 0) & (pred_indices < len(raw))]
     y_pred[valid] = 1
-    scores = _extract_anomaly_scores(detector, raw, y_pred)
+    if scores is None:
+        scores = _extract_anomaly_scores(detector, raw, y_pred)
     return build_anomaly_result(raw, y_true, pred_indices, algorithm["name"], scores=scores)
 
 

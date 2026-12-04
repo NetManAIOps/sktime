@@ -283,6 +283,13 @@ class PatchTSTForecaster(_BaseGlobalForecaster):
         training_args=None,
         compute_metrics=None,
         callbacks=None,
+        seq_len=None,
+        pred_len=None,
+        patch_length=None,
+        patch_stride=None,
+        num_epochs=None,
+        batch_size=None,
+        lr=None,
     ):
         self.model_path = model_path
         self.fit_strategy = fit_strategy
@@ -294,6 +301,13 @@ class PatchTSTForecaster(_BaseGlobalForecaster):
         self._training_args = self.training_args if self.training_args else {}
         self.compute_metrics = compute_metrics
         self.callbacks = callbacks
+        self.seq_len = seq_len
+        self.pred_len = pred_len
+        self.patch_length = patch_length
+        self.patch_stride = patch_stride
+        self.num_epochs = num_epochs
+        self.batch_size = batch_size
+        self.lr = lr
 
         self._config = self.config if self.config else {}
         super().__init__()
@@ -318,6 +332,12 @@ class PatchTSTForecaster(_BaseGlobalForecaster):
         -------
         self : a reference to the object
         """
+        vals = y.to_numpy(dtype=np.float32)
+        self._mean = np.mean(vals, axis=0)
+        std = np.std(vals, axis=0)
+        self._std = np.where(std == 0, 1.0, std)
+        y = pd.DataFrame((vals - self._mean) / self._std, index=y.index, columns=y.columns)
+
         if isinstance(self.model_path, PatchTSTModel):
             self.model = self.model_path
             config = self.model.config
@@ -330,6 +350,14 @@ class PatchTSTForecaster(_BaseGlobalForecaster):
             # Update config with user provided config
             _config = config.to_dict()
             _config.update(self._config)
+            if self.seq_len is not None:
+                _config["context_length"] = int(self.seq_len)
+            if self.pred_len is not None:
+                _config["prediction_length"] = int(self.pred_len)
+            if self.patch_length is not None:
+                _config["patch_length"] = int(self.patch_length)
+            if self.patch_stride is not None:
+                _config["patch_stride"] = int(self.patch_stride)
 
             # Update config with model specific parameters
             _config["num_input_channels"] = len(y.columns)
@@ -408,7 +436,20 @@ class PatchTSTForecaster(_BaseGlobalForecaster):
             eval_dataset = None
 
         # Get Training Configuration
-        training_args = TrainingArguments(**self._training_args)
+        import tempfile
+
+        t_args = dict(self._training_args)
+        t_args.setdefault("output_dir", tempfile.mkdtemp(prefix="patchtst_"))
+        t_args.setdefault("overwrite_output_dir", True)
+        t_args.setdefault("report_to", "none")
+        t_args.setdefault("save_strategy", "no")
+        if self.num_epochs is not None:
+            t_args["num_train_epochs"] = float(self.num_epochs)
+        if self.batch_size is not None:
+            t_args["per_device_train_batch_size"] = int(self.batch_size)
+        if self.lr is not None:
+            t_args["learning_rate"] = float(self.lr)
+        training_args = TrainingArguments(**t_args)
         # Get the Trainer
         trainer = Trainer(
             model=self.model,
@@ -465,6 +506,10 @@ class PatchTSTForecaster(_BaseGlobalForecaster):
             _y = np.expand_dims(y.values, axis=0)
 
         _y = torch.tensor(_y).float().to(self.model.device)
+        if getattr(self, "_std", None) is not None and getattr(self, "_mean", None) is not None:
+            mean_t = torch.tensor(self._mean, dtype=_y.dtype, device=_y.device)
+            std_t = torch.tensor(self._std, dtype=_y.dtype, device=_y.device)
+            _y = (_y - mean_t) / std_t
 
         if _y.shape[1] > self.model.config.context_length:
             _y = _y[:, -self.model.config.context_length :, :]
@@ -474,6 +519,8 @@ class PatchTSTForecaster(_BaseGlobalForecaster):
         self.model.eval()
         y_pred = self.model(_y).prediction_outputs
         pred = y_pred.detach().cpu().numpy()
+        if getattr(self, "_std", None) is not None and getattr(self, "_mean", None) is not None:
+            pred = pred * self._std + self._mean
 
         if isinstance(y.index, pd.MultiIndex):
             ins = np.array(list(np.unique(y.index.droplevel(-1)).repeat(pred.shape[1])))
@@ -510,6 +557,30 @@ class PatchTSTForecaster(_BaseGlobalForecaster):
         df_pred = df_pred.loc[dateindex]
         df_pred.index.names = y_index_names
         return df_pred
+
+    def predict_windows(self, y, starts, horizon, batch_size=64):
+        """Refit-free rolling-window predictions."""
+        pred_len = self.model.config.prediction_length
+        if horizon > pred_len:
+            raise ValueError(f"horizon {horizon} exceeds prediction_length {pred_len}")
+        values = y.to_numpy(dtype=np.float32)
+        if getattr(self, "_std", None) is not None and getattr(self, "_mean", None) is not None:
+            values = (values - self._mean) / self._std
+        ctx_len = self.model.config.context_length
+        self.model.eval()
+        outputs = []
+        with torch.no_grad():
+            for i in range(0, len(starts), batch_size):
+                batch = starts[i : i + batch_size]
+                x = torch.stack(
+                    [torch.from_numpy(values[s - ctx_len : s]).float() for s in batch]
+                ).to(self.model.device)
+                out = self.model(x).prediction_outputs
+                outputs.append(out[:, :horizon, :].detach().cpu().numpy())
+        pred = np.concatenate(outputs, axis=0)
+        if getattr(self, "_std", None) is not None and getattr(self, "_mean", None) is not None:
+            pred = pred * self._std + self._mean
+        return pred
 
     @classmethod
     def get_test_params(cls, parameter_set="default"):

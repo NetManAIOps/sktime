@@ -6,6 +6,7 @@ __all__ = [
 
 from copy import deepcopy
 
+import numpy as np
 from sklearn.utils import check_random_state
 
 from sktime.classification.deep_learning.base import BaseDeepClassifier
@@ -252,9 +253,15 @@ class TapNetClassifier(BaseDeepClassifier):
         # Transpose to conform to expectation format by keras
         X = X.transpose(0, 2, 1)
 
-        check_random_state(self.random_state)
+        rng = check_random_state(self.random_state)
+        self._rp_seed_ = int(rng.randint(0, 2**31 - 1))
         self.input_shape = X.shape[1:]
-        self.model_ = self.build_model(self.input_shape, self.n_classes_)
+        np_state = np.random.get_state()
+        np.random.seed(self._rp_seed_)
+        try:
+            self.model_ = self.build_model(self.input_shape, self.n_classes_)
+        finally:
+            np.random.set_state(np_state)
         if self.verbose:
             self.model_.summary()
         self.history = self.model_.fit(
@@ -267,6 +274,74 @@ class TapNetClassifier(BaseDeepClassifier):
         )
 
         return self
+
+    def _serialize_using_dump_func(self, path, dump, dumps):
+        """Serialize TapNetClassifier using model weights to avoid Keras Lambda load."""
+        import os
+        import shutil
+        from zipfile import ZipFile
+
+        if path is None:
+            return super()._serialize_using_dump_func(path, dump, dumps)
+
+        history = self.history.history if self.history is not None else None
+        if self.model_ is not None:
+            weights_path = path / "keras" / "weights.pkl"
+            os.makedirs(weights_path.parent, exist_ok=True)
+            with open(weights_path, "wb") as weights_writer:
+                dump(self.model_.get_weights(), weights_writer)
+
+        with open(path / "history", "wb") as history_writer:
+            dump(history, history_writer)
+        with open(path / "_metadata", "wb") as file:
+            dump(type(self), file)
+        with open(path / "_obj", "wb") as file:
+            dump(self, file)
+
+        shutil.make_archive(base_name=path, format="zip", root_dir=path)
+        shutil.rmtree(path)
+        return ZipFile(path.with_name(f"{path.stem}.zip"))
+
+    @classmethod
+    def load_from_path(cls, serial):
+        """Load TapNetClassifier from a zip file saved by ``save(path)``."""
+        import pickle
+        from zipfile import ZipFile
+
+        from tensorflow import keras
+
+        with ZipFile(serial, mode="r") as zip_file:
+            names = set(zip_file.namelist())
+            if "keras/weights.pkl" not in names and any(
+                n.startswith("keras/") for n in names
+            ):
+                return super().load_from_path(serial)
+
+            history_data = pickle.loads(zip_file.open("history").read())
+            weights = (
+                pickle.loads(zip_file.open("keras/weights.pkl").read())
+                if "keras/weights.pkl" in names
+                else None
+            )
+            obj = pickle.loads(zip_file.open("_obj").read())
+
+        history_obj = keras.callbacks.History()
+        history_obj.set_params(history_data)
+        obj.history = history_obj
+
+        if weights is not None:
+            seed = getattr(obj, "_rp_seed_", 0)
+            np_state = np.random.get_state()
+            np.random.seed(seed if isinstance(seed, int) else 0)
+            try:
+                model = obj.build_model(obj.input_shape, obj.n_classes_)
+            finally:
+                np.random.set_state(np_state)
+            model.set_weights(weights)
+            obj.model_ = model
+        else:
+            obj.model_ = None
+        return obj
 
     @classmethod
     def get_test_params(cls, parameter_set="default"):

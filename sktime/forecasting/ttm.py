@@ -273,7 +273,7 @@ class TinyTimeMixerForecaster(_BaseGlobalForecaster):
         ],
         "scitype:y": "both",
         "capability:exogenous": True,
-        "requires-fh-in-fit": True,
+        "requires-fh-in-fit": False,
         "X-y-must-have-same-index": True,
         "enforce_index_type": None,
         "capability:missing_values": False,
@@ -365,6 +365,11 @@ class TinyTimeMixerForecaster(_BaseGlobalForecaster):
                 TinyTimeMixerConfig,
                 TinyTimeMixerForPrediction,
             )
+
+        vals = y.to_numpy(dtype=np.float32)
+        self._mean = np.mean(vals, axis=0)
+        std = np.std(vals, axis=0)
+        self._std = np.where(std == 0, 1.0, std)
 
         # Initialize to self.config, then adjust accordingly
         config = self.config
@@ -505,7 +510,14 @@ class TinyTimeMixerForecaster(_BaseGlobalForecaster):
             )
 
         # Get Training Configuration
-        training_args = TrainingArguments(**self._training_args)
+        import tempfile
+
+        t_args = dict(self._training_args)
+        t_args.setdefault("output_dir", tempfile.mkdtemp(prefix="ttm_"))
+        t_args.setdefault("overwrite_output_dir", True)
+        t_args.setdefault("report_to", "none")
+        t_args.setdefault("save_strategy", "no")
+        training_args = TrainingArguments(**t_args)
 
         # Get the Trainer
         trainer = Trainer(
@@ -648,6 +660,27 @@ class TinyTimeMixerForecaster(_BaseGlobalForecaster):
         pred.index.names = _y.index.names
 
         return pred
+
+    def predict_windows(self, y, starts, horizon, batch_size=128):
+        """Refit-free rolling-window predictions."""
+        import torch
+
+        pred_len = self.model.config.prediction_length
+        if horizon > pred_len:
+            raise ValueError(f"horizon {horizon} exceeds prediction_length {pred_len}")
+        values = y.to_numpy(dtype=np.float32)
+        ctx_len = self.model.config.context_length
+        self.model.eval()
+        outputs = []
+        with torch.no_grad():
+            for i in range(0, len(starts), batch_size):
+                batch = starts[i : i + batch_size]
+                past = np.stack([values[s - ctx_len : s] for s in batch], axis=0)
+                past_t = torch.tensor(past, dtype=self.model.dtype, device=self.model.device)
+                mask_t = torch.ones_like(past_t)
+                out = self.model(past_values=past_t, observed_mask=mask_t).prediction_outputs
+                outputs.append(out[:, :horizon, :].detach().cpu().numpy())
+        return np.concatenate(outputs, axis=0)
 
     @classmethod
     def get_test_params(cls, parameter_set="default"):

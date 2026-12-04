@@ -20,7 +20,10 @@ class BaseDeepNetworkPyTorch(BaseForecaster):
         "capability:pred_int:insample": False,
         "scitype:y": "both",
         "capability:exogenous": False,
+        "requires-fh-in-fit": False,
     }
+
+    _use_zscore = False
 
     def __init__(
         self,
@@ -55,16 +58,33 @@ class BaseDeepNetworkPyTorch(BaseForecaster):
         X : iterable-style or map-style dataset
             see (https://pytorch.org/docs/stable/data.html) for more information
         """
-        fh = fh.to_relative(self.cutoff)
+        if fh is not None:
+            fh = fh.to_relative(self.cutoff)
+            pred_len = int(list(fh)[-1])
+        else:
+            pred_len = int(getattr(self, "pred_len", None) or 96)
 
-        self._y_len = len(y)
+        if self._use_zscore:
+            vals = y.to_numpy(dtype=np.float32)
+            self._mean = np.mean(vals, axis=0)
+            std = np.std(vals, axis=0)
+            self._std = np.where(std == 0, 1.0, std)
+            y_train = pd.DataFrame(
+                (vals - self._mean) / self._std, index=y.index, columns=y.columns
+            )
+        else:
+            self._mean = None
+            self._std = None
+            y_train = y
 
-        self.network = self._build_network(list(fh)[-1])
+        self._y_len = len(y_train)
+
+        self.network = self._build_network(pred_len)
 
         self._criterion = self._instantiate_criterion()
         self._optimizer = self._instantiate_optimizer()
 
-        dataloader = self.build_pytorch_train_dataloader(y)
+        dataloader = self.build_pytorch_train_dataloader(y_train)
         self.network.train()
 
         for epoch in range(self.num_epochs):
@@ -127,22 +147,55 @@ class BaseDeepNetworkPyTorch(BaseForecaster):
                 "the forecaster."
             )
 
-        if X is None:
-            dataloader = self.build_pytorch_pred_dataloader(self._y, fh)
-        else:
-            dataloader = self.build_pytorch_pred_dataloader(X, fh)
+        src = self._y if X is None else X
+        if getattr(self, "_std", None) is not None and getattr(self, "_mean", None) is not None:
+            src_vals = (src.to_numpy(dtype=np.float32) - self._mean) / self._std
+            src = pd.DataFrame(src_vals, index=src.index, columns=src.columns)
+        dataloader = self.build_pytorch_pred_dataloader(src, fh)
 
         self.network.eval()
         y_pred = []
         for x, _ in dataloader:
-            y_pred.append(self.network(x).detach())
+            out = self.network(x)
+            if isinstance(out, tuple):
+                out = out[0]
+            y_pred.append(out.detach())
         y_pred = cat(y_pred, dim=0).view(-1, y_pred[0].shape[-1]).numpy()
+        if getattr(self, "_std", None) is not None and getattr(self, "_mean", None) is not None:
+            y_pred = y_pred * self._std + self._mean
         y_pred = y_pred[fh._values.values - 1]
         y_pred = pd.DataFrame(
             y_pred, columns=self._y.columns, index=fh.to_absolute_index(self.cutoff)
         )
 
         return y_pred
+
+    def predict_windows(self, y, starts, horizon, batch_size=256):
+        """Refit-free rolling-window predictions for LTSF-style evaluation."""
+        if horizon > self.network.pred_len:
+            raise ValueError(
+                f"horizon {horizon} exceeds pred_len {self.network.pred_len}"
+            )
+        values = y.to_numpy(dtype=np.float32)
+        if getattr(self, "_std", None) is not None and getattr(self, "_mean", None) is not None:
+            values = (values - self._mean) / self._std
+        seq_len = self.network.seq_len
+        self.network.eval()
+        outputs = []
+        with torch.no_grad():
+            for i in range(0, len(starts), batch_size):
+                batch = starts[i : i + batch_size]
+                x = torch.stack(
+                    [torch.from_numpy(values[s - seq_len : s]).float() for s in batch]
+                )
+                out = self.network(x)
+                if isinstance(out, tuple):
+                    out = out[0]
+                outputs.append(out[:, :horizon, :].detach().cpu().numpy())
+        pred = np.concatenate(outputs, axis=0)
+        if getattr(self, "_std", None) is not None and getattr(self, "_mean", None) is not None:
+            pred = pred * self._std + self._mean
+        return pred
 
     def build_pytorch_train_dataloader(self, y):
         """Build PyTorch DataLoader for training."""
@@ -164,7 +217,7 @@ class BaseDeepNetworkPyTorch(BaseForecaster):
             dataset = PyTorchTrainDataset(
                 y=y,
                 seq_len=self.network.seq_len,
-                fh=self._fh.to_relative(self.cutoff)._values[-1],
+                fh=self.network.pred_len,
             )
 
         return DataLoader(dataset, self.batch_size, shuffle=True)

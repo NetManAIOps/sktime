@@ -1130,14 +1130,19 @@ class ProximityTree(BaseClassifier):
         if self.depth < self.max_depth:
             for index in range(n_branches):
                 sub_y = self.stump.y_branches[index]
-                if not self.is_leaf(sub_y):
+                # Guard against non-shrinking splits causing infinite recursion.
+                if not self.is_leaf(sub_y) and len(sub_y) < len(self.y):
+                    sub_seed = int(
+                        self._random_object.randint(0, np.iinfo(np.int32).max)
+                    )
                     sub_tree = ProximityTree(
-                        random_state=self.random_state,
+                        random_state=sub_seed,
                         distance_measure=self.distance_measure,
                         is_leaf=self.is_leaf,
                         verbosity=self.verbosity,
                         max_depth=self.max_depth,
                         n_jobs=self._threads_to_use,
+                        n_stump_evaluations=self.n_stump_evaluations,
                     )
                     sub_tree.label_encoder = self.label_encoder
                     sub_tree.depth = self.depth + 1
@@ -1200,8 +1205,9 @@ class ProximityTree(BaseClassifier):
             raise ValueError("n_stump_evaluations cannot be less than 1")
         stumps = []
         for _ in range(self.n_stump_evaluations):
+            stump_seed = int(self._random_object.randint(0, np.iinfo(np.int32).max))
             stump = ProximityStump(
-                random_state=self.random_state,
+                random_state=stump_seed,
                 distance_measure=self.distance_measure,
                 verbosity=self.verbosity,
                 n_jobs=self.n_jobs,

@@ -174,6 +174,7 @@ class MAPAForecaster(BaseForecaster):
         super().__init__()
 
         self._base_forecaster = self._initialize_base_forecaster(self.base_forecaster)
+        self.clone_tags(self._base_forecaster, ["requires-fh-in-fit"])
 
         if not all(
             isinstance(level, int) and level > 0 for level in self._aggregation_levels
@@ -379,7 +380,10 @@ class MAPAForecaster(BaseForecaster):
                     low_pass_jump=1,
                 )
 
-                stl.fit(series)
+                stl_input = (
+                    np.log(series) if self.decompose_type == "multiplicative" else series
+                )
+                stl.fit(stl_input)
 
                 trend = stl.trend_
                 seasonal = stl.seasonal_

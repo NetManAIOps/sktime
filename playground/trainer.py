@@ -587,16 +587,23 @@ def _predict_sktime_payload(
             )
         return payload, {}
     if task == "anomaly_detection":
+        from runners import _extract_anomaly_scores, predict_anomaly_with_score_fallback
+
         raw, y_true = _load_anomaly_frame(dataset, log)
         if prep_est is not None:
             raw = _transform_series(prep_est, prep_name, raw, log)
-        sparse = estimator.predict(raw.to_frame("data"))
+        sparse, scores = predict_anomaly_with_score_fallback(estimator, raw, fitted=True)
         arr = np.asarray(sparse).ravel() if sparse is not None else np.array([])
         if arr.size == len(raw) and arr.size > 0:
             pred_indices = np.where(arr != 0)[0]
         else:
             pred_indices = _extract_sparse_ilocs(sparse)
-        return build_anomaly_result(raw, y_true, pred_indices, display_name), {}
+        if scores is None:
+            y_pred = np.zeros(len(raw), dtype=int)
+            valid = pred_indices[(pred_indices >= 0) & (pred_indices < len(raw))]
+            y_pred[valid] = 1
+            scores = _extract_anomaly_scores(estimator, raw, y_pred)
+        return build_anomaly_result(raw, y_true, pred_indices, display_name, scores=scores), {}
     if task == "causal":
         from domain_runners import _causal_payload, _load_causal_dataset, graph_metrics
 
@@ -662,6 +669,7 @@ def _predict_multiseries_payload(models: dict, dataset: dict, display_name: str,
     from runners import (
         _anomaly_series_row,
         multiseries_anomaly_payload,
+        predict_anomaly_with_score_fallback,
         resolve_series_dir,
     )
 
@@ -680,9 +688,11 @@ def _predict_multiseries_payload(models: dict, dataset: dict, display_name: str,
         frame = pd.read_csv(path, header=None, names=["data", "label"])
         raw = frame["data"].astype(float)
         y_true = frame["label"].astype(int).to_numpy()
-        sparse = detector.predict(raw.to_frame("data"))
+        sparse, scores = predict_anomaly_with_score_fallback(detector, raw, fitted=True)
         per_series.append(
-            _anomaly_series_row(detector, sparse, raw, y_true, auc_entry, path.name)
+            _anomaly_series_row(
+                detector, sparse, raw, y_true, auc_entry, path.name, scores=scores
+            )
         )
         if (i + 1) % 50 == 0:
             log.append(f"Scored {i + 1}/{len(files)} series")
@@ -737,7 +747,12 @@ def _fit_sktime_estimator(
             y_train, _ = _fit_apply_series_preprocessor(
                 prep_est, prep_name, y_train, None, log
             )
-        estimator.fit(y_train)
+        if callable(getattr(estimator, "get_tag", None)) and estimator.get_tag(
+            "requires-fh-in-fit", False
+        ):
+            estimator.fit(y_train, fh=list(range(1, horizon + 1)))
+        else:
+            estimator.fit(y_train)
         # Persist the post-adjustment horizon so predict reproduces the split.
         return {"train_length": int(len(y_train))}, {**eval_params, "horizon": horizon}
     if task in ("classification", "regression"):
@@ -834,26 +849,9 @@ def _build_train_estimator(algorithm: dict, est_params: dict):
 
 def _build_module_estimator(algorithm: dict, est_params: dict):
     """Build an estimator from its catalog module path (run-equivalent)."""
-    klass = import_estimator_class(algorithm["module"])
-    defaults = algorithm.get("params") or {}
-    if algorithm.get("user"):
-        eval_keys = EVAL_PARAMS.get(algorithm.get("task"), set())
-        est_params = {
-            **{k: v for k, v in defaults.items() if k not in eval_keys},
-            **est_params,
-        }
-    coerced = {}
-    for key, value in est_params.items():
-        default = defaults.get(key)
-        if isinstance(default, bool):
-            coerced[key] = bool(value)
-        elif isinstance(default, int):
-            coerced[key] = int(value)
-        elif isinstance(default, float):
-            coerced[key] = float(value)
-        else:
-            coerced[key] = value
-    return klass(**coerced)
+    from runners import _build_estimator
+
+    return _build_estimator(algorithm, est_params)
 
 
 def _build_curated_estimator(algorithm: dict, est_params: dict):

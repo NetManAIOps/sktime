@@ -128,9 +128,11 @@ class SCINetForecaster(BaseDeepNetworkPyTorch):
         # estimator type vars inherited from BaseDeepNetworkPyTorch
     }
 
+    _use_zscore = True
+
     def __init__(
         self,
-        seq_len,
+        seq_len=96,
         *,
         num_epochs=16,
         batch_size=8,
@@ -153,8 +155,10 @@ class SCINetForecaster(BaseDeepNetworkPyTorch):
         positionalE=False,
         modified=True,
         RIN=False,
+        pred_len=96,
     ):
         self.seq_len = seq_len
+        self.pred_len = pred_len
         self.criterion = criterion
         self.optimizer = optimizer
         self.criterion_kwargs = criterion_kwargs
@@ -215,7 +219,7 @@ class SCINetForecaster(BaseDeepNetworkPyTorch):
             input_dim=self._y.shape[-1],
             pred_len=fh,
             hid_size=self.hid_size,
-            num_stacks=self.hid_size,
+            num_stacks=self.num_stacks,
             num_levels=self.num_levels,
             num_decoder_layer=self.num_decoder_layer,
             concat_len=self.concat_len,

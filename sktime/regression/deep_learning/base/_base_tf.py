@@ -320,30 +320,33 @@ class BaseDeepRegressor(BaseRegressor):
         deserialized self resulting in output at ``path``, of ``cls.save(path)``
         """
         import pickle
-        from shutil import rmtree
+        import tempfile
         from zipfile import ZipFile
 
         from tensorflow import keras
 
-        temp_unzip_loc = serial.parent / "temp_unzip/"
-        temp_unzip_loc.mkdir()
+        custom_objects = cls.get_custom_objects()
+        with tempfile.TemporaryDirectory() as temp_dir:
+            temp_unzip_loc = os.path.join(temp_dir, "temp_unzip")
+            with ZipFile(serial, mode="r") as zip_file:
+                for file in zip_file.namelist():
+                    if not file.startswith("keras/"):
+                        continue
+                    zip_file.extract(file, temp_unzip_loc)
 
-        with ZipFile(serial, mode="r") as zip_file:
-            for file in zip_file.namelist():
-                if not file.startswith("keras/"):
-                    continue
-                zip_file.extract(file, temp_unzip_loc)
+            keras_location_legacy = os.path.join(temp_unzip_loc, "keras")
+            keras_location = os.path.join(keras_location_legacy, "model.keras")
+            if os.path.exists(keras_location):
+                cls.model_ = keras.models.load_model(
+                    keras_location, custom_objects=custom_objects
+                )
+            elif os.path.exists(keras_location_legacy):
+                cls.model_ = keras.models.load_model(
+                    keras_location_legacy, custom_objects=custom_objects
+                )
+            else:
+                cls.model_ = None
 
-        keras_location_legacy = temp_unzip_loc / "keras"
-        keras_location = temp_unzip_loc / "keras" / "model.keras"
-        if keras_location.exists():
-            cls.model_ = keras.models.load_model(keras_location)
-        elif keras_location_legacy.exists():
-            cls.model_ = keras.models.load_model(keras_location_legacy)
-        else:
-            cls.model_ = None
-
-        rmtree(temp_unzip_loc)
         cls.history = keras.callbacks.History()
         with ZipFile(serial, mode="r") as file:
             cls.history.set_params(pickle.loads(file.open("history").read()))
