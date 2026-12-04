@@ -1,0 +1,30 @@
+{
+  "id": "regression-mcdcnn-covid3month",
+  "task": "regression",
+  "ran_at": "2026-12-03T10:44:29.674674+00:00",
+  "train_command": "libraryts train --algorithm registered-regression-MCDCNNRegressor --dataset covid-3month --model-id bench-regression-mcdcnn-covid3month --param n_epochs=20 --param batch_size=16 --param optimizer=adam --param random_state=0 --param dense_units=732 --param kernel_size=5 --param pool_size=2",
+  "run_command": "libraryts run --model-id bench-regression-mcdcnn-covid3month --compact",
+  "python": "/opt/sktime-venv/bin/python",
+  "returncode": 0,
+  "duration_s": 51.8,
+  "values": {
+    "RMSE": 6.183835485474487
+  },
+  "per_metric": {
+    "RMSE": {
+      "gt": 6.183835,
+      "value": 6.183835485474487,
+      "delta": 0.0,
+      "delta_rel": 0.0,
+      "status": "reproduced"
+    }
+  },
+  "status": "reproduced",
+  "metrics": {
+    "MAE": 1.8148808872850124,
+    "RMSE": 6.183835485474487,
+    "R²": -19202.42986278045
+  },
+  "error": null,
+  "stdout_tail": "on-mcdcnn-covid3month\", \"preprocessor_id\": \"none\", \"params\": {}}, \"task\": \"regression\", \"dataset\": {\"id\": \"covid-3month\", \"name\": \"Covid3Month\", \"task\": \"regression\", \"source\": \"local\", \"loader\": \"sktime.datasets.load_covid_3month\", \"enabled\": true, \"default\": true}, \"algorithm\": {\"id\": \"sktime-trained:bench-regression-mcdcnn-covid3month\", \"name\": \"MCDCNNRegressor (trained: bench-regression-mcdcnn-covid3month)\", \"task\": \"regression\", \"module\": \"sktime.regression.deep_learning.mcdcnn.MCDCNNRegressor\", \"curated\": false, \"trained\": true, \"backend\": \"sktime\", \"model_dir\": \"/chatts/Project/sktime/playground/models/bench-regression-mcdcnn-covid3month\", \"manifest\": {\"model_id\": \"bench-regression-mcdcnn-covid3month\", \"backend\": \"sktime\", \"task\": \"regression\", \"algorithm_id\": \"registered-regression-MCDCNNRegressor\", \"algorithm_name\": \"MCDCNNRegressor\", \"module\": \"sktime.regression.deep_learning.mcdcnn.MCDCNNRegressor\", \"params\": {\"n_epochs\": 20, \"batch_size\": 16, \"optimizer\": \"adam\", \"random_state\": 0, \"dense_units\": 732, \"kernel_size\": 5, \"pool_size\": 2}, \"eval_params\": {}, \"created_at\": \"2026-12-03T10:44:10.309738+00:00\", \"spec\": {\"task\": \"regression\", \"dataset_id\": \"covid-3month\", \"algorithm_id\": \"registered-regression-MCDCNNRegressor\", \"preprocessor_id\": \"none\", \"params\": {\"n_epochs\": 20, \"batch_size\": 16, \"optimizer\": \"adam\", \"random_state\": 0, \"dense_units\": 732, \"kernel_size\": 5, \"pool_size\": 2}, \"preprocessor_params\": {}}, \"artifacts\": {\"model\": \"model.zip\", \"preprocessor\": null}}}, \"preprocessor\": {\"id\": \"none\", \"name\": \"Identity / none\", \"task\": \"all\", \"module\": null, \"enabled\": true, \"curated\": true, \"params\": {}}, \"duration_ms\": 16489.0, \"log\": [\"Selected dataset: Covid3Month\", \"Selected preprocessor: Identity / none\", \"Selected model: bench-regression-mcdcnn-covid3month (sktime backend, algorithm: registered-regression-MCDCNNRegressor, created: 2026-12-03T10:44:10.309738+00:00)\", \"Loaded Covid3Month train=140 test=61\", \"Finished in 16489.0 ms\"]}, \"error\": null}\n"
+}

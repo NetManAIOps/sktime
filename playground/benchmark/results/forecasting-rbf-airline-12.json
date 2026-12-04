@@ -1,0 +1,46 @@
+{
+  "id": "forecasting-rbf-airline-12",
+  "task": "forecasting",
+  "ran_at": "2026-12-03T10:55:53.567159+00:00",
+  "train_command": "libraryts train --algorithm RBFForecaster --dataset airline --model-id bench-forecasting-rbf-airline-12 --param horizon=12 --param batch_size=32 --param context_window=36 --param dropout_rate=0.1 --param epochs=100 --param gamma=1 --param hidden_size=32 --param lr=0.01 --param stride=1 --param window_length=10",
+  "run_command": "libraryts run --model-id bench-forecasting-rbf-airline-12 --compact",
+  "python": "/opt/sktime-venv/bin/python",
+  "returncode": 0,
+  "duration_s": 30.02,
+  "values": {
+    "MSE": 23410.907949354267,
+    "MAE": 126.6631851196289,
+    "MAPE": 0.24964640181030795
+  },
+  "per_metric": {
+    "MSE": {
+      "gt": 21072.0925,
+      "value": 23410.907949354267,
+      "delta": 2338.815449,
+      "delta_rel": 0.110991,
+      "status": "reproduced"
+    },
+    "MAE": {
+      "gt": 114.1347,
+      "value": 126.6631851196289,
+      "delta": 12.528485,
+      "delta_rel": 0.109769,
+      "status": "reproduced"
+    },
+    "MAPE": {
+      "gt": 0.2224,
+      "value": 0.24964640181030795,
+      "delta": 0.027246,
+      "delta_rel": 0.122511,
+      "status": "reproduced"
+    }
+  },
+  "status": "reproduced",
+  "metrics": {
+    "MAE": 126.6631851196289,
+    "MSE": 23410.907949354267,
+    "MAPE": 0.24964640181030795
+  },
+  "error": null,
+  "stdout_tail": "d\": \"none\", \"params\": {}}, \"task\": \"forecasting\", \"dataset\": {\"id\": \"airline\", \"name\": \"Airline\", \"task\": \"forecasting\", \"source\": \"local\", \"loader\": \"sktime.datasets.load_airline\", \"enabled\": true, \"default\": true}, \"algorithm\": {\"id\": \"sktime-trained:bench-forecasting-rbf-airline-12\", \"name\": \"RBFForecaster (trained: bench-forecasting-rbf-airline-12)\", \"task\": \"forecasting\", \"module\": \"sktime.forecasting.rbf_forecaster.RBFForecaster\", \"curated\": false, \"trained\": true, \"backend\": \"sktime\", \"model_dir\": \"/chatts/Project/sktime/playground/models/bench-forecasting-rbf-airline-12\", \"manifest\": {\"model_id\": \"bench-forecasting-rbf-airline-12\", \"backend\": \"sktime\", \"task\": \"forecasting\", \"algorithm_id\": \"registered-forecasting-RBFForecaster\", \"algorithm_name\": \"RBFForecaster\", \"module\": \"sktime.forecasting.rbf_forecaster.RBFForecaster\", \"params\": {\"batch_size\": 32, \"dropout_rate\": 0.1, \"epochs\": 100, \"gamma\": 1, \"hidden_size\": 32, \"lr\": 0.01, \"stride\": 1, \"window_length\": 10}, \"eval_params\": {\"horizon\": 12, \"context_window\": 36}, \"created_at\": \"2026-12-03T10:55:39.764299+00:00\", \"spec\": {\"task\": \"forecasting\", \"dataset_id\": \"airline\", \"algorithm_id\": \"registered-forecasting-RBFForecaster\", \"preprocessor_id\": \"none\", \"params\": {\"horizon\": 12, \"batch_size\": 32, \"context_window\": 36, \"dropout_rate\": 0.1, \"epochs\": 100, \"gamma\": 1, \"hidden_size\": 32, \"lr\": 0.01, \"stride\": 1, \"window_length\": 10}, \"preprocessor_params\": {}}, \"artifacts\": {\"model\": \"model.zip\", \"preprocessor\": null}}}, \"preprocessor\": {\"id\": \"none\", \"name\": \"Identity / none\", \"task\": \"all\", \"module\": null, \"enabled\": true, \"curated\": true, \"params\": {}}, \"duration_ms\": 12173.5, \"log\": [\"Selected dataset: Airline\", \"Selected preprocessor: Identity / none\", \"Selected model: bench-forecasting-rbf-airline-12 (sktime backend, algorithm: registered-forecasting-RBFForecaster, created: 2026-12-03T10:55:39.764299+00:00)\", \"Loaded local forecasting dataset Airline (144 rows)\", \"Finished in 12173.5 ms\"]}, \"error\": null}\n"
+}

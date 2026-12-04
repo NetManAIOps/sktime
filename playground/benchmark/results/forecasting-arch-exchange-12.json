@@ -1,0 +1,46 @@
+{
+  "id": "forecasting-arch-exchange-12",
+  "task": "forecasting",
+  "ran_at": "2026-12-03T06:48:15.646702+00:00",
+  "train_command": "libraryts train --algorithm registered-forecasting-ARCH --dataset hf-exchange --model-id bench-forecasting-arch-exchange-12 --param horizon=12 --param context_window=36 --param lags=0 --param o=0 --param p=1 --param power=2 --param q=1 --param simulations=10 --param update_freq=0",
+  "run_command": "libraryts run --model-id bench-forecasting-arch-exchange-12 --compact",
+  "python": "/opt/sktime-venv/bin/python",
+  "returncode": 0,
+  "duration_s": 135.86,
+  "values": {
+    "MSE": 0.14922328411295724,
+    "MAE": 0.38582314781055155,
+    "MAPE": 27.19644318311751
+  },
+  "per_metric": {
+    "MSE": {
+      "gt": 0.1492,
+      "value": 0.14922328411295724,
+      "delta": 2.3e-05,
+      "delta_rel": 0.000156,
+      "status": "reproduced"
+    },
+    "MAE": {
+      "gt": 0.3858,
+      "value": 0.38582314781055155,
+      "delta": 2.3e-05,
+      "delta_rel": 6e-05,
+      "status": "reproduced"
+    },
+    "MAPE": {
+      "gt": 27.1964,
+      "value": 27.19644318311751,
+      "delta": 4.3e-05,
+      "delta_rel": 2e-06,
+      "status": "reproduced"
+    }
+  },
+  "status": "reproduced",
+  "metrics": {
+    "MAE": 0.38582314781055155,
+    "MSE": 0.14922328411295724,
+    "MAPE": 27.19644318311751
+  },
+  "error": null,
+  "stdout_tail": "ch-exchange-12\", \"preprocessor_id\": \"none\", \"params\": {}}, \"task\": \"forecasting\", \"dataset\": {\"id\": \"hf-exchange\", \"name\": \"THU-ANM Exchange\", \"task\": \"forecasting\", \"source\": \"huggingface\", \"hf_dataset\": \"Skyoung13/THU-ANM-DATASET\", \"hf_config\": \"Exchange\", \"enabled\": true, \"online\": true}, \"algorithm\": {\"id\": \"sktime-trained:bench-forecasting-arch-exchange-12\", \"name\": \"ARCH (trained: bench-forecasting-arch-exchange-12)\", \"task\": \"forecasting\", \"module\": \"sktime.forecasting.arch._uarch.ARCH\", \"curated\": false, \"trained\": true, \"backend\": \"sktime\", \"model_dir\": \"/chatts/Project/sktime/playground/models/bench-forecasting-arch-exchange-12\", \"manifest\": {\"model_id\": \"bench-forecasting-arch-exchange-12\", \"backend\": \"sktime\", \"task\": \"forecasting\", \"algorithm_id\": \"registered-forecasting-ARCH\", \"algorithm_name\": \"ARCH\", \"module\": \"sktime.forecasting.arch._uarch.ARCH\", \"params\": {\"lags\": 0, \"o\": 0, \"p\": 1, \"power\": 2, \"q\": 1, \"simulations\": 10, \"update_freq\": 0}, \"eval_params\": {\"horizon\": 12, \"context_window\": 36}, \"created_at\": \"2026-12-03T06:46:33.363732+00:00\", \"spec\": {\"task\": \"forecasting\", \"dataset_id\": \"hf-exchange\", \"algorithm_id\": \"registered-forecasting-ARCH\", \"preprocessor_id\": \"none\", \"params\": {\"horizon\": 12, \"context_window\": 36, \"lags\": 0, \"o\": 0, \"p\": 1, \"power\": 2, \"q\": 1, \"simulations\": 10, \"update_freq\": 0}, \"preprocessor_params\": {}}, \"artifacts\": {\"model\": \"model.zip\", \"preprocessor\": null}}}, \"preprocessor\": {\"id\": \"none\", \"name\": \"Identity / none\", \"task\": \"all\", \"module\": null, \"enabled\": true, \"curated\": true, \"params\": {}}, \"duration_ms\": 99096.6, \"log\": [\"Selected dataset: THU-ANM Exchange\", \"Selected preprocessor: Identity / none\", \"Selected model: bench-forecasting-arch-exchange-12 (sktime backend, algorithm: registered-forecasting-ARCH, created: 2026-12-03T06:46:33.363732+00:00)\", \"Loaded Hugging Face config Exchange (7588 rows)\", \"Normalized time index to RangeIndex for reproducible forecasting\", \"Finished in 99096.6 ms\"]}, \"error\": null}\n"
+}

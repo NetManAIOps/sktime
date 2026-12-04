@@ -1,0 +1,32 @@
+{
+  "id": "detection-anomalytransformer-dodgers-auc",
+  "task": "anomaly_detection",
+  "ran_at": "2026-12-03T10:45:55.045440+00:00",
+  "train_command": "libraryts train --algorithm AnomalyTransformer --dataset tsb-dodgers --model-id bench-detection-anomalytransformer-dodgers-auc --param epochs=2 --param win_len=32 --param d_model=64 --param d_ff=64 --param e_layers=1 --param n_heads=4 --param batch_size=256 --param dropout_rate=0 --param early_stop_delta=0 --param early_stop_patience=3 --param k=3 --param lr=0.0001 --param seed=0 --param temperature=50",
+  "run_command": "libraryts run --model-id bench-detection-anomalytransformer-dodgers-auc --compact",
+  "python": "/opt/sktime-venv/bin/python",
+  "returncode": 0,
+  "duration_s": 62.01,
+  "values": {
+    "AUC-ROC": 0.6464880843407615
+  },
+  "per_metric": {
+    "AUC-ROC": {
+      "gt": 0.6465,
+      "value": 0.6464880843407615,
+      "delta": -1.2e-05,
+      "delta_rel": 1.8e-05,
+      "status": "reproduced"
+    }
+  },
+  "status": "reproduced",
+  "metrics": {
+    "AUC-ROC": 0.6464880843407615,
+    "Precision": 0.08333333333333333,
+    "Recall": 0.007483962936564505,
+    "F1": 0.013734466971877045,
+    "Series": 1
+  },
+  "error": null,
+  "stdout_tail": "ers-auc)\", \"task\": \"anomaly_detection\", \"module\": \"sktime.detection.anomaly_transformer.AnomalyTransformer\", \"curated\": false, \"trained\": true, \"backend\": \"sktime\", \"model_dir\": \"/chatts/Project/sktime/playground/models/bench-detection-anomalytransformer-dodgers-auc\", \"manifest\": {\"model_id\": \"bench-detection-anomalytransformer-dodgers-auc\", \"backend\": \"sktime\", \"task\": \"anomaly_detection\", \"algorithm_id\": \"registered-anomaly_detection-AnomalyTransformer\", \"algorithm_name\": \"AnomalyTransformer\", \"module\": \"sktime.detection.anomaly_transformer.AnomalyTransformer\", \"params\": {\"epochs\": 2, \"win_len\": 32, \"d_model\": 64, \"d_ff\": 64, \"e_layers\": 1, \"n_heads\": 4, \"batch_size\": 256, \"dropout_rate\": 0, \"early_stop_delta\": 0, \"early_stop_patience\": 3, \"k\": 3, \"lr\": 0.0001, \"seed\": 0, \"temperature\": 50}, \"eval_params\": {}, \"created_at\": \"2026-12-03T10:45:38.121175+00:00\", \"spec\": {\"task\": \"anomaly_detection\", \"dataset_id\": \"tsb-dodgers\", \"algorithm_id\": \"registered-anomaly_detection-AnomalyTransformer\", \"preprocessor_id\": \"none\", \"params\": {\"epochs\": 2, \"win_len\": 32, \"d_model\": 64, \"d_ff\": 64, \"e_layers\": 1, \"n_heads\": 4, \"batch_size\": 256, \"dropout_rate\": 0, \"early_stop_delta\": 0, \"early_stop_patience\": 3, \"k\": 3, \"lr\": 0.0001, \"seed\": 0, \"temperature\": 50}, \"preprocessor_params\": {}}, \"multiseries\": true, \"series\": [{\"name\": \"101-freeway-traffic.test.out\", \"artifact\": \"series/0000/model.zip\"}], \"artifacts\": {\"model\": null, \"preprocessor\": null}}}, \"preprocessor\": {\"id\": \"none\", \"name\": \"Identity / none\", \"task\": \"all\", \"module\": null, \"enabled\": true, \"curated\": true, \"params\": {}}, \"duration_ms\": 14286.4, \"log\": [\"Selected dataset: TSB-UAD Dodgers (1 series)\", \"Selected preprocessor: Identity / none\", \"Selected model: bench-detection-anomalytransformer-dodgers-auc (sktime backend, algorithm: registered-anomaly_detection-AnomalyTransformer, created: 2026-12-03T10:45:38.121175+00:00)\", \"Multi-series eval: 1 series, AUC-ROC=0.6465\", \"Finished in 14286.4 ms\"]}, \"error\": null}\n"
+}

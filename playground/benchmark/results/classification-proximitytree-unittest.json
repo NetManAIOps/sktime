@@ -1,0 +1,29 @@
+{
+  "id": "classification-proximitytree-unittest",
+  "task": "classification",
+  "ran_at": "2026-12-03T10:36:23.559041+00:00",
+  "train_command": "libraryts train --algorithm registered-classification-ProximityTree --dataset unit-test --model-id bench-classification-proximitytree-unittest --param n_stump_evaluations=2 --param max_depth=5 --param random_state=0 --param n_jobs=1 --param verbosity=0",
+  "run_command": "libraryts run --model-id bench-classification-proximitytree-unittest --compact",
+  "python": "/opt/sktime-venv/bin/python",
+  "returncode": 0,
+  "duration_s": 35.08,
+  "values": {
+    "Accuracy": 0.8181818181818182
+  },
+  "per_metric": {
+    "Accuracy": {
+      "gt": 0.818182,
+      "value": 0.8181818181818182,
+      "delta": -0.0,
+      "delta_rel": 0.0,
+      "status": "reproduced"
+    }
+  },
+  "status": "reproduced",
+  "metrics": {
+    "Accuracy": 0.8181818181818182,
+    "Macro F1": 0.811965811965812
+  },
+  "error": null,
+  "stdout_tail": "st\", \"preprocessor_id\": \"none\", \"params\": {}}, \"task\": \"classification\", \"dataset\": {\"id\": \"unit-test\", \"name\": \"UnitTest\", \"task\": \"classification\", \"source\": \"local\", \"loader\": \"sktime.datasets._single_problem_loaders.load_unit_test\", \"enabled\": true, \"default\": true}, \"algorithm\": {\"id\": \"sktime-trained:bench-classification-proximitytree-unittest\", \"name\": \"ProximityTree (trained: bench-classification-proximitytree-unittest)\", \"task\": \"classification\", \"module\": \"sktime.classification.distance_based._proximity_forest.ProximityTree\", \"curated\": false, \"trained\": true, \"backend\": \"sktime\", \"model_dir\": \"/chatts/Project/sktime/playground/models/bench-classification-proximitytree-unittest\", \"manifest\": {\"model_id\": \"bench-classification-proximitytree-unittest\", \"backend\": \"sktime\", \"task\": \"classification\", \"algorithm_id\": \"registered-classification-ProximityTree\", \"algorithm_name\": \"ProximityTree\", \"module\": \"sktime.classification.distance_based._proximity_forest.ProximityTree\", \"params\": {\"n_stump_evaluations\": 2, \"max_depth\": 5, \"random_state\": 0, \"n_jobs\": 1, \"verbosity\": 0}, \"eval_params\": {}, \"created_at\": \"2026-12-03T10:36:07.809669+00:00\", \"spec\": {\"task\": \"classification\", \"dataset_id\": \"unit-test\", \"algorithm_id\": \"registered-classification-ProximityTree\", \"preprocessor_id\": \"none\", \"params\": {\"n_stump_evaluations\": 2, \"max_depth\": 5, \"random_state\": 0, \"n_jobs\": 1, \"verbosity\": 0}, \"preprocessor_params\": {}}, \"artifacts\": {\"model\": \"model.zip\", \"preprocessor\": null}}}, \"preprocessor\": {\"id\": \"none\", \"name\": \"Identity / none\", \"task\": \"all\", \"module\": null, \"enabled\": true, \"curated\": true, \"params\": {}}, \"duration_ms\": 14598.3, \"log\": [\"Selected dataset: UnitTest\", \"Selected preprocessor: Identity / none\", \"Selected model: bench-classification-proximitytree-unittest (sktime backend, algorithm: registered-classification-ProximityTree, created: 2026-12-03T10:36:07.809669+00:00)\", \"Loaded UnitTest train=20 test=22\", \"Finished in 14598.3 ms\"]}, \"error\": null}\n"
+}

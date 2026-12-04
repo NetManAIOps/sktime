@@ -6540,6 +6540,396 @@
       },
       "train_command": "libraryts train --algorithm user-agglomerative --dataset strawberry-cl --model-id bench-clustering-agglomerative-strawberry --param n_clusters=2 --param fit_on=all --param linkage=ward --param metric=euclidean",
       "run_command": "libraryts run --model-id bench-clustering-agglomerative-strawberry --compact"
+    },
+    {
+      "id": "clustering-tskmeans-coffee",
+      "algorithm": "ts-kmeans",
+      "algorithm_name": "TimeSeriesKMeans (DTW)",
+      "dataset": "coffee-cl",
+      "dataset_name": "Coffee (UCR)",
+      "window": "train->test · k=2",
+      "metrics": {
+        "ARI": 0.856975,
+        "NMI": 0.812196
+      },
+      "settings": "k=2 (= number of classes); fit on UCR train split and evaluate on held-out test split; TimeSeriesKMeans with DTW distance (libraryts default), averaging_method='mean', init='random', n_init=10 (paper uses DTW window=0.2, max_iter=30)",
+      "source": {
+        "title": "A review and evaluation of elastic distance functions for time series clustering (Holder, Middlehurst & Bagnall) — official results repository",
+        "venue": "Knowledge and Information Systems 66 (2024) 765–809",
+        "url": "https://github.com/time-series-machine-learning/elastic-distance-clustering-2023/blob/main/results/5.1/regular/TEST_ari.csv",
+        "locator": "results/5.1/regular/TEST_ari.csv & TEST_nmi.csv, row Coffee, column dtw"
+      },
+      "tolerance": {
+        "type": "absolute",
+        "value": 0.15
+      },
+      "notes": "Paper evaluates aeon/sktime TimeSeriesKMeans(metric='dtw', averaging_method='mean', distance_params={'window': 0.2}, max_iter=30, n_init=10, init='random') on the UCR train->test split; libraryts uses sktime's TimeSeriesKMeans defaults (unbounded DTW window, max_iter=300, n_init=10, random_state=42).",
+      "spec_params": {
+        "n_clusters": 2,
+        "random_state": 42
+      },
+      "train_command": "libraryts train --algorithm ts-kmeans --dataset coffee-cl --model-id bench-clustering-tskmeans-coffee --param n_clusters=2 --param random_state=42",
+      "run_command": "libraryts run --model-id bench-clustering-tskmeans-coffee --compact"
+    },
+    {
+      "id": "clustering-tskmeans-chinatown",
+      "algorithm": "ts-kmeans",
+      "algorithm_name": "TimeSeriesKMeans (DTW)",
+      "dataset": "chinatown-cl",
+      "dataset_name": "Chinatown (UCR)",
+      "window": "train->test · k=2",
+      "metrics": {
+        "ARI": 0.200509,
+        "NMI": 0.098814
+      },
+      "settings": "k=2 (= number of classes); fit on UCR train split and evaluate on held-out test split; TimeSeriesKMeans with DTW distance (libraryts default), averaging_method='mean', init='random', n_init=10 (paper uses DTW window=0.2, max_iter=30)",
+      "source": {
+        "title": "A review and evaluation of elastic distance functions for time series clustering (Holder, Middlehurst & Bagnall) — official results repository",
+        "venue": "Knowledge and Information Systems 66 (2024) 765–809",
+        "url": "https://github.com/time-series-machine-learning/elastic-distance-clustering-2023/blob/main/results/5.1/regular/TEST_ari.csv",
+        "locator": "results/5.1/regular/TEST_ari.csv & TEST_nmi.csv, row Chinatown, column dtw"
+      },
+      "tolerance": {
+        "type": "absolute",
+        "value": 0.15
+      },
+      "notes": "Paper evaluates aeon/sktime TimeSeriesKMeans(metric='dtw', averaging_method='mean', distance_params={'window': 0.2}, max_iter=30, n_init=10, init='random') on the UCR train->test split; libraryts uses sktime's TimeSeriesKMeans defaults (unbounded DTW window, max_iter=300, n_init=10, random_state=42).",
+      "spec_params": {
+        "n_clusters": 2,
+        "random_state": 42
+      },
+      "train_command": "libraryts train --algorithm ts-kmeans --dataset chinatown-cl --model-id bench-clustering-tskmeans-chinatown --param n_clusters=2 --param random_state=42",
+      "run_command": "libraryts run --model-id bench-clustering-tskmeans-chinatown --compact"
+    },
+    {
+      "id": "clustering-tskmeans-sonyaiborobotsurface1",
+      "algorithm": "ts-kmeans",
+      "algorithm_name": "TimeSeriesKMeans (DTW)",
+      "dataset": "sonyaiborobotsurface1-cl",
+      "dataset_name": "SonyAIBORobotSurface1 (UCR)",
+      "window": "train->test · k=2",
+      "metrics": {
+        "ARI": 0.392285,
+        "NMI": 0.368203
+      },
+      "settings": "k=2 (= number of classes); fit on UCR train split and evaluate on held-out test split; TimeSeriesKMeans with DTW distance (libraryts default), averaging_method='mean', init='random', n_init=10 (paper uses DTW window=0.2, max_iter=30)",
+      "source": {
+        "title": "A review and evaluation of elastic distance functions for time series clustering (Holder, Middlehurst & Bagnall) — official results repository",
+        "venue": "Knowledge and Information Systems 66 (2024) 765–809",
+        "url": "https://github.com/time-series-machine-learning/elastic-distance-clustering-2023/blob/main/results/5.1/regular/TEST_ari.csv",
+        "locator": "results/5.1/regular/TEST_ari.csv & TEST_nmi.csv, row SonyAIBORobotSurface1, column dtw"
+      },
+      "tolerance": {
+        "type": "absolute",
+        "value": 0.15
+      },
+      "notes": "Paper evaluates aeon/sktime TimeSeriesKMeans(metric='dtw', averaging_method='mean', distance_params={'window': 0.2}, max_iter=30, n_init=10, init='random') on the UCR train->test split; libraryts uses sktime's TimeSeriesKMeans defaults (unbounded DTW window, max_iter=300, n_init=10, random_state=42).",
+      "spec_params": {
+        "n_clusters": 2,
+        "random_state": 42
+      },
+      "train_command": "libraryts train --algorithm ts-kmeans --dataset sonyaiborobotsurface1-cl --model-id bench-clustering-tskmeans-sonyaiborobotsurface1 --param n_clusters=2 --param random_state=42",
+      "run_command": "libraryts run --model-id bench-clustering-tskmeans-sonyaiborobotsurface1 --compact"
+    },
+    {
+      "id": "clustering-tskmeans-motestrain",
+      "algorithm": "ts-kmeans",
+      "algorithm_name": "TimeSeriesKMeans (DTW)",
+      "dataset": "motestrain-cl",
+      "dataset_name": "MoteStrain (UCR)",
+      "window": "train->test · k=2",
+      "metrics": {
+        "ARI": 0.395275,
+        "NMI": 0.348889
+      },
+      "settings": "k=2 (= number of classes); fit on UCR train split and evaluate on held-out test split; TimeSeriesKMeans with DTW distance (libraryts default), averaging_method='mean', init='random', n_init=10 (paper uses DTW window=0.2, max_iter=30)",
+      "source": {
+        "title": "A review and evaluation of elastic distance functions for time series clustering (Holder, Middlehurst & Bagnall) — official results repository",
+        "venue": "Knowledge and Information Systems 66 (2024) 765–809",
+        "url": "https://github.com/time-series-machine-learning/elastic-distance-clustering-2023/blob/main/results/5.1/regular/TEST_ari.csv",
+        "locator": "results/5.1/regular/TEST_ari.csv & TEST_nmi.csv, row MoteStrain, column dtw"
+      },
+      "tolerance": {
+        "type": "absolute",
+        "value": 0.15
+      },
+      "notes": "Paper evaluates aeon/sktime TimeSeriesKMeans(metric='dtw', averaging_method='mean', distance_params={'window': 0.2}, max_iter=30, n_init=10, init='random') on the UCR train->test split; libraryts uses sktime's TimeSeriesKMeans defaults (unbounded DTW window, max_iter=300, n_init=10, random_state=42).",
+      "spec_params": {
+        "n_clusters": 2,
+        "random_state": 42
+      },
+      "train_command": "libraryts train --algorithm ts-kmeans --dataset motestrain-cl --model-id bench-clustering-tskmeans-motestrain --param n_clusters=2 --param random_state=42",
+      "run_command": "libraryts run --model-id bench-clustering-tskmeans-motestrain --compact"
+    },
+    {
+      "id": "clustering-tskmeans-italypowerdemand",
+      "algorithm": "ts-kmeans",
+      "algorithm_name": "TimeSeriesKMeans (DTW)",
+      "dataset": "italypowerdemand-cl",
+      "dataset_name": "ItalyPowerDemand (UCR)",
+      "window": "train->test · k=2",
+      "metrics": {
+        "ARI": -0.000742,
+        "NMI": 1.9e-05
+      },
+      "settings": "k=2 (= number of classes); fit on UCR train split and evaluate on held-out test split; TimeSeriesKMeans with DTW distance (libraryts default), averaging_method='mean', init='random', n_init=10 (paper uses DTW window=0.2, max_iter=30)",
+      "source": {
+        "title": "A review and evaluation of elastic distance functions for time series clustering (Holder, Middlehurst & Bagnall) — official results repository",
+        "venue": "Knowledge and Information Systems 66 (2024) 765–809",
+        "url": "https://github.com/time-series-machine-learning/elastic-distance-clustering-2023/blob/main/results/5.1/regular/TEST_ari.csv",
+        "locator": "results/5.1/regular/TEST_ari.csv & TEST_nmi.csv, row ItalyPowerDemand, column dtw"
+      },
+      "tolerance": {
+        "type": "absolute",
+        "value": 0.15
+      },
+      "notes": "Paper evaluates aeon/sktime TimeSeriesKMeans(metric='dtw', averaging_method='mean', distance_params={'window': 0.2}, max_iter=30, n_init=10, init='random') on the UCR train->test split; libraryts uses sktime's TimeSeriesKMeans defaults (unbounded DTW window, max_iter=300, n_init=10, random_state=42).",
+      "spec_params": {
+        "n_clusters": 2,
+        "random_state": 42
+      },
+      "train_command": "libraryts train --algorithm ts-kmeans --dataset italypowerdemand-cl --model-id bench-clustering-tskmeans-italypowerdemand --param n_clusters=2 --param random_state=42",
+      "run_command": "libraryts run --model-id bench-clustering-tskmeans-italypowerdemand --compact"
+    },
+    {
+      "id": "clustering-tskmeans-ecgfivedays",
+      "algorithm": "ts-kmeans",
+      "algorithm_name": "TimeSeriesKMeans (DTW)",
+      "dataset": "ecgfivedays-cl",
+      "dataset_name": "ECGFiveDays (UCR)",
+      "window": "train->test · k=2",
+      "metrics": {
+        "ARI": 0.074846,
+        "NMI": 0.068263
+      },
+      "settings": "k=2 (= number of classes); fit on UCR train split and evaluate on held-out test split; TimeSeriesKMeans with DTW distance (libraryts default), averaging_method='mean', init='random', n_init=10 (paper uses DTW window=0.2, max_iter=30)",
+      "source": {
+        "title": "A review and evaluation of elastic distance functions for time series clustering (Holder, Middlehurst & Bagnall) — official results repository",
+        "venue": "Knowledge and Information Systems 66 (2024) 765–809",
+        "url": "https://github.com/time-series-machine-learning/elastic-distance-clustering-2023/blob/main/results/5.1/regular/TEST_ari.csv",
+        "locator": "results/5.1/regular/TEST_ari.csv & TEST_nmi.csv, row ECGFiveDays, column dtw"
+      },
+      "tolerance": {
+        "type": "absolute",
+        "value": 0.15
+      },
+      "notes": "Paper evaluates aeon/sktime TimeSeriesKMeans(metric='dtw', averaging_method='mean', distance_params={'window': 0.2}, max_iter=30, n_init=10, init='random') on the UCR train->test split; libraryts uses sktime's TimeSeriesKMeans defaults (unbounded DTW window, max_iter=300, n_init=10, random_state=42).",
+      "spec_params": {
+        "n_clusters": 2,
+        "random_state": 42
+      },
+      "train_command": "libraryts train --algorithm ts-kmeans --dataset ecgfivedays-cl --model-id bench-clustering-tskmeans-ecgfivedays --param n_clusters=2 --param random_state=42",
+      "run_command": "libraryts run --model-id bench-clustering-tskmeans-ecgfivedays --compact"
+    },
+    {
+      "id": "clustering-tskmeans-twoleadecg",
+      "algorithm": "ts-kmeans",
+      "algorithm_name": "TimeSeriesKMeans (DTW)",
+      "dataset": "twoleadecg-cl",
+      "dataset_name": "TwoLeadECG (UCR)",
+      "window": "train->test · k=2",
+      "metrics": {
+        "ARI": 0.000859,
+        "NMI": 0.001495
+      },
+      "settings": "k=2 (= number of classes); fit on UCR train split and evaluate on held-out test split; TimeSeriesKMeans with DTW distance (libraryts default), averaging_method='mean', init='random', n_init=10 (paper uses DTW window=0.2, max_iter=30)",
+      "source": {
+        "title": "A review and evaluation of elastic distance functions for time series clustering (Holder, Middlehurst & Bagnall) — official results repository",
+        "venue": "Knowledge and Information Systems 66 (2024) 765–809",
+        "url": "https://github.com/time-series-machine-learning/elastic-distance-clustering-2023/blob/main/results/5.1/regular/TEST_ari.csv",
+        "locator": "results/5.1/regular/TEST_ari.csv & TEST_nmi.csv, row TwoLeadECG, column dtw"
+      },
+      "tolerance": {
+        "type": "absolute",
+        "value": 0.15
+      },
+      "notes": "Paper evaluates aeon/sktime TimeSeriesKMeans(metric='dtw', averaging_method='mean', distance_params={'window': 0.2}, max_iter=30, n_init=10, init='random') on the UCR train->test split; libraryts uses sktime's TimeSeriesKMeans defaults (unbounded DTW window, max_iter=300, n_init=10, random_state=42).",
+      "spec_params": {
+        "n_clusters": 2,
+        "random_state": 42
+      },
+      "train_command": "libraryts train --algorithm ts-kmeans --dataset twoleadecg-cl --model-id bench-clustering-tskmeans-twoleadecg --param n_clusters=2 --param random_state=42",
+      "run_command": "libraryts run --model-id bench-clustering-tskmeans-twoleadecg --compact"
+    },
+    {
+      "id": "clustering-tskmeans-javed-chinatown",
+      "algorithm": "ts-kmeans",
+      "algorithm_name": "TimeSeriesKMeans (DTW)",
+      "dataset": "chinatown-cl",
+      "dataset_name": "Chinatown (UCR)",
+      "window": "fused train+test · k=2",
+      "metrics": {
+        "ARI": 0.243675
+      },
+      "settings": "k=2 (= number of classes); full dataset clustered (train+test fused, fit_on=all); Javed et al. benchmark: K-means (DTW) with Matlab/single-run init",
+      "source": {
+        "title": "A Benchmark Study on Time Series Clustering (Javed, Lee & Rizzo) — official per-dataset scores repository",
+        "venue": "Machine Learning with Applications 1 (2020) 100001 / arXiv:2004.09546",
+        "url": "https://github.com/ali-javed/clusteringBenchmark/blob/master/Scores/Adjusted%20Rand%20Score.csv",
+        "locator": "Scores/Adjusted Rand Score.csv, row Chinatown, column 'K-means (DTW)'"
+      },
+      "tolerance": {
+        "type": "absolute",
+        "value": 0.15
+      },
+      "notes": "Paper evaluates K-means (DTW) on the fused train+test set (fit_on=all); libraryts runs sktime's TimeSeriesKMeans (metric='dtw', n_init=10, random_state=42) with fit_on=all.",
+      "spec_params": {
+        "n_clusters": 2,
+        "fit_on": "all",
+        "random_state": 42
+      },
+      "train_command": "libraryts train --algorithm ts-kmeans --dataset chinatown-cl --model-id bench-clustering-tskmeans-javed-chinatown --param n_clusters=2 --param fit_on=all --param random_state=42",
+      "run_command": "libraryts run --model-id bench-clustering-tskmeans-javed-chinatown --compact"
+    },
+    {
+      "id": "clustering-tskmeans-javed-sonyaiborobotsurface1",
+      "algorithm": "ts-kmeans",
+      "algorithm_name": "TimeSeriesKMeans (DTW)",
+      "dataset": "sonyaiborobotsurface1-cl",
+      "dataset_name": "SonyAIBORobotSurface1 (UCR)",
+      "window": "fused train+test · k=2",
+      "metrics": {
+        "ARI": 0.708812
+      },
+      "settings": "k=2 (= number of classes); full dataset clustered (train+test fused, fit_on=all); Javed et al. benchmark: K-means (DTW) with Matlab/single-run init",
+      "source": {
+        "title": "A Benchmark Study on Time Series Clustering (Javed, Lee & Rizzo) — official per-dataset scores repository",
+        "venue": "Machine Learning with Applications 1 (2020) 100001 / arXiv:2004.09546",
+        "url": "https://github.com/ali-javed/clusteringBenchmark/blob/master/Scores/Adjusted%20Rand%20Score.csv",
+        "locator": "Scores/Adjusted Rand Score.csv, row SonyAIBORobotSurface1, column 'K-means (DTW)'"
+      },
+      "tolerance": {
+        "type": "absolute",
+        "value": 0.15
+      },
+      "notes": "Paper evaluates K-means (DTW) on the fused train+test set (fit_on=all); libraryts runs sktime's TimeSeriesKMeans (metric='dtw', n_init=10, random_state=42) with fit_on=all.",
+      "spec_params": {
+        "n_clusters": 2,
+        "fit_on": "all",
+        "random_state": 42
+      },
+      "train_command": "libraryts train --algorithm ts-kmeans --dataset sonyaiborobotsurface1-cl --model-id bench-clustering-tskmeans-javed-sonyaiborobotsurface1 --param n_clusters=2 --param fit_on=all --param random_state=42",
+      "run_command": "libraryts run --model-id bench-clustering-tskmeans-javed-sonyaiborobotsurface1 --compact"
+    },
+    {
+      "id": "clustering-tskmeans-javed-motestrain",
+      "algorithm": "ts-kmeans",
+      "algorithm_name": "TimeSeriesKMeans (DTW)",
+      "dataset": "motestrain-cl",
+      "dataset_name": "MoteStrain (UCR)",
+      "window": "fused train+test · k=2",
+      "metrics": {
+        "ARI": 0.416786
+      },
+      "settings": "k=2 (= number of classes); full dataset clustered (train+test fused, fit_on=all); Javed et al. benchmark: K-means (DTW) with Matlab/single-run init",
+      "source": {
+        "title": "A Benchmark Study on Time Series Clustering (Javed, Lee & Rizzo) — official per-dataset scores repository",
+        "venue": "Machine Learning with Applications 1 (2020) 100001 / arXiv:2004.09546",
+        "url": "https://github.com/ali-javed/clusteringBenchmark/blob/master/Scores/Adjusted%20Rand%20Score.csv",
+        "locator": "Scores/Adjusted Rand Score.csv, row MoteStrain, column 'K-means (DTW)'"
+      },
+      "tolerance": {
+        "type": "absolute",
+        "value": 0.15
+      },
+      "notes": "Paper evaluates K-means (DTW) on the fused train+test set (fit_on=all); libraryts runs sktime's TimeSeriesKMeans (metric='dtw', n_init=10, random_state=42) with fit_on=all.",
+      "spec_params": {
+        "n_clusters": 2,
+        "fit_on": "all",
+        "random_state": 42
+      },
+      "train_command": "libraryts train --algorithm ts-kmeans --dataset motestrain-cl --model-id bench-clustering-tskmeans-javed-motestrain --param n_clusters=2 --param fit_on=all --param random_state=42",
+      "run_command": "libraryts run --model-id bench-clustering-tskmeans-javed-motestrain --compact"
+    },
+    {
+      "id": "clustering-tskmeans-javed-italypowerdemand",
+      "algorithm": "ts-kmeans",
+      "algorithm_name": "TimeSeriesKMeans (DTW)",
+      "dataset": "italypowerdemand-cl",
+      "dataset_name": "ItalyPowerDemand (UCR)",
+      "window": "fused train+test · k=2",
+      "metrics": {
+        "ARI": -0.000364
+      },
+      "settings": "k=2 (= number of classes); full dataset clustered (train+test fused, fit_on=all); Javed et al. benchmark: K-means (DTW) with Matlab/single-run init",
+      "source": {
+        "title": "A Benchmark Study on Time Series Clustering (Javed, Lee & Rizzo) — official per-dataset scores repository",
+        "venue": "Machine Learning with Applications 1 (2020) 100001 / arXiv:2004.09546",
+        "url": "https://github.com/ali-javed/clusteringBenchmark/blob/master/Scores/Adjusted%20Rand%20Score.csv",
+        "locator": "Scores/Adjusted Rand Score.csv, row ItalyPowerDemand, column 'K-means (DTW)'"
+      },
+      "tolerance": {
+        "type": "absolute",
+        "value": 0.15
+      },
+      "notes": "Paper evaluates K-means (DTW) on the fused train+test set (fit_on=all); libraryts runs sktime's TimeSeriesKMeans (metric='dtw', n_init=10, random_state=42) with fit_on=all.",
+      "spec_params": {
+        "n_clusters": 2,
+        "fit_on": "all",
+        "random_state": 42
+      },
+      "train_command": "libraryts train --algorithm ts-kmeans --dataset italypowerdemand-cl --model-id bench-clustering-tskmeans-javed-italypowerdemand --param n_clusters=2 --param fit_on=all --param random_state=42",
+      "run_command": "libraryts run --model-id bench-clustering-tskmeans-javed-italypowerdemand --compact"
+    },
+    {
+      "id": "clustering-tskmeans-javed-coffee",
+      "algorithm": "ts-kmeans",
+      "algorithm_name": "TimeSeriesKMeans (DTW)",
+      "dataset": "coffee-cl",
+      "dataset_name": "Coffee (UCR)",
+      "window": "fused train+test · k=2",
+      "metrics": {
+        "ARI": -0.011516
+      },
+      "settings": "k=2 (= number of classes); full dataset clustered (train+test fused, fit_on=all); Javed et al. benchmark: K-means (DTW) with Matlab/single-run init",
+      "source": {
+        "title": "A Benchmark Study on Time Series Clustering (Javed, Lee & Rizzo) — official per-dataset scores repository",
+        "venue": "Machine Learning with Applications 1 (2020) 100001 / arXiv:2004.09546",
+        "url": "https://github.com/ali-javed/clusteringBenchmark/blob/master/Scores/Adjusted%20Rand%20Score.csv",
+        "locator": "Scores/Adjusted Rand Score.csv, row Coffee, column 'K-means (DTW)'"
+      },
+      "tolerance": {
+        "type": "absolute",
+        "value": 0.15
+      },
+      "notes": "Paper evaluates K-means (DTW) on the fused train+test set (fit_on=all); libraryts runs sktime's TimeSeriesKMeans (metric='dtw', n_init=10, random_state=42) with fit_on=all. Note: Javed et al. report near-chance ARI=-0.0115 on Coffee, whereas sktime's TimeSeriesKMeans(metric='dtw', n_init=10) achieves higher ARI (~0.55), recorded as an honest deviation.",
+      "spec_params": {
+        "n_clusters": 2,
+        "fit_on": "all",
+        "random_state": 42
+      },
+      "train_command": "libraryts train --algorithm ts-kmeans --dataset coffee-cl --model-id bench-clustering-tskmeans-javed-coffee --param n_clusters=2 --param fit_on=all --param random_state=42",
+      "run_command": "libraryts run --model-id bench-clustering-tskmeans-javed-coffee --compact"
+    },
+    {
+      "id": "clustering-tsdbscan-coffee",
+      "algorithm": "registered-clustering-TimeSeriesDBSCAN",
+      "algorithm_name": "TimeSeriesDBSCAN",
+      "dataset": "coffee-cl",
+      "dataset_name": "Coffee (UCR)",
+      "window": "fused train+test · eps=1.0",
+      "settings": "Full Coffee dataset clustered (train+test fused, n=56, fit_on=all); TimeSeriesDBSCAN(distance='euclidean', eps=1.0, min_samples=5)",
+      "source": {
+        "title": "libraryts baseline run (no public per-dataset values)",
+        "venue": "libraryts benchmark, this repository",
+        "url": "https://www.sktime.net/en/stable/api_reference/auto_generated/sktime.clustering.dbscan.TimeSeriesDBSCAN.html",
+        "locator": "Measured 2026-12-03 via `libraryts train --algorithm registered-clustering-TimeSeriesDBSCAN --dataset coffee-cl --model-id bench-clustering-tsdbscan-coffee --param eps=1 --param fit_on=all --param leaf_size=30 --param min_samples=5` + `libraryts run --model-id bench-clustering-tsdbscan-coffee --compact`; no public per-dataset ARI/NMI exists for this dataset/protocol"
+      },
+      "tolerance": {
+        "type": "absolute",
+        "value": 0.05
+      },
+      "notes": "Deterministic density-based clustering on Coffee (fit_on=all). eps=1.0 produces 2 clusters (vs 1 noise cluster at default eps=0.5). Groundtruth is a libraryts baseline run.",
+      "spec_params": {
+        "eps": 1.0,
+        "fit_on": "all"
+      },
+      "train_command": "libraryts train --algorithm registered-clustering-TimeSeriesDBSCAN --dataset coffee-cl --model-id bench-clustering-tsdbscan-coffee --param eps=1 --param fit_on=all --param leaf_size=30 --param min_samples=5",
+      "run_command": "libraryts run --model-id bench-clustering-tsdbscan-coffee --compact",
+      "metrics": {
+        "ARI": 0.144774,
+        "NMI": 0.260671
+      }
     }
   ]
 }

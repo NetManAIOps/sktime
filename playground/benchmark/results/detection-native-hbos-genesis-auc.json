@@ -1,0 +1,32 @@
+{
+  "id": "detection-native-hbos-genesis-auc",
+  "task": "anomaly_detection",
+  "ran_at": "2026-12-03T09:14:00.367007+00:00",
+  "train_command": "libraryts train --algorithm HBOS --dataset tsb-genesis --model-id bench-detection-native-hbos-genesis-auc --param contamination=0.1 --param n_bins=10",
+  "run_command": "libraryts run --model-id bench-detection-native-hbos-genesis-auc --compact",
+  "python": "/opt/sktime-venv/bin/python",
+  "returncode": 0,
+  "duration_s": 26.97,
+  "values": {
+    "AUC-ROC": 0.6612
+  },
+  "per_metric": {
+    "AUC-ROC": {
+      "gt": 0.59,
+      "value": 0.6612,
+      "delta": 0.0712,
+      "delta_rel": 0.120752,
+      "status": "reproduced"
+    }
+  },
+  "status": "reproduced",
+  "metrics": {
+    "AUC-ROC": 0.6612439703153988,
+    "Precision": 0.02189905837954012,
+    "Recall": 0.31666666666666665,
+    "F1": 0.03839270357730064,
+    "Series": 6
+  },
+  "error": null,
+  "stdout_tail": ": {\"id\": \"none\", \"name\": \"Identity / none\", \"task\": \"all\", \"module\": null, \"enabled\": true, \"curated\": true, \"params\": {}}, \"duration_ms\": 11367.7, \"log\": [\"Selected dataset: TSB-UAD Genesis (6 series)\", \"Selected preprocessor: Identity / none\", \"Selected model: bench-detection-native-hbos-genesis-auc (sktime backend, algorithm: registered-anomaly_detection-HBOS, created: 2026-12-03T09:13:47.601332+00:00)\", \"Multi-series eval: 6 series, AUC-ROC=0.6612\", \"Finished in 11367.7 ms\"]}, \"error\": null}"
+}

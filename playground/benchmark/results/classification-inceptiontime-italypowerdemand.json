@@ -1,0 +1,29 @@
+{
+  "id": "classification-inceptiontime-italypowerdemand",
+  "task": "classification",
+  "ran_at": "2026-12-03T08:48:44.621965+00:00",
+  "train_command": "libraryts train --algorithm InceptionTimeClassifier --dataset italy-power-demand --model-id bench-classification-inceptiontime-italypowerdemand --param n_epochs=300 --param batch_size=64 --param random_state=0",
+  "run_command": "libraryts run --model-id bench-classification-inceptiontime-italypowerdemand --compact",
+  "python": "/opt/sktime-venv/bin/python",
+  "returncode": 0,
+  "duration_s": 18.05,
+  "values": {
+    "Accuracy": 0.9698736637512148
+  },
+  "per_metric": {
+    "Accuracy": {
+      "gt": 0.96599,
+      "value": 0.9698736637512148,
+      "delta": 0.003884,
+      "delta_rel": 0.00402,
+      "status": "reproduced"
+    }
+  },
+  "status": "reproduced",
+  "metrics": {
+    "Accuracy": 0.9698736637512148,
+    "Macro F1": 0.9698695660798132
+  },
+  "error": null,
+  "stdout_tail": ": {}}, \"task\": \"classification\", \"dataset\": {\"id\": \"italy-power-demand\", \"name\": \"ItalyPowerDemand\", \"task\": \"classification\", \"source\": \"local\", \"loader\": \"sktime.datasets.load_italy_power_demand\", \"enabled\": true}, \"algorithm\": {\"id\": \"sktime-trained:bench-classification-inceptiontime-italypowerdemand\", \"name\": \"InceptionTimeClassifier (trained: bench-classification-inceptiontime-italypowerdemand)\", \"task\": \"classification\", \"module\": \"sktime.classification.deep_learning.inceptiontime.InceptionTimeClassifier\", \"curated\": false, \"trained\": true, \"backend\": \"sktime\", \"model_dir\": \"/chatts/Project/sktime/playground/models/bench-classification-inceptiontime-italypowerdemand\", \"manifest\": {\"model_id\": \"bench-classification-inceptiontime-italypowerdemand\", \"backend\": \"sktime\", \"task\": \"classification\", \"algorithm_id\": \"registered-classification-InceptionTimeClassifier\", \"algorithm_name\": \"InceptionTimeClassifier\", \"module\": \"sktime.classification.deep_learning.inceptiontime.InceptionTimeClassifier\", \"params\": {\"n_epochs\": 300, \"batch_size\": 64, \"random_state\": 0}, \"eval_params\": {}, \"created_at\": \"2026-12-03T07:17:25.783871+00:00\", \"spec\": {\"task\": \"classification\", \"dataset_id\": \"italy-power-demand\", \"algorithm_id\": \"registered-classification-InceptionTimeClassifier\", \"preprocessor_id\": \"none\", \"params\": {\"n_epochs\": 300, \"batch_size\": 64, \"random_state\": 0}, \"preprocessor_params\": {}}, \"artifacts\": {\"model\": \"model.zip\", \"preprocessor\": null}}}, \"preprocessor\": {\"id\": \"none\", \"name\": \"Identity / none\", \"task\": \"all\", \"module\": null, \"enabled\": true, \"curated\": true, \"params\": {}}, \"duration_ms\": 16547.7, \"log\": [\"Selected dataset: ItalyPowerDemand\", \"Selected preprocessor: Identity / none\", \"Selected model: bench-classification-inceptiontime-italypowerdemand (sktime backend, algorithm: registered-classification-InceptionTimeClassifier, created: 2026-12-03T07:17:25.783871+00:00)\", \"Loaded ItalyPowerDemand train=67 test=1029\", \"Finished in 16547.7 ms\"]}, \"error\": null}\n"
+}

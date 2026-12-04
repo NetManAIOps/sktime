@@ -1,0 +1,46 @@
+{
+  "id": "forecasting-stl-airline-12",
+  "task": "forecasting",
+  "ran_at": "2026-12-03T06:50:58.006350+00:00",
+  "train_command": "libraryts train --algorithm registered-forecasting-STLForecaster --dataset airline --model-id bench-forecasting-stl-airline-12 --param horizon=12 --param sp=12 --param context_window=36 --param low_pass_deg=1 --param low_pass_jump=1 --param seasonal=7 --param seasonal_deg=1 --param seasonal_jump=1 --param trend_deg=1 --param trend_jump=1",
+  "run_command": "libraryts run --model-id bench-forecasting-stl-airline-12 --compact",
+  "python": "/opt/sktime-venv/bin/python",
+  "returncode": 0,
+  "duration_s": 46.68,
+  "values": {
+    "MSE": 295.9323018560176,
+    "MAE": 13.363568166946152,
+    "MAPE": 0.027550599818861283
+  },
+  "per_metric": {
+    "MSE": {
+      "gt": 295.9323,
+      "value": 295.9323018560176,
+      "delta": 2e-06,
+      "delta_rel": 0.0,
+      "status": "reproduced"
+    },
+    "MAE": {
+      "gt": 13.3636,
+      "value": 13.363568166946152,
+      "delta": -3.2e-05,
+      "delta_rel": 2e-06,
+      "status": "reproduced"
+    },
+    "MAPE": {
+      "gt": 0.0276,
+      "value": 0.027550599818861283,
+      "delta": -4.9e-05,
+      "delta_rel": 0.00179,
+      "status": "reproduced"
+    }
+  },
+  "status": "reproduced",
+  "metrics": {
+    "MAE": 13.363568166946152,
+    "MSE": 295.9323018560176,
+    "MAPE": 0.027550599818861283
+  },
+  "error": null,
+  "stdout_tail": "}, \"task\": \"forecasting\", \"dataset\": {\"id\": \"airline\", \"name\": \"Airline\", \"task\": \"forecasting\", \"source\": \"local\", \"loader\": \"sktime.datasets.load_airline\", \"enabled\": true, \"default\": true}, \"algorithm\": {\"id\": \"sktime-trained:bench-forecasting-stl-airline-12\", \"name\": \"STLForecaster (trained: bench-forecasting-stl-airline-12)\", \"task\": \"forecasting\", \"module\": \"sktime.forecasting.trend._stl_forecaster.STLForecaster\", \"curated\": false, \"trained\": true, \"backend\": \"sktime\", \"model_dir\": \"/chatts/Project/sktime/playground/models/bench-forecasting-stl-airline-12\", \"manifest\": {\"model_id\": \"bench-forecasting-stl-airline-12\", \"backend\": \"sktime\", \"task\": \"forecasting\", \"algorithm_id\": \"registered-forecasting-STLForecaster\", \"algorithm_name\": \"STLForecaster\", \"module\": \"sktime.forecasting.trend._stl_forecaster.STLForecaster\", \"params\": {\"sp\": 12, \"low_pass_deg\": 1, \"low_pass_jump\": 1, \"seasonal\": 7, \"seasonal_deg\": 1, \"seasonal_jump\": 1, \"trend_deg\": 1, \"trend_jump\": 1}, \"eval_params\": {\"horizon\": 12, \"context_window\": 36}, \"created_at\": \"2026-12-03T06:50:35.140838+00:00\", \"spec\": {\"task\": \"forecasting\", \"dataset_id\": \"airline\", \"algorithm_id\": \"registered-forecasting-STLForecaster\", \"preprocessor_id\": \"none\", \"params\": {\"horizon\": 12, \"sp\": 12, \"context_window\": 36, \"low_pass_deg\": 1, \"low_pass_jump\": 1, \"seasonal\": 7, \"seasonal_deg\": 1, \"seasonal_jump\": 1, \"trend_deg\": 1, \"trend_jump\": 1}, \"preprocessor_params\": {}}, \"artifacts\": {\"model\": \"model.zip\", \"preprocessor\": null}}}, \"preprocessor\": {\"id\": \"none\", \"name\": \"Identity / none\", \"task\": \"all\", \"module\": null, \"enabled\": true, \"curated\": true, \"params\": {}}, \"duration_ms\": 19823.9, \"log\": [\"Selected dataset: Airline\", \"Selected preprocessor: Identity / none\", \"Selected model: bench-forecasting-stl-airline-12 (sktime backend, algorithm: registered-forecasting-STLForecaster, created: 2026-12-03T06:50:35.140838+00:00)\", \"Loaded local forecasting dataset Airline (144 rows)\", \"Finished in 19823.9 ms\"]}, \"error\": null}\n"
+}

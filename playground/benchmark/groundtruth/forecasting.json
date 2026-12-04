@@ -4221,6 +4221,2074 @@
       },
       "train_command": "libraryts train --algorithm StatsForecastAutoARIMA --dataset hf-weather --model-id bench-forecasting-autoarima-weather-96 --param horizon=96 --param sp=1 --param context_window=36 --param max_D=1 --param max_P=2 --param max_Q=2 --param max_d=2 --param max_order=5 --param max_p=5 --param max_q=5 --param n_fits=94 --param n_jobs=2 --param start_P=1 --param start_Q=1 --param start_p=2 --param start_q=2",
       "run_command": "libraryts run --model-id bench-forecasting-autoarima-weather-96 --compact"
+    },
+    {
+      "id": "forecasting-fedformer-etth1-96",
+      "algorithm": "registered-forecasting-FEDformerForecaster",
+      "algorithm_name": "FEDformer",
+      "dataset": "hf-etth1",
+      "dataset_name": "ETTh1",
+      "window": "horizon 96 · lookback 96",
+      "metrics": {
+        "MSE": 0.376,
+        "MAE": 0.419
+      },
+      "settings": "LTSF protocol (rolling origin, no refit); look-back L=96, label_len=48; z-score normalized with train statistics; MSE/MAE averaged over windows and channels",
+      "source": {
+        "title": "FEDformer: Frequency Enhanced Decomposed Transformer for Long-term Series Forecasting (Zhou et al.)",
+        "venue": "ICML 2022",
+        "url": "https://arxiv.org/html/2201.12740",
+        "locator": "Table 8, row ETTh1/96, FEDformer-f"
+      },
+      "tolerance": {
+        "type": "relative",
+        "value": 0.1
+      },
+      "notes": "Protocol matched via libraryts rolling eval (train rows 0..8640, test rows 11514..14406, 2797 windows) with CPU budget num_epochs=3, batch_size=64, lr=0.001.",
+      "spec_params": {
+        "seq_len": 96,
+        "label_len": 48,
+        "pred_len": 96,
+        "horizon": 96,
+        "num_epochs": 3,
+        "eval_mode": "rolling",
+        "train_fraction": 0.496,
+        "test_start_fraction": 0.661,
+        "test_end_fraction": 0.827,
+        "batch_size": 64,
+        "lr": 0.001
+      },
+      "train_command": "libraryts train --algorithm registered-forecasting-FEDformerForecaster --dataset hf-etth1 --model-id bench-forecasting-fedformer-etth1-96 --param seq_len=96 --param label_len=48 --param pred_len=96 --param horizon=96 --param num_epochs=3 --param eval_mode=rolling --param train_fraction=0.496 --param test_start_fraction=0.661 --param test_end_fraction=0.827 --param batch_size=64 --param lr=0.001",
+      "run_command": "libraryts run --model-id bench-forecasting-fedformer-etth1-96 --compact"
+    },
+    {
+      "id": "forecasting-patchtst-etth1-96",
+      "algorithm": "registered-forecasting-PatchTSTForecaster",
+      "algorithm_name": "PatchTST",
+      "dataset": "hf-etth1",
+      "dataset_name": "ETTh1",
+      "window": "horizon 96 · lookback 336",
+      "metrics": {
+        "MSE": 0.375,
+        "MAE": 0.399
+      },
+      "settings": "LTSF protocol (rolling origin, no refit); look-back L=336, patch_length=16, patch_stride=8; z-score normalized with train statistics; MSE/MAE averaged over windows and channels",
+      "source": {
+        "title": "A Time Series is Worth 64 Words: Long-term Forecasting with Transformers (Nie et al.)",
+        "venue": "ICLR 2023",
+        "url": "https://arxiv.org/html/2211.14730",
+        "locator": "Table 3, row ETTh1/96, PatchTST/42"
+      },
+      "tolerance": {
+        "type": "relative",
+        "value": 0.15
+      },
+      "notes": "Trained for 4 epochs (lr=0.0005, batch_size=64) on CPU under the exact ETT rolling protocol (2797 windows); deviates from the 100-epoch GPU paper setup (OneCycleLR + RevIN + validation early stopping) due to CPU epoch cap.",
+      "spec_params": {
+        "seq_len": 336,
+        "pred_len": 96,
+        "patch_length": 16,
+        "patch_stride": 8,
+        "num_epochs": 4,
+        "batch_size": 64,
+        "lr": 0.0005,
+        "horizon": 96,
+        "eval_mode": "rolling",
+        "train_fraction": 0.496,
+        "test_start_fraction": 0.661,
+        "test_end_fraction": 0.827
+      },
+      "train_command": "libraryts train --algorithm registered-forecasting-PatchTSTForecaster --dataset hf-etth1 --model-id bench-forecasting-patchtst-etth1-96 --param seq_len=336 --param pred_len=96 --param patch_length=16 --param patch_stride=8 --param num_epochs=4 --param batch_size=64 --param lr=0.0005 --param horizon=96 --param eval_mode=rolling --param train_fraction=0.496 --param test_start_fraction=0.661 --param test_end_fraction=0.827",
+      "run_command": "libraryts run --model-id bench-forecasting-patchtst-etth1-96 --compact"
+    },
+    {
+      "id": "forecasting-frets-etth1-96",
+      "algorithm": "registered-forecasting-FreTSForecaster",
+      "algorithm_name": "FreTS",
+      "dataset": "hf-etth1",
+      "dataset_name": "ETTh1",
+      "window": "horizon 96 · lookback 96",
+      "metrics": {
+        "MSE": 0.4911,
+        "MAE": 0.4846,
+        "MAPE": 9.0441
+      },
+      "settings": "LTSF protocol (rolling origin, no refit); look-back L=96; z-score normalized with train statistics (sktime PyTorch adapter); MSE/MAE/MAPE averaged over 2797 rolling windows",
+      "source": {
+        "title": "libraryts baseline run (no public per-dataset values)",
+        "venue": "libraryts benchmark, this repository",
+        "url": "https://arxiv.org/html/2311.06184",
+        "locator": "Measured 2026-12-03 via libraryts train/run; NeurIPS 2023 Table 2 reports MinMax-[0,1] MAE=0.061 / RMSE=0.087 rather than z-scored MSE/MAE"
+      },
+      "tolerance": {
+        "type": "relative",
+        "value": 0.05
+      },
+      "notes": "FreTS paper (Yi et al., NeurIPS 2023) evaluates under MinMax [0,1] scaling (Table 2: MAE=0.061, RMSE=0.087), whereas sktime's FreTSForecaster normalizes with training z-score statistics. Groundtruth records the libraryts z-scored rolling baseline run (5 epochs, batch_size=64, lr=0.001).",
+      "spec_params": {
+        "seq_len": 96,
+        "pred_len": 96,
+        "horizon": 96,
+        "num_epochs": 5,
+        "batch_size": 64,
+        "lr": 0.001,
+        "eval_mode": "rolling",
+        "train_fraction": 0.496,
+        "test_start_fraction": 0.661,
+        "test_end_fraction": 0.827
+      },
+      "train_command": "libraryts train --algorithm registered-forecasting-FreTSForecaster --dataset hf-etth1 --model-id bench-forecasting-frets-etth1-96 --param seq_len=96 --param pred_len=96 --param horizon=96 --param num_epochs=5 --param batch_size=64 --param lr=0.001 --param eval_mode=rolling --param train_fraction=0.496 --param test_start_fraction=0.661 --param test_end_fraction=0.827",
+      "run_command": "libraryts run --model-id bench-forecasting-frets-etth1-96 --compact"
+    },
+    {
+      "id": "forecasting-scinet-etth1-336",
+      "algorithm": "registered-forecasting-SCINetForecaster",
+      "algorithm_name": "SCINet",
+      "dataset": "hf-etth1",
+      "dataset_name": "ETTh1",
+      "window": "horizon 336 · lookback 96 · RIN",
+      "metrics": {
+        "MSE": 0.504,
+        "MAE": 0.495
+      },
+      "settings": "LTSF protocol (rolling origin, no refit); look-back L=96, horizon=336, RIN=True, hid_size=2; z-score normalized with train statistics; MSE/MAE averaged over 2557 rolling windows",
+      "source": {
+        "title": "SCINet: Time Series Modeling and Forecasting with Sample Convolution and Interaction (Liu et al.)",
+        "venue": "NeurIPS 2022",
+        "url": "https://arxiv.org/html/2106.09305",
+        "locator": "Table 4, row ETTh1, horizon 336, SCINet"
+      },
+      "tolerance": {
+        "type": "relative",
+        "value": 0.1
+      },
+      "notes": "Protocol matched via libraryts rolling eval on ETT exact split (2557 windows at H=336), trained for 8 epochs (batch_size=64, lr=0.001) with RIN=True and fixed num_stacks bug in sktime SCINetForecaster.",
+      "spec_params": {
+        "seq_len": 96,
+        "pred_len": 336,
+        "RIN": true,
+        "hid_size": 2,
+        "num_epochs": 8,
+        "batch_size": 64,
+        "lr": 0.001,
+        "horizon": 336,
+        "eval_mode": "rolling",
+        "train_fraction": 0.496,
+        "test_start_fraction": 0.661,
+        "test_end_fraction": 0.827
+      },
+      "train_command": "libraryts train --algorithm registered-forecasting-SCINetForecaster --dataset hf-etth1 --model-id bench-forecasting-scinet-etth1-336 --param seq_len=96 --param pred_len=336 --param RIN=True --param hid_size=2 --param num_epochs=8 --param batch_size=64 --param lr=0.001 --param horizon=336 --param eval_mode=rolling --param train_fraction=0.496 --param test_start_fraction=0.661 --param test_end_fraction=0.827",
+      "run_command": "libraryts run --model-id bench-forecasting-scinet-etth1-336 --compact"
+    },
+    {
+      "id": "forecasting-convtimenet-etth1-96",
+      "algorithm": "registered-forecasting-ConvTimeNetForecaster",
+      "algorithm_name": "ConvTimeNet",
+      "dataset": "hf-etth1",
+      "dataset_name": "ETTh1",
+      "window": "horizon 96 · lookback 96",
+      "metrics": {
+        "MSE": 0.368,
+        "MAE": 0.394
+      },
+      "settings": "LTSF protocol (rolling origin, no refit); patch_ks=8, patch_sd=4; z-score normalized with train statistics; MSE/MAE averaged over 2797 rolling windows",
+      "source": {
+        "title": "ConvTimeNet: A Deep Hierarchical Fully Convolutional Model for Multivariate Time Series Analysis (Cheng et al.)",
+        "venue": "arXiv 2024",
+        "url": "https://arxiv.org/html/2403.01493",
+        "locator": "Appendix A, row ETTh1/96, ConvTimeNet"
+      },
+      "tolerance": {
+        "type": "relative",
+        "value": 0.1
+      },
+      "notes": "Protocol matched via libraryts rolling eval on ETT exact split (2797 windows), trained for 5 epochs (patch_ks=8, patch_sd=4, batch_size=64, lr=0.001) on CPU.",
+      "spec_params": {
+        "patch_ks": 8,
+        "patch_sd": 4,
+        "num_epochs": 5,
+        "batch_size": 64,
+        "lr": 0.001,
+        "horizon": 96,
+        "eval_mode": "rolling",
+        "train_fraction": 0.496,
+        "test_start_fraction": 0.661,
+        "test_end_fraction": 0.827
+      },
+      "train_command": "libraryts train --algorithm registered-forecasting-ConvTimeNetForecaster --dataset hf-etth1 --model-id bench-forecasting-convtimenet-etth1-96 --param patch_ks=8 --param patch_sd=4 --param num_epochs=5 --param batch_size=64 --param lr=0.001 --param horizon=96 --param eval_mode=rolling --param train_fraction=0.496 --param test_start_fraction=0.661 --param test_end_fraction=0.827",
+      "run_command": "libraryts run --model-id bench-forecasting-convtimenet-etth1-96 --compact"
+    },
+    {
+      "id": "forecasting-ltsf-dlinear-etth1-96",
+      "algorithm": "registered-forecasting-LTSFDLinearForecaster",
+      "algorithm_name": "LTSFDLinear",
+      "dataset": "hf-etth1",
+      "dataset_name": "ETTh1",
+      "window": "horizon 96 · lookback 336",
+      "metrics": {
+        "MSE": 0.375,
+        "MAE": 0.399
+      },
+      "settings": "LTSF-Linear protocol (rolling origin, no refit); look-back L=336; z-score normalized with train statistics; MSE/MAE averaged over 2797 windows and 7 channels",
+      "source": {
+        "title": "Are Transformers Effective for Time Series Forecasting? (Zeng et al.)",
+        "venue": "AAAI 2023",
+        "url": "https://arxiv.org/html/2205.13504v3",
+        "locator": "Table 2, row ETTh1/96, DLinear* (authors' own run)"
+      },
+      "tolerance": {
+        "type": "relative",
+        "value": 0.1
+      },
+      "notes": "Protocol matched via libraryts rolling eval (ETT exact split: train 0..8640, test 11514..14406, 2797 windows), 10 epochs, batch_size=32, lr=0.001, with multivariate in_channels auto-detection.",
+      "spec_params": {
+        "seq_len": 336,
+        "pred_len": 96,
+        "horizon": 96,
+        "num_epochs": 10,
+        "batch_size": 32,
+        "lr": 0.001,
+        "eval_mode": "rolling",
+        "train_fraction": 0.496,
+        "test_start_fraction": 0.661,
+        "test_end_fraction": 0.827
+      },
+      "train_command": "libraryts train --algorithm registered-forecasting-LTSFDLinearForecaster --dataset hf-etth1 --model-id bench-forecasting-ltsf-dlinear-etth1-96 --param seq_len=336 --param pred_len=96 --param horizon=96 --param num_epochs=10 --param batch_size=32 --param lr=0.001 --param eval_mode=rolling --param train_fraction=0.496 --param test_start_fraction=0.661 --param test_end_fraction=0.827",
+      "run_command": "libraryts run --model-id bench-forecasting-ltsf-dlinear-etth1-96 --compact"
+    },
+    {
+      "id": "forecasting-ltsf-linear-etth1-96",
+      "algorithm": "registered-forecasting-LTSFLinearForecaster",
+      "algorithm_name": "LTSFLinear",
+      "dataset": "hf-etth1",
+      "dataset_name": "ETTh1",
+      "window": "horizon 96 · lookback 336",
+      "metrics": {
+        "MSE": 0.375,
+        "MAE": 0.397
+      },
+      "settings": "LTSF-Linear protocol (rolling origin, no refit); look-back L=336; z-score normalized with train statistics; MSE/MAE averaged over 2797 windows and 7 channels",
+      "source": {
+        "title": "Are Transformers Effective for Time Series Forecasting? (Zeng et al.)",
+        "venue": "AAAI 2023",
+        "url": "https://arxiv.org/html/2205.13504v3",
+        "locator": "Table 2, row ETTh1/96, Linear* (authors' own run)"
+      },
+      "tolerance": {
+        "type": "relative",
+        "value": 0.1
+      },
+      "notes": "Protocol matched via libraryts rolling eval (ETT exact split: 2797 windows), 10 epochs, batch_size=32, lr=0.005, with multivariate in_channels auto-detection.",
+      "spec_params": {
+        "seq_len": 336,
+        "pred_len": 96,
+        "horizon": 96,
+        "num_epochs": 10,
+        "batch_size": 32,
+        "lr": 0.005,
+        "eval_mode": "rolling",
+        "train_fraction": 0.496,
+        "test_start_fraction": 0.661,
+        "test_end_fraction": 0.827
+      },
+      "train_command": "libraryts train --algorithm registered-forecasting-LTSFLinearForecaster --dataset hf-etth1 --model-id bench-forecasting-ltsf-linear-etth1-96 --param seq_len=336 --param pred_len=96 --param horizon=96 --param num_epochs=10 --param batch_size=32 --param lr=0.005 --param eval_mode=rolling --param train_fraction=0.496 --param test_start_fraction=0.661 --param test_end_fraction=0.827",
+      "run_command": "libraryts run --model-id bench-forecasting-ltsf-linear-etth1-96 --compact"
+    },
+    {
+      "id": "forecasting-ltsf-nlinear-etth1-96",
+      "algorithm": "registered-forecasting-LTSFNLinearForecaster",
+      "algorithm_name": "LTSFNLinear",
+      "dataset": "hf-etth1",
+      "dataset_name": "ETTh1",
+      "window": "horizon 96 · lookback 336",
+      "metrics": {
+        "MSE": 0.374,
+        "MAE": 0.394
+      },
+      "settings": "LTSF-Linear protocol (rolling origin, no refit); look-back L=336; z-score normalized with train statistics; MSE/MAE averaged over 2797 windows and 7 channels",
+      "source": {
+        "title": "Are Transformers Effective for Time Series Forecasting? (Zeng et al.)",
+        "venue": "AAAI 2023",
+        "url": "https://arxiv.org/html/2205.13504v3",
+        "locator": "Table 2, row ETTh1/96, NLinear* (authors' own run)"
+      },
+      "tolerance": {
+        "type": "relative",
+        "value": 0.1
+      },
+      "notes": "Protocol matched via libraryts rolling eval (ETT exact split: 2797 windows), 10 epochs, batch_size=32, lr=0.001, matching paper Table 2 to <0.2% relative difference.",
+      "spec_params": {
+        "seq_len": 336,
+        "pred_len": 96,
+        "horizon": 96,
+        "num_epochs": 10,
+        "batch_size": 32,
+        "lr": 0.001,
+        "eval_mode": "rolling",
+        "train_fraction": 0.496,
+        "test_start_fraction": 0.661,
+        "test_end_fraction": 0.827
+      },
+      "train_command": "libraryts train --algorithm registered-forecasting-LTSFNLinearForecaster --dataset hf-etth1 --model-id bench-forecasting-ltsf-nlinear-etth1-96 --param seq_len=336 --param pred_len=96 --param horizon=96 --param num_epochs=10 --param batch_size=32 --param lr=0.001 --param eval_mode=rolling --param train_fraction=0.496 --param test_start_fraction=0.661 --param test_end_fraction=0.827",
+      "run_command": "libraryts run --model-id bench-forecasting-ltsf-nlinear-etth1-96 --compact"
+    },
+    {
+      "id": "forecasting-ltsf-transformer-etth1-96",
+      "algorithm": "registered-forecasting-LTSFTransformerForecaster",
+      "algorithm_name": "LTSFTransformer",
+      "dataset": "hf-etth1",
+      "dataset_name": "ETTh1",
+      "window": "horizon 96 · lookback 96 · CPU reduced width",
+      "metrics": {
+        "MSE": 1.4411,
+        "MAE": 0.9228,
+        "MAPE": 22.1308
+      },
+      "settings": "LTSF rolling origin (no refit); look-back L=96, context_len=48, d_model=128, d_ff=256, e_layers=2, d_layers=1, num_epochs=3; z-score normalized with train statistics",
+      "source": {
+        "title": "libraryts baseline run (no public per-dataset values)",
+        "venue": "libraryts benchmark, this repository",
+        "url": "https://arxiv.org/html/2205.13504v3",
+        "locator": "Measured 2026-12-03 via libraryts train/run with CPU-budget config (d_model=128, 3 epochs)"
+      },
+      "tolerance": {
+        "type": "relative",
+        "value": 0.05
+      },
+      "notes": "Vanilla Transformer baseline from sktime ltsf.py trained with reduced width (d_model=128, d_ff=256, 3 epochs) for CPU tractability under ETT rolling eval (2797 windows); groundtruth records the libraryts baseline run.",
+      "spec_params": {
+        "seq_len": 96,
+        "context_len": 48,
+        "pred_len": 96,
+        "horizon": 96,
+        "num_epochs": 3,
+        "eval_mode": "rolling",
+        "train_fraction": 0.496,
+        "test_start_fraction": 0.661,
+        "test_end_fraction": 0.827,
+        "batch_size": 64,
+        "d_model": 128,
+        "d_ff": 256,
+        "e_layers": 2,
+        "d_layers": 1,
+        "lr": 0.001
+      },
+      "train_command": "libraryts train --algorithm registered-forecasting-LTSFTransformerForecaster --dataset hf-etth1 --model-id bench-forecasting-ltsf-transformer-etth1-96 --param seq_len=96 --param context_len=48 --param pred_len=96 --param horizon=96 --param num_epochs=3 --param eval_mode=rolling --param train_fraction=0.496 --param test_start_fraction=0.661 --param test_end_fraction=0.827 --param batch_size=64 --param d_model=128 --param d_ff=256 --param e_layers=2 --param d_layers=1 --param lr=0.001",
+      "run_command": "libraryts run --model-id bench-forecasting-ltsf-transformer-etth1-96 --compact"
+    },
+    {
+      "id": "forecasting-esrnn-airline-12",
+      "algorithm": "registered-forecasting-ESRNNForecaster",
+      "algorithm_name": "ESRNN",
+      "dataset": "airline",
+      "dataset_name": "Airline",
+      "window": "horizon 12 · window 12 · last-12 holdout",
+      "metrics": {
+        "MSE": 899.1331,
+        "MAE": 23.6361,
+        "MAPE": 0.0491
+      },
+      "settings": "Univariate single-origin holdout: fit on first n-12 rows of Airline, forecast and score final 12 rows (raw scale), window=12, season1_length=12, pred_len=12, num_epochs=100",
+      "source": {
+        "title": "libraryts baseline run (no public per-dataset values)",
+        "venue": "libraryts benchmark, this repository",
+        "url": "https://www.sciencedirect.com/science/article/pii/S0169207019301153",
+        "locator": "Measured 2026-12-03 via libraryts train/run on Airline last-12 holdout; Smyl (IJF 2020) evaluates on M4"
+      },
+      "tolerance": {
+        "type": "relative",
+        "value": 0.05
+      },
+      "notes": "ESRNN (Smyl, IJF 2020) benchmarked on Box-Jenkins Airline (n=144, last-12 holdout) with pred_len=12, window=12, season1_length=12, num_epochs=100; groundtruth records the libraryts baseline run.",
+      "spec_params": {
+        "num_epochs": 100,
+        "window": 12,
+        "season1_length": 12,
+        "batch_size": 16,
+        "lr": 0.05,
+        "pred_len": 12,
+        "horizon": 12
+      },
+      "train_command": "libraryts train --algorithm registered-forecasting-ESRNNForecaster --dataset airline --model-id bench-forecasting-esrnn-airline-12 --param num_epochs=100 --param window=12 --param season1_length=12 --param batch_size=16 --param lr=0.05 --param pred_len=12 --param horizon=12",
+      "run_command": "libraryts run --model-id bench-forecasting-esrnn-airline-12 --compact"
+    },
+    {
+      "id": "forecasting-chronos-etth1-96",
+      "algorithm": "registered-forecasting-ChronosForecaster",
+      "algorithm_name": "Chronos",
+      "dataset": "hf-etth1",
+      "dataset_name": "ETTh1",
+      "window": "horizon 96 · zero-shot · last-96 holdout",
+      "metrics": {
+        "MSE": 1.0734,
+        "MAE": 0.8348,
+        "MAPE": 1.2108
+      },
+      "settings": "Multivariate single-origin holdout (libraryts default protocol): fit/condition on rows 0..17324 of ETTh1, zero-shot forecast final 96 rows with amazon/chronos-t5-tiny, raw scale",
+      "source": {
+        "title": "libraryts baseline run (no public per-dataset values)",
+        "venue": "libraryts benchmark, this repository",
+        "url": "https://arxiv.org/html/2403.07815",
+        "locator": "Measured 2026-12-03 via libraryts train/run; Chronos paper reports WQL/MASE on Benchmark I/II rather than raw ETTh1 single-origin MSE/MAE"
+      },
+      "tolerance": {
+        "type": "relative",
+        "value": 0.05
+      },
+      "notes": "sktime ChronosForecaster (amazon/chronos-t5-tiny) on ETTh1 single-origin last-96 holdout after fixing multi-channel scitype:y support; probabilistic sampling on CPU takes ~30s so groundtruth uses single-origin holdout.",
+      "spec_params": {
+        "model_path": "amazon/chronos-t5-tiny",
+        "horizon": 96
+      },
+      "train_command": "libraryts train --algorithm registered-forecasting-ChronosForecaster --dataset hf-etth1 --model-id bench-forecasting-chronos-etth1-96 --param model_path=amazon/chronos-t5-tiny --param horizon=96",
+      "run_command": "libraryts run --model-id bench-forecasting-chronos-etth1-96 --compact"
+    },
+    {
+      "id": "forecasting-chronos-playground-etth1-96",
+      "algorithm": "registered-forecasting-ChronosPlaygroundForecaster",
+      "algorithm_name": "ChronosPlayground",
+      "dataset": "hf-etth1",
+      "dataset_name": "ETTh1",
+      "window": "horizon 96 · lookback rolling · chronos-bolt-tiny",
+      "metrics": {
+        "MSE": 0.37,
+        "MAE": 0.3791,
+        "MAPE": 8.747
+      },
+      "settings": "LTSF rolling origin (zero-shot, amazon/chronos-bolt-tiny); z-score normalized with train statistics (rows 0..8640), MSE/MAE/MAPE averaged over 2797 windows and 7 channels",
+      "source": {
+        "title": "libraryts baseline run (no public per-dataset values)",
+        "venue": "libraryts benchmark, this repository",
+        "url": "https://arxiv.org/html/2403.07815",
+        "locator": "Measured 2026-12-03 via libraryts train/run; Chronos-Bolt zero-shot rolling eval on ETTh1/96 (no paper table for bolt-tiny ETTh1 z-score MSE/MAE)"
+      },
+      "tolerance": {
+        "type": "relative",
+        "value": 0.05
+      },
+      "notes": "ChronosPlaygroundForecaster (amazon/chronos-bolt-tiny) zero-shot under the exact ETT rolling protocol (2797 windows, train z-score scaled) after fixing ChronosBoltPipeline.quantiles for H>64.",
+      "spec_params": {
+        "horizon": 96,
+        "eval_mode": "rolling",
+        "train_fraction": 0.496,
+        "test_start_fraction": 0.661,
+        "test_end_fraction": 0.827
+      },
+      "train_command": "libraryts train --algorithm registered-forecasting-ChronosPlaygroundForecaster --dataset hf-etth1 --model-id bench-forecasting-chronos-playground-etth1-96 --param horizon=96 --param eval_mode=rolling --param train_fraction=0.496 --param test_start_fraction=0.661 --param test_end_fraction=0.827",
+      "run_command": "libraryts run --model-id bench-forecasting-chronos-playground-etth1-96 --compact"
+    },
+    {
+      "id": "forecasting-ttm-etth1-96",
+      "algorithm": "registered-forecasting-TinyTimeMixerForecaster",
+      "algorithm_name": "TinyTimeMixer",
+      "dataset": "hf-etth1",
+      "dataset_name": "ETTh1",
+      "window": "horizon 96 · zero-shot (ibm/TTM)",
+      "metrics": {
+        "MSE": 0.364
+      },
+      "settings": "LTSF protocol (rolling origin, zero-shot); z-score normalized with train statistics; MSE averaged over 2797 windows and 7 channels",
+      "source": {
+        "title": "Tiny Time Mixers (TTMs): Fast Pre-trained Models for Enhanced Zero/Few-Shot Forecasting of Multivariate Time Series (Ekambaram et al.)",
+        "venue": "NeurIPS 2024",
+        "url": "https://arxiv.org/html/2401.03955",
+        "locator": "Table 13 (and Table 11), row ETTH1/96, TTM_B (zero-shot)"
+      },
+      "tolerance": {
+        "type": "relative",
+        "value": 0.1
+      },
+      "notes": "Zero-shot ibm/TTM under exact ETT rolling protocol (2797 windows), reproducing paper Table 13 TTM_B MSE=0.364 within 0.2% (0.3635).",
+      "spec_params": {
+        "horizon": 96,
+        "eval_mode": "rolling",
+        "train_fraction": 0.496,
+        "test_start_fraction": 0.661,
+        "test_end_fraction": 0.827
+      },
+      "train_command": "libraryts train --algorithm registered-forecasting-TinyTimeMixerForecaster --dataset hf-etth1 --model-id bench-forecasting-ttm-etth1-96 --param horizon=96 --param eval_mode=rolling --param train_fraction=0.496 --param test_start_fraction=0.661 --param test_end_fraction=0.827",
+      "run_command": "libraryts run --model-id bench-forecasting-ttm-etth1-96 --compact"
+    },
+    {
+      "id": "forecasting-ttm-playground-etth1-96",
+      "algorithm": "registered-forecasting-TinyTimeMixerPlaygroundForecaster",
+      "algorithm_name": "TinyTimeMixerPlayground",
+      "dataset": "hf-etth1",
+      "dataset_name": "ETTh1",
+      "window": "horizon 96 · zero-shot (ibm/TTM)",
+      "metrics": {
+        "MSE": 0.364
+      },
+      "settings": "LTSF protocol (rolling origin, zero-shot); z-score normalized with train statistics; MSE averaged over 2797 windows and 7 channels",
+      "source": {
+        "title": "Tiny Time Mixers (TTMs): Fast Pre-trained Models for Enhanced Zero/Few-Shot Forecasting of Multivariate Time Series (Ekambaram et al.)",
+        "venue": "NeurIPS 2024",
+        "url": "https://arxiv.org/html/2401.03955",
+        "locator": "Table 13 (and Table 11), row ETTH1/96, TTM_B (zero-shot)"
+      },
+      "tolerance": {
+        "type": "relative",
+        "value": 0.1
+      },
+      "notes": "Zero-shot ibm/TTM via TinyTimeMixerPlaygroundForecaster under exact ETT rolling protocol (2797 windows), reproducing paper Table 13 TTM_B MSE=0.364 within 0.2% (0.3635).",
+      "spec_params": {
+        "horizon": 96,
+        "eval_mode": "rolling",
+        "train_fraction": 0.496,
+        "test_start_fraction": 0.661,
+        "test_end_fraction": 0.827
+      },
+      "train_command": "libraryts train --algorithm registered-forecasting-TinyTimeMixerPlaygroundForecaster --dataset hf-etth1 --model-id bench-forecasting-ttm-playground-etth1-96 --param horizon=96 --param eval_mode=rolling --param train_fraction=0.496 --param test_start_fraction=0.661 --param test_end_fraction=0.827",
+      "run_command": "libraryts run --model-id bench-forecasting-ttm-playground-etth1-96 --compact"
+    },
+    {
+      "id": "forecasting-momentfm-ili-24",
+      "algorithm": "registered-forecasting-MomentFMForecaster",
+      "algorithm_name": "MomentFM",
+      "dataset": "hf-ili",
+      "dataset_name": "ILI",
+      "window": "horizon 24 · lookback 512 · linear probe",
+      "metrics": {
+        "MSE": 2.728,
+        "MAE": 1.114
+      },
+      "settings": "LTSF rolling origin on ILI (70/10/20-style split: fit rows 0..695, test rows 772..966, 171 windows, horizon=24); z-score normalized with train statistics; linear probing 5 epochs",
+      "source": {
+        "title": "MOMENT: A Family of Open Time-series Foundation Models (Goswami et al.)",
+        "venue": "ICML 2024",
+        "url": "https://arxiv.org/html/2402.03885",
+        "locator": "Table 2 / Appendix Table 18, row ILI/24, MOMENT_LP"
+      },
+      "tolerance": {
+        "type": "relative",
+        "value": 0.1
+      },
+      "notes": "Linear probing AutonLab/MOMENT-1-small for 5 epochs (train_val_split=0.0, batch_size=64, pred_len=24) under rolling ILI evaluation (171 windows), matching Table 2 / Table 18 MOMENT_LP within 3% on MSE and 0.4% on MAE.",
+      "spec_params": {
+        "pretrained_model_name_or_path": "AutonLab/MOMENT-1-small",
+        "transformer_backbone": "google/flan-t5-small",
+        "train_val_split": 0.0,
+        "epochs": 5,
+        "batch_size": 64,
+        "pred_len": 24,
+        "horizon": 24,
+        "eval_mode": "rolling",
+        "train_fraction": 0.72,
+        "test_start_fraction": 0.8,
+        "test_end_fraction": 1.0
+      },
+      "train_command": "libraryts train --algorithm registered-forecasting-MomentFMForecaster --dataset hf-ili --model-id bench-forecasting-momentfm-ili-24 --param pretrained_model_name_or_path=AutonLab/MOMENT-1-small --param transformer_backbone=google/flan-t5-small --param train_val_split=0.0 --param epochs=5 --param batch_size=64 --param pred_len=24 --param horizon=24 --param eval_mode=rolling --param train_fraction=0.72 --param test_start_fraction=0.8 --param test_end_fraction=1.0",
+      "run_command": "libraryts run --model-id bench-forecasting-momentfm-ili-24 --compact"
+    },
+    {
+      "id": "forecasting-timellm-etth1-96",
+      "algorithm": "registered-forecasting-TimeLLMForecaster",
+      "algorithm_name": "TimeLLM",
+      "dataset": "hf-etth1",
+      "dataset_name": "ETTh1",
+      "window": "horizon 96 · lookback 96 · GPT2 backbone",
+      "metrics": {
+        "MSE": 3.3737,
+        "MAE": 1.5161,
+        "MAPE": 2.03
+      },
+      "settings": "Multivariate single-origin holdout: fit/register on rows 0..17324 of ETTh1, predict final 96 rows with llm_model=GPT2, llm_layers=3, seq_len=96, pred_len=96, raw scale",
+      "source": {
+        "title": "libraryts baseline run (no public per-dataset values)",
+        "venue": "libraryts benchmark, this repository",
+        "url": "https://arxiv.org/html/2310.01728",
+        "locator": "Measured 2026-12-03 via libraryts train/run; sktime TimeLLMForecaster lacks an optimizer loop in _fit so paper Table 10 (50-epoch LLaMA-7B) is not comparable"
+      },
+      "tolerance": {
+        "type": "relative",
+        "value": 0.05
+      },
+      "notes": "sktime's TimeLLMForecaster performs a frozen/untrained forward pass in _fit (no training loop implemented) and uses GPT2/3 layers; recorded as a libraryts baseline run after fixing float32 cast and multi-channel slicing.",
+      "spec_params": {
+        "seq_len": 96,
+        "pred_len": 96,
+        "horizon": 96,
+        "llm_model": "GPT2",
+        "llm_layers": 3
+      },
+      "train_command": "libraryts train --algorithm registered-forecasting-TimeLLMForecaster --dataset hf-etth1 --model-id bench-forecasting-timellm-etth1-96 --param seq_len=96 --param pred_len=96 --param horizon=96 --param llm_model=GPT2 --param llm_layers=3",
+      "run_command": "libraryts run --model-id bench-forecasting-timellm-etth1-96 --compact"
+    },
+    {
+      "id": "forecasting-timemoe-etth1-96",
+      "algorithm": "registered-forecasting-TimeMoEForecaster",
+      "algorithm_name": "TimeMoE",
+      "dataset": "hf-etth1",
+      "dataset_name": "ETTh1",
+      "window": "horizon 96 · zero-shot · last-96 holdout",
+      "metrics": {
+        "MSE": 0.3656,
+        "MAE": 0.4941,
+        "MAPE": 0.536
+      },
+      "settings": "Multivariate single-origin holdout: Maple728/TimeMoE-50M zero-shot forecast on final 96 rows of ETTh1 with context sliced to 512 and per-channel z-score scaling, raw output scale",
+      "source": {
+        "title": "libraryts baseline run (no public per-dataset values)",
+        "venue": "libraryts benchmark, this repository",
+        "url": "https://arxiv.org/html/2409.16040",
+        "locator": "Measured 2026-12-03 via libraryts train/run; Time-MoE Table 3 reports rolling z-score ETTh1/96 (0.357/0.381) rather than single-origin raw-scale last-96"
+      },
+      "tolerance": {
+        "type": "relative",
+        "value": 0.05
+      },
+      "notes": "Maple728/TimeMoE-50M on ETTh1 single-origin last-96 holdout after switching _predict to model.generate(..., max_new_tokens=H), enabling multivariate channels, and slicing context to 512.",
+      "spec_params": {
+        "model_path": "Maple728/TimeMoE-50M",
+        "horizon": 96
+      },
+      "train_command": "libraryts train --algorithm registered-forecasting-TimeMoEForecaster --dataset hf-etth1 --model-id bench-forecasting-timemoe-etth1-96 --param model_path=Maple728/TimeMoE-50M --param horizon=96",
+      "run_command": "libraryts run --model-id bench-forecasting-timemoe-etth1-96 --compact"
+    },
+    {
+      "id": "forecasting-hftransformers-airline-12",
+      "algorithm": "registered-forecasting-HFTransformersForecaster",
+      "algorithm_name": "HFTransformersForecaster",
+      "dataset": "airline",
+      "dataset_name": "Airline",
+      "window": "horizon 12 · minimal fit · last-12 holdout",
+      "metrics": {
+        "MSE": 211589.9188,
+        "MAE": 437.7484,
+        "MAPE": 0.901
+      },
+      "settings": "Univariate single-origin holdout: load pretrained huggingface/autoformer-tourism-monthly, fit_strategy=minimal on first 132 rows of Airline, forecast final 12 rows, raw scale",
+      "source": {
+        "title": "libraryts baseline run (no public per-dataset values)",
+        "venue": "libraryts benchmark, this repository",
+        "url": "https://huggingface.co/huggingface/autoformer-tourism-monthly",
+        "locator": "Measured 2026-12-03 via libraryts train/run; tourism-monthly checkpoint evaluated on Airline last-12 holdout"
+      },
+      "tolerance": {
+        "type": "relative",
+        "value": 0.15
+      },
+      "notes": "Verifies HFTransformersForecaster adapter end-to-end with huggingface/autoformer-tourism-monthly on Airline after fixing training_args deepcopy/defaults and mismatched_keys check; tolerance=0.15 covers Monte-Carlo distribution head sampling variance under fit_strategy=minimal.",
+      "spec_params": {
+        "model_path": "huggingface/autoformer-tourism-monthly",
+        "fit_strategy": "minimal",
+        "horizon": 12
+      },
+      "train_command": "libraryts train --algorithm registered-forecasting-HFTransformersForecaster --dataset airline --model-id bench-forecasting-hftransformers-airline-12 --param model_path=huggingface/autoformer-tourism-monthly --param fit_strategy=minimal --param horizon=12",
+      "run_command": "libraryts run --model-id bench-forecasting-hftransformers-airline-12 --compact"
+    },
+    {
+      "id": "forecasting-my-timesnet-etth1-96",
+      "algorithm": "user-my_timesnet",
+      "algorithm_name": "my_timesnet",
+      "dataset": "hf-etth1",
+      "dataset_name": "ETTh1",
+      "window": "horizon 96 · lookback 96",
+      "metrics": {
+        "MSE": 0.384,
+        "MAE": 0.402
+      },
+      "settings": "LTSF protocol (rolling origin, no refit); look-back L=96, d_model=16, d_ff=32, label_len=48, top_k=5, e_layers=2, num_kernels=6, dropout=0.1; z-score normalized with train statistics",
+      "source": {
+        "title": "TimesNet: Temporal 2D-Variation Modeling for General Time Series Analysis (Wu et al.)",
+        "venue": "ICLR 2023",
+        "url": "https://arxiv.org/html/2210.02186",
+        "locator": "Appendix Table 13, row ETTh1/96, TimesNet"
+      },
+      "tolerance": {
+        "type": "relative",
+        "value": 0.15
+      },
+      "notes": "User algorithm user-my_timesnet (playground/experiments/my_timesnet.py) trained for 4 epochs (batch_size=64, lr=0.0005) on CPU under exact ETT rolling eval (2797 windows); deviates from paper's 10-epoch GPU run (batch_size=32, lr=1e-4 decaying) due to CPU epoch cap.",
+      "spec_params": {
+        "seq_len": 96,
+        "pred_len": 96,
+        "horizon": 96,
+        "num_epochs": 4,
+        "eval_mode": "rolling",
+        "train_fraction": 0.496,
+        "test_start_fraction": 0.661,
+        "test_end_fraction": 0.827,
+        "d_model": 16,
+        "d_ff": 32,
+        "label_len": 48,
+        "top_k": 5,
+        "lr": 0.0005,
+        "batch_size": 64,
+        "dropout": 0.1,
+        "e_layers": 2,
+        "num_kernels": 6
+      },
+      "train_command": "libraryts train --algorithm user-my_timesnet --dataset hf-etth1 --model-id bench-forecasting-my-timesnet-etth1-96 --param seq_len=96 --param pred_len=96 --param horizon=96 --param num_epochs=4 --param eval_mode=rolling --param train_fraction=0.496 --param test_start_fraction=0.661 --param test_end_fraction=0.827 --param d_model=16 --param d_ff=32 --param label_len=48 --param top_k=5 --param lr=0.0005 --param batch_size=64 --param dropout=0.1 --param e_layers=2 --param num_kernels=6",
+      "run_command": "libraryts run --model-id bench-forecasting-my-timesnet-etth1-96 --compact"
+    },
+    {
+      "id": "forecasting-naive-airline-36",
+      "algorithm": "naive-seasonal-last",
+      "algorithm_name": "NaiveForecaster",
+      "dataset": "airline",
+      "dataset_name": "Airline",
+      "window": "horizon 36 · seasonal last (sp=12)",
+      "metrics": {
+        "MAPE": 0.131894
+      },
+      "settings": "Univariate single-origin holdout: fit on first 108 months of Box-Jenkins Airline passengers (1949-1957), forecast final 36 months (1958-1960), NaiveForecaster(strategy='last', sp=12), asymmetric MAPE",
+      "source": {
+        "title": "sktime Forecasting Tutorial (examples/01_forecasting.ipynb)",
+        "venue": "sktime Official Documentation",
+        "url": "https://www.sktime.net/en/stable/examples/01_forecasting.html",
+        "locator": "examples/01_forecasting.ipynb, Cell 108, NaiveForecaster(strategy='last', sp=12) on load_airline(test_size=36)"
+      },
+      "tolerance": {
+        "type": "relative",
+        "value": 0.02
+      },
+      "notes": "Exact match to sktime's official forecasting notebook on load_airline with test_size=36 and sp=12.",
+      "spec_params": {
+        "horizon": 36,
+        "seasonal_period": 12
+      },
+      "train_command": "libraryts train --algorithm naive-seasonal-last --dataset airline --model-id bench-forecasting-naive-airline-36 --param horizon=36 --param seasonal_period=12 --param context_window=36",
+      "run_command": "libraryts run --model-id bench-forecasting-naive-airline-36 --compact"
+    },
+    {
+      "id": "forecasting-autoarima-airline-36",
+      "algorithm": "registered-forecasting-AutoARIMA",
+      "algorithm_name": "AutoARIMA",
+      "dataset": "airline",
+      "dataset_name": "Airline",
+      "window": "horizon 36 · sp=12",
+      "metrics": {
+        "MAPE": 0.04149
+      },
+      "settings": "Univariate single-origin holdout: fit on first 108 months of Airline (1949-1957), forecast final 36 months (1958-1960), AutoARIMA(sp=12), asymmetric MAPE",
+      "source": {
+        "title": "sktime Forecasting Tutorial (examples/01_forecasting.ipynb)",
+        "venue": "sktime Official Documentation",
+        "url": "https://www.sktime.net/en/stable/examples/01_forecasting.html",
+        "locator": "examples/01_forecasting.ipynb, Cell 170, AutoARIMA(sp=12) on load_airline(test_size=36)"
+      },
+      "tolerance": {
+        "type": "relative",
+        "value": 0.05
+      },
+      "notes": "Reproduces sktime's official forecasting notebook on load_airline with test_size=36 and sp=12.",
+      "spec_params": {
+        "horizon": 36,
+        "sp": 12
+      },
+      "train_command": "libraryts train --algorithm registered-forecasting-AutoARIMA --dataset airline --model-id bench-forecasting-autoarima-airline-36 --param horizon=36 --param sp=12 --param alpha=0.05 --param context_window=36 --param max_D=1 --param max_P=2 --param max_Q=2 --param max_d=2 --param max_order=5 --param max_p=5 --param max_q=5 --param maxiter=50 --param n_fits=10 --param n_jobs=1 --param out_of_sample_size=0 --param start_P=1 --param start_Q=1 --param start_p=2 --param start_q=2",
+      "run_command": "libraryts run --model-id bench-forecasting-autoarima-airline-36 --compact"
+    },
+    {
+      "id": "forecasting-autoets-airline-36",
+      "algorithm": "registered-forecasting-AutoETS",
+      "algorithm_name": "AutoETS",
+      "dataset": "airline",
+      "dataset_name": "Airline",
+      "window": "horizon 36 · auto · sp=12",
+      "metrics": {
+        "MAPE": 0.061863
+      },
+      "settings": "Univariate single-origin holdout: fit on first 108 months of Airline (1949-1957), forecast final 36 months (1958-1960), AutoETS(auto=True, sp=12), asymmetric MAPE",
+      "source": {
+        "title": "sktime Forecasting Tutorial (examples/01_forecasting.ipynb)",
+        "venue": "sktime Official Documentation",
+        "url": "https://www.sktime.net/en/stable/examples/01_forecasting.html",
+        "locator": "examples/01_forecasting.ipynb, Cell 163, AutoETS(auto=True, sp=12) on load_airline(test_size=36)"
+      },
+      "tolerance": {
+        "type": "relative",
+        "value": 0.05
+      },
+      "notes": "Reproduces sktime's official forecasting notebook on load_airline with test_size=36, auto=True, and sp=12.",
+      "spec_params": {
+        "horizon": 36,
+        "sp": 12,
+        "auto": true
+      },
+      "train_command": "libraryts train --algorithm registered-forecasting-AutoETS --dataset airline --model-id bench-forecasting-autoets-airline-36 --param horizon=36 --param sp=12 --param auto=True --param context_window=36 --param maxiter=1000",
+      "run_command": "libraryts run --model-id bench-forecasting-autoets-airline-36 --compact"
+    },
+    {
+      "id": "forecasting-arar-lynx-12",
+      "algorithm": "registered-forecasting-ARARForecaster",
+      "algorithm_name": "ARARForecaster",
+      "dataset": "lynx",
+      "window": "horizon 12 · last-12 holdout",
+      "spec_params": {
+        "horizon": 12
+      },
+      "notes": "Brockwell & Davis ARAR memory-shortening + subset autoregression on annual Canadian lynx trappings (n=114, last 12 holdout). Groundtruth is a libraryts baseline run.",
+      "dataset_name": "Lynx",
+      "train_command": "libraryts train --algorithm registered-forecasting-ARARForecaster --dataset lynx --model-id bench-forecasting-arar-lynx-12 --param horizon=12 --param context_window=36",
+      "run_command": "libraryts run --model-id bench-forecasting-arar-lynx-12 --compact",
+      "metrics": {
+        "MSE": 377307.9889,
+        "MAE": 477.5925,
+        "MAPE": 0.2974
+      },
+      "settings": "Univariate single-origin holdout (libraryts default protocol): fit on first n-12 rows of Lynx, forecast and score MSE/MAE/MAPE on final 12 rows, raw scale",
+      "source": {
+        "title": "libraryts baseline run (no public per-dataset values)",
+        "venue": "libraryts benchmark, this repository",
+        "url": "https://www.sktime.net/en/stable/api_reference/auto_generated/sktime.forecasting.arar.ARARForecaster.html",
+        "locator": "Measured 2026-12-03 via `libraryts train --algorithm registered-forecasting-ARARForecaster --dataset lynx --model-id bench-forecasting-arar-lynx-12 --param horizon=12 --param context_window=36` + `libraryts run --model-id bench-forecasting-arar-lynx-12 --compact`; no public per-dataset MSE/MAE/MAPE exists for this series/protocol"
+      },
+      "tolerance": {
+        "type": "relative",
+        "value": 0.05
+      }
+    },
+    {
+      "id": "forecasting-arch-exchange-12",
+      "algorithm": "registered-forecasting-ARCH",
+      "algorithm_name": "ARCH",
+      "dataset": "hf-exchange",
+      "window": "horizon 12 · channel 0 · last-12 holdout",
+      "spec_params": {
+        "horizon": 12
+      },
+      "notes": "Engle (1982) / arch GARCH(1,1) mean+volatility model on channel 0 of THU-ANM Exchange (last 12 holdout). Groundtruth is a libraryts baseline run.",
+      "dataset_name": "Exchange",
+      "train_command": "libraryts train --algorithm registered-forecasting-ARCH --dataset hf-exchange --model-id bench-forecasting-arch-exchange-12 --param horizon=12 --param context_window=36 --param lags=0 --param o=0 --param p=1 --param power=2 --param q=1 --param simulations=10 --param update_freq=0",
+      "run_command": "libraryts run --model-id bench-forecasting-arch-exchange-12 --compact",
+      "metrics": {
+        "MSE": 0.1492,
+        "MAE": 0.3858,
+        "MAPE": 27.1964
+      },
+      "settings": "Univariate single-origin holdout (libraryts default protocol): fit on first n-12 rows of Exchange, forecast and score MSE/MAE/MAPE on final 12 rows, raw scale",
+      "source": {
+        "title": "libraryts baseline run (no public per-dataset values)",
+        "venue": "libraryts benchmark, this repository",
+        "url": "https://doi.org/10.2307/1912773",
+        "locator": "Measured 2026-12-03 via `libraryts train --algorithm registered-forecasting-ARCH --dataset hf-exchange --model-id bench-forecasting-arch-exchange-12 --param horizon=12 --param context_window=36 --param lags=0 --param o=0 --param p=1 --param power=2 --param q=1 --param simulations=10 --param update_freq=0` + `libraryts run --model-id bench-forecasting-arch-exchange-12 --compact`; no public per-dataset MSE/MAE/MAPE exists for this series/protocol"
+      },
+      "tolerance": {
+        "type": "relative",
+        "value": 0.05
+      }
+    },
+    {
+      "id": "forecasting-ardl-airline-12",
+      "algorithm": "registered-forecasting-ARDL",
+      "algorithm_name": "ARDL",
+      "dataset": "airline",
+      "window": "horizon 12 · lags=12 · last-12 holdout",
+      "spec_params": {
+        "horizon": 12,
+        "lags": 12
+      },
+      "notes": "Statsmodels ARDL(lags=12) on Airline (n=144, last 12 holdout). Groundtruth is a libraryts baseline run.",
+      "dataset_name": "Airline",
+      "train_command": "libraryts train --algorithm registered-forecasting-ARDL --dataset airline --model-id bench-forecasting-ardl-airline-12 --param horizon=12 --param lags=12 --param context_window=36",
+      "run_command": "libraryts run --model-id bench-forecasting-ardl-airline-12 --compact",
+      "metrics": {
+        "MSE": 305.8136,
+        "MAE": 14.7209,
+        "MAPE": 0.0313
+      },
+      "settings": "Univariate single-origin holdout (libraryts default protocol): fit on first n-12 rows of Airline, forecast and score MSE/MAE/MAPE on final 12 rows, raw scale",
+      "source": {
+        "title": "libraryts baseline run (no public per-dataset values)",
+        "venue": "libraryts benchmark, this repository",
+        "url": "https://www.statsmodels.org/stable/generated/statsmodels.tsa.ardl.ARDL.html",
+        "locator": "Measured 2026-12-03 via `libraryts train --algorithm registered-forecasting-ARDL --dataset airline --model-id bench-forecasting-ardl-airline-12 --param horizon=12 --param lags=12 --param context_window=36` + `libraryts run --model-id bench-forecasting-ardl-airline-12 --compact`; no public per-dataset MSE/MAE/MAPE exists for this series/protocol"
+      },
+      "tolerance": {
+        "type": "relative",
+        "value": 0.05
+      }
+    },
+    {
+      "id": "forecasting-arima-airline-12",
+      "algorithm": "registered-forecasting-ARIMA",
+      "algorithm_name": "ARIMA",
+      "dataset": "airline",
+      "window": "horizon 12 · default order · last-12 holdout",
+      "spec_params": {
+        "horizon": 12
+      },
+      "notes": "pmdarima ARIMA with default catalog parameters on Airline (n=144, last 12 holdout). Groundtruth is a libraryts baseline run.",
+      "dataset_name": "Airline",
+      "train_command": "libraryts train --algorithm registered-forecasting-ARIMA --dataset airline --model-id bench-forecasting-arima-airline-12 --param horizon=12 --param context_window=36 --param maxiter=50 --param out_of_sample_size=0",
+      "run_command": "libraryts run --model-id bench-forecasting-arima-airline-12 --compact",
+      "metrics": {
+        "MSE": 16748.8706,
+        "MAE": 102.7986,
+        "MAPE": 0.1972
+      },
+      "settings": "Univariate single-origin holdout (libraryts default protocol): fit on first n-12 rows of Airline, forecast and score MSE/MAE/MAPE on final 12 rows, raw scale",
+      "source": {
+        "title": "libraryts baseline run (no public per-dataset values)",
+        "venue": "libraryts benchmark, this repository",
+        "url": "https://alkaline-ml.com/pmdarima/modules/generated/pmdarima.arima.ARIMA.html",
+        "locator": "Measured 2026-12-03 via `libraryts train --algorithm registered-forecasting-ARIMA --dataset airline --model-id bench-forecasting-arima-airline-12 --param horizon=12 --param context_window=36 --param maxiter=50 --param out_of_sample_size=0` + `libraryts run --model-id bench-forecasting-arima-airline-12 --compact`; no public per-dataset MSE/MAE/MAPE exists for this series/protocol"
+      },
+      "tolerance": {
+        "type": "relative",
+        "value": 0.05
+      }
+    },
+    {
+      "id": "forecasting-autoreg-lynx-12",
+      "algorithm": "registered-forecasting-AutoREG",
+      "algorithm_name": "AutoREG",
+      "dataset": "lynx",
+      "window": "horizon 12 · lags=12 · last-12 holdout",
+      "spec_params": {
+        "horizon": 12,
+        "lags": 12
+      },
+      "notes": "Statsmodels AutoReg(lags=12) on annual Canadian lynx trappings (n=114, last 12 holdout). Groundtruth is a libraryts baseline run.",
+      "dataset_name": "Lynx",
+      "train_command": "libraryts train --algorithm registered-forecasting-AutoREG --dataset lynx --model-id bench-forecasting-autoreg-lynx-12 --param horizon=12 --param lags=12 --param context_window=36",
+      "run_command": "libraryts run --model-id bench-forecasting-autoreg-lynx-12 --compact",
+      "metrics": {
+        "MSE": 415187.8082,
+        "MAE": 465.4199,
+        "MAPE": 0.2225
+      },
+      "settings": "Univariate single-origin holdout (libraryts default protocol): fit on first n-12 rows of Lynx, forecast and score MSE/MAE/MAPE on final 12 rows, raw scale",
+      "source": {
+        "title": "libraryts baseline run (no public per-dataset values)",
+        "venue": "libraryts benchmark, this repository",
+        "url": "https://www.statsmodels.org/stable/generated/statsmodels.tsa.ar_model.AutoReg.html",
+        "locator": "Measured 2026-12-03 via `libraryts train --algorithm registered-forecasting-AutoREG --dataset lynx --model-id bench-forecasting-autoreg-lynx-12 --param horizon=12 --param lags=12 --param context_window=36` + `libraryts run --model-id bench-forecasting-autoreg-lynx-12 --compact`; no public per-dataset MSE/MAE/MAPE exists for this series/protocol"
+      },
+      "tolerance": {
+        "type": "relative",
+        "value": 0.05
+      }
+    },
+    {
+      "id": "forecasting-croston-shampoo-6",
+      "algorithm": "registered-forecasting-Croston",
+      "algorithm_name": "Croston",
+      "dataset": "shampoo-sales",
+      "window": "horizon 6 · last-6 holdout",
+      "spec_params": {
+        "horizon": 6
+      },
+      "notes": "Croston (1972) intermittent demand forecaster on ShampooSales (n=36, last 6 holdout). Groundtruth is a libraryts baseline run.",
+      "dataset_name": "ShampooSales",
+      "train_command": "libraryts train --algorithm registered-forecasting-Croston --dataset shampoo-sales --model-id bench-forecasting-croston-shampoo-6 --param horizon=6 --param context_window=36 --param smoothing=0.1",
+      "run_command": "libraryts run --model-id bench-forecasting-croston-shampoo-6 --compact",
+      "metrics": {
+        "MSE": 63478.8859,
+        "MAE": 233.5795,
+        "MAPE": 0.3974
+      },
+      "settings": "Univariate single-origin holdout (libraryts default protocol): fit on first n-6 rows of ShampooSales, forecast and score MSE/MAE/MAPE on final 6 rows, raw scale",
+      "source": {
+        "title": "libraryts baseline run (no public per-dataset values)",
+        "venue": "libraryts benchmark, this repository",
+        "url": "https://doi.org/10.1057/jors.1972.50",
+        "locator": "Measured 2026-12-03 via `libraryts train --algorithm registered-forecasting-Croston --dataset shampoo-sales --model-id bench-forecasting-croston-shampoo-6 --param horizon=6 --param context_window=36 --param smoothing=0.1` + `libraryts run --model-id bench-forecasting-croston-shampoo-6 --compact`; no public per-dataset MSE/MAE/MAPE exists for this series/protocol"
+      },
+      "tolerance": {
+        "type": "relative",
+        "value": 0.05
+      }
+    },
+    {
+      "id": "forecasting-dynamicfactor-airline-12",
+      "algorithm": "registered-forecasting-DynamicFactor",
+      "algorithm_name": "DynamicFactor",
+      "dataset": "airline",
+      "window": "horizon 12 · k_factors=1 · last-12 holdout",
+      "spec_params": {
+        "horizon": 12
+      },
+      "notes": "Statsmodels DynamicFactor(k_factors=1, factor_order=1) on Airline (n=144, last 12 holdout). Groundtruth is a libraryts baseline run.",
+      "dataset_name": "Airline",
+      "train_command": "libraryts train --algorithm registered-forecasting-DynamicFactor --dataset airline --model-id bench-forecasting-dynamicfactor-airline-12 --param horizon=12 --param context_window=36 --param error_order=0 --param factor_order=1 --param k_factors=1 --param maxiter=50",
+      "run_command": "libraryts run --model-id bench-forecasting-dynamicfactor-airline-12 --compact",
+      "metrics": {
+        "MSE": 391446.3243,
+        "MAE": 478.5329,
+        "MAPE": 1.0166
+      },
+      "settings": "Univariate single-origin holdout (libraryts default protocol): fit on first n-12 rows of Airline, forecast and score MSE/MAE/MAPE on final 12 rows, raw scale",
+      "source": {
+        "title": "libraryts baseline run (no public per-dataset values)",
+        "venue": "libraryts benchmark, this repository",
+        "url": "https://www.statsmodels.org/stable/generated/statsmodels.tsa.statespace.dynamic_factor.DynamicFactor.html",
+        "locator": "Measured 2026-12-03 via `libraryts train --algorithm registered-forecasting-DynamicFactor --dataset airline --model-id bench-forecasting-dynamicfactor-airline-12 --param horizon=12 --param context_window=36 --param error_order=0 --param factor_order=1 --param k_factors=1 --param maxiter=50` + `libraryts run --model-id bench-forecasting-dynamicfactor-airline-12 --compact`; no public per-dataset MSE/MAE/MAPE exists for this series/protocol"
+      },
+      "tolerance": {
+        "type": "relative",
+        "value": 0.05
+      }
+    },
+    {
+      "id": "forecasting-mapa-airline-12",
+      "algorithm": "registered-forecasting-MAPAForecaster",
+      "algorithm_name": "MAPAForecaster",
+      "dataset": "airline",
+      "window": "horizon 12 · sp=12 · last-12 holdout",
+      "spec_params": {
+        "horizon": 12,
+        "sp": 12
+      },
+      "notes": "Kourentzes et al. (IJF 2014) Multiple Aggregation Prediction Algorithm (sp=12) on Airline (n=144, last 12 holdout). Fixed sktime MAPAForecaster requires-fh-in-fit tag and multiplicative log-STL input. Groundtruth is a libraryts baseline run.",
+      "dataset_name": "Airline",
+      "train_command": "libraryts train --algorithm registered-forecasting-MAPAForecaster --dataset airline --model-id bench-forecasting-mapa-airline-12 --param horizon=12 --param sp=12 --param context_window=36",
+      "run_command": "libraryts run --model-id bench-forecasting-mapa-airline-12 --compact",
+      "metrics": {
+        "MSE": 7512.548,
+        "MAE": 73.1943,
+        "MAPE": 0.1614
+      },
+      "settings": "Univariate single-origin holdout (libraryts default protocol): fit on first n-12 rows of Airline, forecast and score MSE/MAE/MAPE on final 12 rows, raw scale",
+      "source": {
+        "title": "libraryts baseline run (no public per-dataset values)",
+        "venue": "libraryts benchmark, this repository",
+        "url": "https://doi.org/10.1016/j.ijforecast.2013.09.006",
+        "locator": "Measured 2026-12-03 via `libraryts train --algorithm registered-forecasting-MAPAForecaster --dataset airline --model-id bench-forecasting-mapa-airline-12 --param horizon=12 --param sp=12 --param context_window=36` + `libraryts run --model-id bench-forecasting-mapa-airline-12 --compact`; no public per-dataset MSE/MAE/MAPE exists for this series/protocol"
+      },
+      "tolerance": {
+        "type": "relative",
+        "value": 0.05
+      }
+    },
+    {
+      "id": "forecasting-polytrend-airline-12",
+      "algorithm": "registered-forecasting-PolynomialTrendForecaster",
+      "algorithm_name": "PolynomialTrendForecaster",
+      "dataset": "airline",
+      "window": "horizon 12 · degree=1 · last-12 holdout",
+      "spec_params": {
+        "horizon": 12,
+        "degree": 1
+      },
+      "notes": "Linear polynomial trend regression on Airline (n=144, last 12 holdout). Groundtruth is a libraryts baseline run.",
+      "dataset_name": "Airline",
+      "train_command": "libraryts train --algorithm registered-forecasting-PolynomialTrendForecaster --dataset airline --model-id bench-forecasting-polytrend-airline-12 --param horizon=12 --param degree=1 --param context_window=36",
+      "run_command": "libraryts run --model-id bench-forecasting-polytrend-airline-12 --compact",
+      "metrics": {
+        "MSE": 6213.0228,
+        "MAE": 58.6579,
+        "MAPE": 0.1139
+      },
+      "settings": "Univariate single-origin holdout (libraryts default protocol): fit on first n-12 rows of Airline, forecast and score MSE/MAE/MAPE on final 12 rows, raw scale",
+      "source": {
+        "title": "libraryts baseline run (no public per-dataset values)",
+        "venue": "libraryts benchmark, this repository",
+        "url": "https://otexts.com/fpp3/",
+        "locator": "Measured 2026-12-03 via `libraryts train --algorithm registered-forecasting-PolynomialTrendForecaster --dataset airline --model-id bench-forecasting-polytrend-airline-12 --param horizon=12 --param degree=1 --param context_window=36` + `libraryts run --model-id bench-forecasting-polytrend-airline-12 --compact`; no public per-dataset MSE/MAE/MAPE exists for this series/protocol"
+      },
+      "tolerance": {
+        "type": "relative",
+        "value": 0.05
+      }
+    },
+    {
+      "id": "forecasting-sarimax-airline-12",
+      "algorithm": "registered-forecasting-SARIMAX",
+      "algorithm_name": "SARIMAX",
+      "dataset": "airline",
+      "window": "horizon 12 · default order · last-12 holdout",
+      "spec_params": {
+        "horizon": 12
+      },
+      "notes": "Statsmodels SARIMAX with default catalog params on Airline (n=144, last 12 holdout). Groundtruth is a libraryts baseline run.",
+      "dataset_name": "Airline",
+      "train_command": "libraryts train --algorithm registered-forecasting-SARIMAX --dataset airline --model-id bench-forecasting-sarimax-airline-12 --param horizon=12 --param context_window=36 --param full_output=1 --param maxiter=50 --param trend_offset=1",
+      "run_command": "libraryts run --model-id bench-forecasting-sarimax-airline-12 --compact",
+      "metrics": {
+        "MSE": 16748.8706,
+        "MAE": 102.7986,
+        "MAPE": 0.1972
+      },
+      "settings": "Univariate single-origin holdout (libraryts default protocol): fit on first n-12 rows of Airline, forecast and score MSE/MAE/MAPE on final 12 rows, raw scale",
+      "source": {
+        "title": "libraryts baseline run (no public per-dataset values)",
+        "venue": "libraryts benchmark, this repository",
+        "url": "https://www.statsmodels.org/stable/generated/statsmodels.tsa.statespace.sarimax.SARIMAX.html",
+        "locator": "Measured 2026-12-03 via `libraryts train --algorithm registered-forecasting-SARIMAX --dataset airline --model-id bench-forecasting-sarimax-airline-12 --param horizon=12 --param context_window=36 --param full_output=1 --param maxiter=50 --param trend_offset=1` + `libraryts run --model-id bench-forecasting-sarimax-airline-12 --compact`; no public per-dataset MSE/MAE/MAPE exists for this series/protocol"
+      },
+      "tolerance": {
+        "type": "relative",
+        "value": 0.05
+      }
+    },
+    {
+      "id": "forecasting-stl-airline-12",
+      "algorithm": "registered-forecasting-STLForecaster",
+      "algorithm_name": "STLForecaster",
+      "dataset": "airline",
+      "window": "horizon 12 · sp=12 · last-12 holdout",
+      "spec_params": {
+        "horizon": 12,
+        "sp": 12
+      },
+      "notes": "Cleveland et al. (1990) STL decomposition forecaster (sp=12) on Airline (n=144, last 12 holdout). Groundtruth is a libraryts baseline run.",
+      "dataset_name": "Airline",
+      "train_command": "libraryts train --algorithm registered-forecasting-STLForecaster --dataset airline --model-id bench-forecasting-stl-airline-12 --param horizon=12 --param sp=12 --param context_window=36 --param low_pass_deg=1 --param low_pass_jump=1 --param seasonal=7 --param seasonal_deg=1 --param seasonal_jump=1 --param trend_deg=1 --param trend_jump=1",
+      "run_command": "libraryts run --model-id bench-forecasting-stl-airline-12 --compact",
+      "metrics": {
+        "MSE": 295.9323,
+        "MAE": 13.3636,
+        "MAPE": 0.0276
+      },
+      "settings": "Univariate single-origin holdout (libraryts default protocol): fit on first n-12 rows of Airline, forecast and score MSE/MAE/MAPE on final 12 rows, raw scale",
+      "source": {
+        "title": "libraryts baseline run (no public per-dataset values)",
+        "venue": "libraryts benchmark, this repository",
+        "url": "https://www.statsmodels.org/stable/generated/statsmodels.tsa.seasonal.STL.html",
+        "locator": "Measured 2026-12-03 via `libraryts train --algorithm registered-forecasting-STLForecaster --dataset airline --model-id bench-forecasting-stl-airline-12 --param horizon=12 --param sp=12 --param context_window=36 --param low_pass_deg=1 --param low_pass_jump=1 --param seasonal=7 --param seasonal_deg=1 --param seasonal_jump=1 --param trend_deg=1 --param trend_jump=1` + `libraryts run --model-id bench-forecasting-stl-airline-12 --compact`; no public per-dataset MSE/MAE/MAPE exists for this series/protocol"
+      },
+      "tolerance": {
+        "type": "relative",
+        "value": 0.05
+      }
+    },
+    {
+      "id": "forecasting-splinetrend-airline-12",
+      "algorithm": "registered-forecasting-SplineTrendForecaster",
+      "algorithm_name": "SplineTrendForecaster",
+      "dataset": "airline",
+      "window": "horizon 12 · last-12 holdout",
+      "spec_params": {
+        "horizon": 12
+      },
+      "notes": "sktime SplineTrendForecaster on Airline (n=144, last 12 holdout). Groundtruth is a libraryts baseline run.",
+      "dataset_name": "Airline",
+      "train_command": "libraryts train --algorithm registered-forecasting-SplineTrendForecaster --dataset airline --model-id bench-forecasting-splinetrend-airline-12 --param horizon=12 --param context_window=36 --param degree=1 --param n_knots=5",
+      "run_command": "libraryts run --model-id bench-forecasting-splinetrend-airline-12 --compact",
+      "metrics": {
+        "MSE": 7081.6198,
+        "MAE": 61.8506,
+        "MAPE": 0.1182
+      },
+      "settings": "Univariate single-origin holdout (libraryts default protocol): fit on first n-12 rows of Airline, forecast and score MSE/MAE/MAPE on final 12 rows, raw scale",
+      "source": {
+        "title": "libraryts baseline run (no public per-dataset values)",
+        "venue": "libraryts benchmark, this repository",
+        "url": "https://www.sktime.net/en/stable/api_reference/auto_generated/sktime.forecasting.trend.SplineTrendForecaster.html",
+        "locator": "Measured 2026-12-03 via `libraryts train --algorithm registered-forecasting-SplineTrendForecaster --dataset airline --model-id bench-forecasting-splinetrend-airline-12 --param horizon=12 --param context_window=36 --param degree=1 --param n_knots=5` + `libraryts run --model-id bench-forecasting-splinetrend-airline-12 --compact`; no public per-dataset MSE/MAE/MAPE exists for this series/protocol"
+      },
+      "tolerance": {
+        "type": "relative",
+        "value": 0.05
+      }
+    },
+    {
+      "id": "forecasting-sf-adida-shampoo-6",
+      "algorithm": "registered-forecasting-StatsForecastADIDA",
+      "algorithm_name": "StatsForecastADIDA",
+      "dataset": "shampoo-sales",
+      "window": "horizon 6 · last-6 holdout",
+      "spec_params": {
+        "horizon": 6
+      },
+      "notes": "Nikolopoulos et al. (IJF 2011) / StatsForecast ADIDA on ShampooSales (n=36, last 6 holdout). Groundtruth is a libraryts baseline run.",
+      "dataset_name": "ShampooSales",
+      "train_command": "libraryts train --algorithm registered-forecasting-StatsForecastADIDA --dataset shampoo-sales --model-id bench-forecasting-sf-adida-shampoo-6 --param horizon=6 --param context_window=36",
+      "run_command": "libraryts run --model-id bench-forecasting-sf-adida-shampoo-6 --compact",
+      "metrics": {
+        "MSE": 35632.7632,
+        "MAE": 163.4419,
+        "MAPE": 0.2685
+      },
+      "settings": "Univariate single-origin holdout (libraryts default protocol): fit on first n-6 rows of ShampooSales, forecast and score MSE/MAE/MAPE on final 6 rows, raw scale",
+      "source": {
+        "title": "libraryts baseline run (no public per-dataset values)",
+        "venue": "libraryts benchmark, this repository",
+        "url": "https://doi.org/10.1016/j.ijforecast.2010.04.001",
+        "locator": "Measured 2026-12-03 via `libraryts train --algorithm registered-forecasting-StatsForecastADIDA --dataset shampoo-sales --model-id bench-forecasting-sf-adida-shampoo-6 --param horizon=6 --param context_window=36` + `libraryts run --model-id bench-forecasting-sf-adida-shampoo-6 --compact`; no public per-dataset MSE/MAE/MAPE exists for this series/protocol"
+      },
+      "tolerance": {
+        "type": "relative",
+        "value": 0.05
+      }
+    },
+    {
+      "id": "forecasting-sf-arch-exchange-12",
+      "algorithm": "registered-forecasting-StatsForecastARCH",
+      "algorithm_name": "StatsForecastARCH",
+      "dataset": "hf-exchange",
+      "window": "horizon 12 · p=1 · channel 0 · last-12 holdout",
+      "spec_params": {
+        "horizon": 12,
+        "p": 1
+      },
+      "notes": "Nixtla StatsForecast ARCH(p=1) on channel 0 of THU-ANM Exchange (last 12 holdout). Groundtruth is a libraryts baseline run.",
+      "dataset_name": "Exchange",
+      "train_command": "libraryts train --algorithm registered-forecasting-StatsForecastARCH --dataset hf-exchange --model-id bench-forecasting-sf-arch-exchange-12 --param horizon=12 --param p=1 --param context_window=36",
+      "run_command": "libraryts run --model-id bench-forecasting-sf-arch-exchange-12 --compact",
+      "metrics": {
+        "MSE": 1.3305,
+        "MAE": 0.9255,
+        "MAPE": 40.1428
+      },
+      "settings": "Univariate single-origin holdout (libraryts default protocol): fit on first n-12 rows of Exchange, forecast and score MSE/MAE/MAPE on final 12 rows, raw scale",
+      "source": {
+        "title": "libraryts baseline run (no public per-dataset values)",
+        "venue": "libraryts benchmark, this repository",
+        "url": "https://doi.org/10.2307/1912773",
+        "locator": "Measured 2026-12-03 via `libraryts train --algorithm registered-forecasting-StatsForecastARCH --dataset hf-exchange --model-id bench-forecasting-sf-arch-exchange-12 --param horizon=12 --param p=1 --param context_window=36` + `libraryts run --model-id bench-forecasting-sf-arch-exchange-12 --compact`; no public per-dataset MSE/MAE/MAPE exists for this series/protocol"
+      },
+      "tolerance": {
+        "type": "relative",
+        "value": 0.05
+      }
+    },
+    {
+      "id": "forecasting-sf-autoces-airline-12",
+      "algorithm": "registered-forecasting-StatsForecastAutoCES",
+      "algorithm_name": "StatsForecastAutoCES",
+      "dataset": "airline",
+      "window": "horizon 12 · season_length=12 · last-12 holdout",
+      "spec_params": {
+        "horizon": 12,
+        "season_length": 12
+      },
+      "notes": "Svetunkov & Kourentzes AutoCES (season_length=12) via StatsForecast on Airline (n=144, last 12 holdout). Groundtruth is a libraryts baseline run.",
+      "dataset_name": "Airline",
+      "train_command": "libraryts train --algorithm registered-forecasting-StatsForecastAutoCES --dataset airline --model-id bench-forecasting-sf-autoces-airline-12 --param horizon=12 --param season_length=12 --param context_window=36",
+      "run_command": "libraryts run --model-id bench-forecasting-sf-autoces-airline-12 --compact",
+      "metrics": {
+        "MSE": 213.5816,
+        "MAE": 10.1057,
+        "MAPE": 0.0216
+      },
+      "settings": "Univariate single-origin holdout (libraryts default protocol): fit on first n-12 rows of Airline, forecast and score MSE/MAE/MAPE on final 12 rows, raw scale",
+      "source": {
+        "title": "libraryts baseline run (no public per-dataset values)",
+        "venue": "libraryts benchmark, this repository",
+        "url": "https://nixtlaverse.nixtla.io/statsforecast/docs/models/autoces.html",
+        "locator": "Measured 2026-12-03 via `libraryts train --algorithm registered-forecasting-StatsForecastAutoCES --dataset airline --model-id bench-forecasting-sf-autoces-airline-12 --param horizon=12 --param season_length=12 --param context_window=36` + `libraryts run --model-id bench-forecasting-sf-autoces-airline-12 --compact`; no public per-dataset MSE/MAE/MAPE exists for this series/protocol"
+      },
+      "tolerance": {
+        "type": "relative",
+        "value": 0.05
+      }
+    },
+    {
+      "id": "forecasting-sf-autotbats-airline-12",
+      "algorithm": "registered-forecasting-StatsForecastAutoTBATS",
+      "algorithm_name": "StatsForecastAutoTBATS",
+      "dataset": "airline",
+      "window": "horizon 12 · seasonal_periods=12 · last-12 holdout",
+      "spec_params": {
+        "horizon": 12,
+        "seasonal_periods": 12
+      },
+      "notes": "De Livera, Hyndman & Snyder (JASA 2011) AutoTBATS (seasonal_periods=12) via StatsForecast on Airline (n=144, last 12 holdout). Groundtruth is a libraryts baseline run.",
+      "dataset_name": "Airline",
+      "train_command": "libraryts train --algorithm registered-forecasting-StatsForecastAutoTBATS --dataset airline --model-id bench-forecasting-sf-autotbats-airline-12 --param horizon=12 --param seasonal_periods=12 --param bc_lower_bound=0 --param bc_upper_bound=1 --param context_window=36",
+      "run_command": "libraryts run --model-id bench-forecasting-sf-autotbats-airline-12 --compact",
+      "metrics": {
+        "MSE": 631.0588,
+        "MAE": 20.0286,
+        "MAPE": 0.0456
+      },
+      "settings": "Univariate single-origin holdout (libraryts default protocol): fit on first n-12 rows of Airline, forecast and score MSE/MAE/MAPE on final 12 rows, raw scale",
+      "source": {
+        "title": "libraryts baseline run (no public per-dataset values)",
+        "venue": "libraryts benchmark, this repository",
+        "url": "https://doi.org/10.1198/jasa.2011.tm09771",
+        "locator": "Measured 2026-12-03 via `libraryts train --algorithm registered-forecasting-StatsForecastAutoTBATS --dataset airline --model-id bench-forecasting-sf-autotbats-airline-12 --param horizon=12 --param seasonal_periods=12 --param bc_lower_bound=0 --param bc_upper_bound=1 --param context_window=36` + `libraryts run --model-id bench-forecasting-sf-autotbats-airline-12 --compact`; no public per-dataset MSE/MAE/MAPE exists for this series/protocol"
+      },
+      "tolerance": {
+        "type": "relative",
+        "value": 0.05
+      }
+    },
+    {
+      "id": "forecasting-sf-autotheta-airline-12",
+      "algorithm": "registered-forecasting-StatsForecastAutoTheta",
+      "algorithm_name": "StatsForecastAutoTheta",
+      "dataset": "airline",
+      "window": "horizon 12 · season_length=12 · last-12 holdout",
+      "spec_params": {
+        "horizon": 12,
+        "season_length": 12
+      },
+      "notes": "Assimakopoulos & Nikolopoulos (IJF 2000) AutoTheta (season_length=12) via StatsForecast on Airline (n=144, last 12 holdout). Groundtruth is a libraryts baseline run.",
+      "dataset_name": "Airline",
+      "train_command": "libraryts train --algorithm registered-forecasting-StatsForecastAutoTheta --dataset airline --model-id bench-forecasting-sf-autotheta-airline-12 --param horizon=12 --param season_length=12 --param context_window=36",
+      "run_command": "libraryts run --model-id bench-forecasting-sf-autotheta-airline-12 --compact",
+      "metrics": {
+        "MSE": 624.2583,
+        "MAE": 19.3574,
+        "MAPE": 0.0392
+      },
+      "settings": "Univariate single-origin holdout (libraryts default protocol): fit on first n-12 rows of Airline, forecast and score MSE/MAE/MAPE on final 12 rows, raw scale",
+      "source": {
+        "title": "libraryts baseline run (no public per-dataset values)",
+        "venue": "libraryts benchmark, this repository",
+        "url": "https://doi.org/10.1016/S0169-2070(00)00066-2",
+        "locator": "Measured 2026-12-03 via `libraryts train --algorithm registered-forecasting-StatsForecastAutoTheta --dataset airline --model-id bench-forecasting-sf-autotheta-airline-12 --param horizon=12 --param season_length=12 --param context_window=36` + `libraryts run --model-id bench-forecasting-sf-autotheta-airline-12 --compact`; no public per-dataset MSE/MAE/MAPE exists for this series/protocol"
+      },
+      "tolerance": {
+        "type": "relative",
+        "value": 0.05
+      }
+    },
+    {
+      "id": "forecasting-sf-garch-exchange-12",
+      "algorithm": "registered-forecasting-StatsForecastGARCH",
+      "algorithm_name": "StatsForecastGARCH",
+      "dataset": "hf-exchange",
+      "window": "horizon 12 · p=1, q=1 · channel 0 · last-12 holdout",
+      "spec_params": {
+        "horizon": 12,
+        "p": 1,
+        "q": 1
+      },
+      "notes": "Bollerslev (1986) GARCH(1,1) via StatsForecast on channel 0 of THU-ANM Exchange (last 12 holdout). Groundtruth is a libraryts baseline run.",
+      "dataset_name": "Exchange",
+      "train_command": "libraryts train --algorithm registered-forecasting-StatsForecastGARCH --dataset hf-exchange --model-id bench-forecasting-sf-garch-exchange-12 --param horizon=12 --param p=1 --param q=1 --param context_window=36",
+      "run_command": "libraryts run --model-id bench-forecasting-sf-garch-exchange-12 --compact",
+      "metrics": {
+        "MSE": 1.2461,
+        "MAE": 0.9157,
+        "MAPE": 41.8248
+      },
+      "settings": "Univariate single-origin holdout (libraryts default protocol): fit on first n-12 rows of Exchange, forecast and score MSE/MAE/MAPE on final 12 rows, raw scale",
+      "source": {
+        "title": "libraryts baseline run (no public per-dataset values)",
+        "venue": "libraryts benchmark, this repository",
+        "url": "https://doi.org/10.1016/0304-4076(86)90063-1",
+        "locator": "Measured 2026-12-03 via `libraryts train --algorithm registered-forecasting-StatsForecastGARCH --dataset hf-exchange --model-id bench-forecasting-sf-garch-exchange-12 --param horizon=12 --param p=1 --param q=1 --param context_window=36` + `libraryts run --model-id bench-forecasting-sf-garch-exchange-12 --compact`; no public per-dataset MSE/MAE/MAPE exists for this series/protocol"
+      },
+      "tolerance": {
+        "type": "relative",
+        "value": 0.05
+      }
+    },
+    {
+      "id": "forecasting-sf-mstl-airline-12",
+      "algorithm": "registered-forecasting-StatsForecastMSTL",
+      "algorithm_name": "StatsForecastMSTL",
+      "dataset": "airline",
+      "window": "horizon 12 · season_length=12 · last-12 holdout",
+      "spec_params": {
+        "horizon": 12,
+        "season_length": 12
+      },
+      "notes": "Bandara, Hyndman & Bergmeir MSTL (season_length=12) via StatsForecast on Airline (n=144, last 12 holdout). Groundtruth is a libraryts baseline run.",
+      "dataset_name": "Airline",
+      "train_command": "libraryts train --algorithm registered-forecasting-StatsForecastMSTL --dataset airline --model-id bench-forecasting-sf-mstl-airline-12 --param horizon=12 --param season_length=12 --param context_window=36",
+      "run_command": "libraryts run --model-id bench-forecasting-sf-mstl-airline-12 --compact",
+      "metrics": {
+        "MSE": 1149.8019,
+        "MAE": 26.2757,
+        "MAPE": 0.0509
+      },
+      "settings": "Univariate single-origin holdout (libraryts default protocol): fit on first n-12 rows of Airline, forecast and score MSE/MAE/MAPE on final 12 rows, raw scale",
+      "source": {
+        "title": "libraryts baseline run (no public per-dataset values)",
+        "venue": "libraryts benchmark, this repository",
+        "url": "https://nixtlaverse.nixtla.io/statsforecast/docs/models/mstl.html",
+        "locator": "Measured 2026-12-03 via `libraryts train --algorithm registered-forecasting-StatsForecastMSTL --dataset airline --model-id bench-forecasting-sf-mstl-airline-12 --param horizon=12 --param season_length=12 --param context_window=36` + `libraryts run --model-id bench-forecasting-sf-mstl-airline-12 --compact`; no public per-dataset MSE/MAE/MAPE exists for this series/protocol"
+      },
+      "tolerance": {
+        "type": "relative",
+        "value": 0.05
+      }
+    },
+    {
+      "id": "forecasting-statsmodelsarima-airline-12",
+      "algorithm": "registered-forecasting-StatsModelsARIMA",
+      "algorithm_name": "StatsModelsARIMA",
+      "dataset": "airline",
+      "window": "horizon 12 · default order · last-12 holdout",
+      "spec_params": {
+        "horizon": 12
+      },
+      "notes": "Statsmodels ARIMA with default catalog params on Airline (n=144, last 12 holdout). Groundtruth is a libraryts baseline run.",
+      "dataset_name": "Airline",
+      "train_command": "libraryts train --algorithm registered-forecasting-StatsModelsARIMA --dataset airline --model-id bench-forecasting-statsmodelsarima-airline-12 --param horizon=12 --param context_window=36 --param trend_offset=1",
+      "run_command": "libraryts run --model-id bench-forecasting-statsmodelsarima-airline-12 --compact",
+      "metrics": {
+        "MSE": 51196.1561,
+        "MAE": 213.6742,
+        "MAPE": 0.4362
+      },
+      "settings": "Univariate single-origin holdout (libraryts default protocol): fit on first n-12 rows of Airline, forecast and score MSE/MAE/MAPE on final 12 rows, raw scale",
+      "source": {
+        "title": "libraryts baseline run (no public per-dataset values)",
+        "venue": "libraryts benchmark, this repository",
+        "url": "https://www.statsmodels.org/stable/generated/statsmodels.tsa.arima.model.ARIMA.html",
+        "locator": "Measured 2026-12-03 via `libraryts train --algorithm registered-forecasting-StatsModelsARIMA --dataset airline --model-id bench-forecasting-statsmodelsarima-airline-12 --param horizon=12 --param context_window=36 --param trend_offset=1` + `libraryts run --model-id bench-forecasting-statsmodelsarima-airline-12 --compact`; no public per-dataset MSE/MAE/MAPE exists for this series/protocol"
+      },
+      "tolerance": {
+        "type": "relative",
+        "value": 0.05
+      }
+    },
+    {
+      "id": "forecasting-tsb-shampoo-6",
+      "algorithm": "registered-forecasting-TSB",
+      "algorithm_name": "TSB",
+      "dataset": "shampoo-sales",
+      "window": "horizon 6 · last-6 holdout",
+      "spec_params": {
+        "horizon": 6
+      },
+      "notes": "Teunter, Syntetos & Babai (EJOR 2011) intermittent demand method on ShampooSales (n=36, last 6 holdout). Groundtruth is a libraryts baseline run.",
+      "dataset_name": "ShampooSales",
+      "train_command": "libraryts train --algorithm registered-forecasting-TSB --dataset shampoo-sales --model-id bench-forecasting-tsb-shampoo-6 --param horizon=6 --param alpha=0.1 --param beta=0.1 --param context_window=36",
+      "run_command": "libraryts run --model-id bench-forecasting-tsb-shampoo-6 --compact",
+      "metrics": {
+        "MSE": 66773.4873,
+        "MAE": 240.5285,
+        "MAPE": 0.4102
+      },
+      "settings": "Univariate single-origin holdout (libraryts default protocol): fit on first n-6 rows of ShampooSales, forecast and score MSE/MAE/MAPE on final 6 rows, raw scale",
+      "source": {
+        "title": "libraryts baseline run (no public per-dataset values)",
+        "venue": "libraryts benchmark, this repository",
+        "url": "https://doi.org/10.1016/j.ejor.2010.08.014",
+        "locator": "Measured 2026-12-03 via `libraryts train --algorithm registered-forecasting-TSB --dataset shampoo-sales --model-id bench-forecasting-tsb-shampoo-6 --param horizon=6 --param alpha=0.1 --param beta=0.1 --param context_window=36` + `libraryts run --model-id bench-forecasting-tsb-shampoo-6 --compact`; no public per-dataset MSE/MAE/MAPE exists for this series/protocol"
+      },
+      "tolerance": {
+        "type": "relative",
+        "value": 0.05
+      }
+    },
+    {
+      "id": "forecasting-thetamodular-airline-12",
+      "algorithm": "registered-forecasting-ThetaModularForecaster",
+      "algorithm_name": "ThetaModularForecaster",
+      "dataset": "airline",
+      "window": "horizon 12 · last-12 holdout",
+      "spec_params": {
+        "horizon": 12
+      },
+      "notes": "sktime modular Theta forecaster on Airline (n=144, last 12 holdout). Groundtruth is a libraryts baseline run.",
+      "dataset_name": "Airline",
+      "train_command": "libraryts train --algorithm registered-forecasting-ThetaModularForecaster --dataset airline --model-id bench-forecasting-thetamodular-airline-12 --param horizon=12 --param context_window=36",
+      "run_command": "libraryts run --model-id bench-forecasting-thetamodular-airline-12 --compact",
+      "metrics": {
+        "MSE": 9381.8313,
+        "MAE": 70.4453,
+        "MAPE": 0.132
+      },
+      "settings": "Univariate single-origin holdout (libraryts default protocol): fit on first n-12 rows of Airline, forecast and score MSE/MAE/MAPE on final 12 rows, raw scale",
+      "source": {
+        "title": "libraryts baseline run (no public per-dataset values)",
+        "venue": "libraryts benchmark, this repository",
+        "url": "https://doi.org/10.1016/S0169-2070(00)00066-2",
+        "locator": "Measured 2026-12-03 via `libraryts train --algorithm registered-forecasting-ThetaModularForecaster --dataset airline --model-id bench-forecasting-thetamodular-airline-12 --param horizon=12 --param context_window=36` + `libraryts run --model-id bench-forecasting-thetamodular-airline-12 --compact`; no public per-dataset MSE/MAE/MAPE exists for this series/protocol"
+      },
+      "tolerance": {
+        "type": "relative",
+        "value": 0.05
+      }
+    },
+    {
+      "id": "forecasting-trend-airline-12",
+      "algorithm": "registered-forecasting-TrendForecaster",
+      "algorithm_name": "TrendForecaster",
+      "dataset": "airline",
+      "window": "horizon 12 · last-12 holdout",
+      "spec_params": {
+        "horizon": 12
+      },
+      "notes": "sktime TrendForecaster (linear OLS trend) on Airline (n=144, last 12 holdout). Groundtruth is a libraryts baseline run.",
+      "dataset_name": "Airline",
+      "train_command": "libraryts train --algorithm registered-forecasting-TrendForecaster --dataset airline --model-id bench-forecasting-trend-airline-12 --param horizon=12 --param context_window=36",
+      "run_command": "libraryts run --model-id bench-forecasting-trend-airline-12 --compact",
+      "metrics": {
+        "MSE": 6213.0228,
+        "MAE": 58.6579,
+        "MAPE": 0.1139
+      },
+      "settings": "Univariate single-origin holdout (libraryts default protocol): fit on first n-12 rows of Airline, forecast and score MSE/MAE/MAPE on final 12 rows, raw scale",
+      "source": {
+        "title": "libraryts baseline run (no public per-dataset values)",
+        "venue": "libraryts benchmark, this repository",
+        "url": "https://www.sktime.net/en/stable/api_reference/auto_generated/sktime.forecasting.trend.TrendForecaster.html",
+        "locator": "Measured 2026-12-03 via `libraryts train --algorithm registered-forecasting-TrendForecaster --dataset airline --model-id bench-forecasting-trend-airline-12 --param horizon=12 --param context_window=36` + `libraryts run --model-id bench-forecasting-trend-airline-12 --compact`; no public per-dataset MSE/MAE/MAPE exists for this series/protocol"
+      },
+      "tolerance": {
+        "type": "relative",
+        "value": 0.05
+      }
+    },
+    {
+      "id": "forecasting-ucm-airline-12",
+      "algorithm": "registered-forecasting-UnobservedComponents",
+      "algorithm_name": "UnobservedComponents",
+      "dataset": "airline",
+      "window": "horizon 12 · default structural model · last-12 holdout",
+      "spec_params": {
+        "horizon": 12
+      },
+      "notes": "Harvey structural state-space UnobservedComponents on Airline (n=144, last 12 holdout). Groundtruth is a libraryts baseline run.",
+      "dataset_name": "Airline",
+      "train_command": "libraryts train --algorithm registered-forecasting-UnobservedComponents --dataset airline --model-id bench-forecasting-ucm-airline-12 --param horizon=12 --param context_window=36 --param disp=0 --param full_output=1 --param maxiter=50",
+      "run_command": "libraryts run --model-id bench-forecasting-ucm-airline-12 --compact",
+      "metrics": {
+        "MSE": 232274.1667,
+        "MAE": 476.1667,
+        "MAPE": 1.0
+      },
+      "settings": "Univariate single-origin holdout (libraryts default protocol): fit on first n-12 rows of Airline, forecast and score MSE/MAE/MAPE on final 12 rows, raw scale",
+      "source": {
+        "title": "libraryts baseline run (no public per-dataset values)",
+        "venue": "libraryts benchmark, this repository",
+        "url": "https://www.statsmodels.org/stable/generated/statsmodels.tsa.statespace.structural.UnobservedComponents.html",
+        "locator": "Measured 2026-12-03 via `libraryts train --algorithm registered-forecasting-UnobservedComponents --dataset airline --model-id bench-forecasting-ucm-airline-12 --param horizon=12 --param context_window=36 --param disp=0 --param full_output=1 --param maxiter=50` + `libraryts run --model-id bench-forecasting-ucm-airline-12 --compact`; no public per-dataset MSE/MAE/MAPE exists for this series/protocol"
+      },
+      "tolerance": {
+        "type": "relative",
+        "value": 0.05
+      }
+    },
+    {
+      "id": "forecasting-var-airline-12",
+      "algorithm": "registered-forecasting-VAR",
+      "algorithm_name": "VAR",
+      "dataset": "airline",
+      "window": "horizon 12 · last-12 holdout",
+      "spec_params": {
+        "horizon": 12
+      },
+      "notes": "Statsmodels VAR on Airline (n=144, last 12 holdout). Groundtruth is a libraryts baseline run.",
+      "dataset_name": "Airline",
+      "train_command": "libraryts train --algorithm registered-forecasting-VAR --dataset airline --model-id bench-forecasting-var-airline-12 --param horizon=12 --param context_window=36",
+      "run_command": "libraryts run --model-id bench-forecasting-var-airline-12 --compact",
+      "metrics": {
+        "MSE": 15582.5863,
+        "MAE": 97.8018,
+        "MAPE": 0.1866
+      },
+      "settings": "Univariate single-origin holdout (libraryts default protocol): fit on first n-12 rows of Airline, forecast and score MSE/MAE/MAPE on final 12 rows, raw scale",
+      "source": {
+        "title": "libraryts baseline run (no public per-dataset values)",
+        "venue": "libraryts benchmark, this repository",
+        "url": "https://www.statsmodels.org/stable/generated/statsmodels.tsa.vector_ar.var_model.VAR.html",
+        "locator": "Measured 2026-12-03 via `libraryts train --algorithm registered-forecasting-VAR --dataset airline --model-id bench-forecasting-var-airline-12 --param horizon=12 --param context_window=36` + `libraryts run --model-id bench-forecasting-var-airline-12 --compact`; no public per-dataset MSE/MAE/MAPE exists for this series/protocol"
+      },
+      "tolerance": {
+        "type": "relative",
+        "value": 0.05
+      }
+    },
+    {
+      "id": "forecasting-varmax-airline-12",
+      "algorithm": "registered-forecasting-VARMAX",
+      "algorithm_name": "VARMAX",
+      "dataset": "airline",
+      "window": "horizon 12 · last-12 holdout",
+      "spec_params": {
+        "horizon": 12
+      },
+      "notes": "Statsmodels VARMAX on Airline (n=144, last 12 holdout). Groundtruth is a libraryts baseline run.",
+      "dataset_name": "Airline",
+      "train_command": "libraryts train --algorithm registered-forecasting-VARMAX --dataset airline --model-id bench-forecasting-varmax-airline-12 --param horizon=12 --param context_window=36 --param full_output=1 --param maxiter=50 --param trend_offset=1",
+      "run_command": "libraryts run --model-id bench-forecasting-varmax-airline-12 --compact",
+      "metrics": {
+        "MSE": 17953.6384,
+        "MAE": 107.4199,
+        "MAPE": 0.2067
+      },
+      "settings": "Univariate single-origin holdout (libraryts default protocol): fit on first n-12 rows of Airline, forecast and score MSE/MAE/MAPE on final 12 rows, raw scale",
+      "source": {
+        "title": "libraryts baseline run (no public per-dataset values)",
+        "venue": "libraryts benchmark, this repository",
+        "url": "https://www.statsmodels.org/stable/generated/statsmodels.tsa.statespace.varmax.VARMAX.html",
+        "locator": "Measured 2026-12-03 via `libraryts train --algorithm registered-forecasting-VARMAX --dataset airline --model-id bench-forecasting-varmax-airline-12 --param horizon=12 --param context_window=36 --param full_output=1 --param maxiter=50 --param trend_offset=1` + `libraryts run --model-id bench-forecasting-varmax-airline-12 --compact`; no public per-dataset MSE/MAE/MAPE exists for this series/protocol"
+      },
+      "tolerance": {
+        "type": "relative",
+        "value": 0.05
+      }
+    },
+    {
+      "id": "forecasting-varreduce-airline-12",
+      "algorithm": "registered-forecasting-VARReduce",
+      "algorithm_name": "VARReduce",
+      "dataset": "airline",
+      "window": "horizon 12 · lags=1 · last-12 holdout",
+      "spec_params": {
+        "horizon": 12
+      },
+      "notes": "sktime VARReduce on Airline (n=144, last 12 holdout). Groundtruth is a libraryts baseline run.",
+      "dataset_name": "Airline",
+      "train_command": "libraryts train --algorithm registered-forecasting-VARReduce --dataset airline --model-id bench-forecasting-varreduce-airline-12 --param horizon=12 --param context_window=36 --param lags=1",
+      "run_command": "libraryts run --model-id bench-forecasting-varreduce-airline-12 --compact",
+      "metrics": {
+        "MSE": 14909.1352,
+        "MAE": 95.0939,
+        "MAPE": 0.1811
+      },
+      "settings": "Univariate single-origin holdout (libraryts default protocol): fit on first n-12 rows of Airline, forecast and score MSE/MAE/MAPE on final 12 rows, raw scale",
+      "source": {
+        "title": "libraryts baseline run (no public per-dataset values)",
+        "venue": "libraryts benchmark, this repository",
+        "url": "https://www.sktime.net/en/stable/api_reference/auto_generated/sktime.forecasting.var_reduce.VARReduce.html",
+        "locator": "Measured 2026-12-03 via `libraryts train --algorithm registered-forecasting-VARReduce --dataset airline --model-id bench-forecasting-varreduce-airline-12 --param horizon=12 --param context_window=36 --param lags=1` + `libraryts run --model-id bench-forecasting-varreduce-airline-12 --compact`; no public per-dataset MSE/MAE/MAPE exists for this series/protocol"
+      },
+      "tolerance": {
+        "type": "relative",
+        "value": 0.05
+      }
+    },
+    {
+      "id": "forecasting-vecm-airline-12",
+      "algorithm": "registered-forecasting-VECM",
+      "algorithm_name": "VECM",
+      "dataset": "airline",
+      "window": "horizon 12 · last-12 holdout",
+      "spec_params": {
+        "horizon": 12
+      },
+      "notes": "Statsmodels VECM on Airline (n=144, last 12 holdout). Groundtruth is a libraryts baseline run.",
+      "dataset_name": "Airline",
+      "train_command": "libraryts train --algorithm registered-forecasting-VECM --dataset airline --model-id bench-forecasting-vecm-airline-12 --param horizon=12 --param coint_rank=1 --param context_window=36 --param first_season=0 --param k_ar_diff=1 --param seasons=0",
+      "run_command": "libraryts run --model-id bench-forecasting-vecm-airline-12 --compact",
+      "metrics": {
+        "MSE": 16403.4903,
+        "MAE": 100.6296,
+        "MAPE": 0.193
+      },
+      "settings": "Univariate single-origin holdout (libraryts default protocol): fit on first n-12 rows of Airline, forecast and score MSE/MAE/MAPE on final 12 rows, raw scale",
+      "source": {
+        "title": "libraryts baseline run (no public per-dataset values)",
+        "venue": "libraryts benchmark, this repository",
+        "url": "https://www.statsmodels.org/stable/generated/statsmodels.tsa.vector_ar.vecm.VECM.html",
+        "locator": "Measured 2026-12-03 via `libraryts train --algorithm registered-forecasting-VECM --dataset airline --model-id bench-forecasting-vecm-airline-12 --param horizon=12 --param coint_rank=1 --param context_window=36 --param first_season=0 --param k_ar_diff=1 --param seasons=0` + `libraryts run --model-id bench-forecasting-vecm-airline-12 --compact`; no public per-dataset MSE/MAE/MAPE exists for this series/protocol"
+      },
+      "tolerance": {
+        "type": "relative",
+        "value": 0.05
+      }
+    },
+    {
+      "id": "forecasting-directreduction-airline-12",
+      "algorithm": "registered-forecasting-DirectReductionForecaster",
+      "algorithm_name": "DirectReductionForecaster",
+      "dataset": "airline",
+      "dataset_name": "Airline",
+      "window": "horizon 12 · last-12 holdout",
+      "settings": "Univariate single-origin holdout (libraryts default protocol): fit on first 132 months of Airline, forecast final 12 months; Direct reduction forecaster with sklearn Ridge tabular regressor",
+      "source": {
+        "title": "libraryts baseline run (no public per-dataset values)",
+        "venue": "libraryts benchmark, this repository",
+        "url": "https://www.sktime.net/en/stable/api_reference/auto_generated/sktime.forecasting.compose.DirectReductionForecaster.html",
+        "locator": "Measured 2026-12-03 via `libraryts train --algorithm registered-forecasting-DirectReductionForecaster --dataset airline --model-id bench-forecasting-directreduction-airline-12 --param horizon=12 --param estimator='{\"estimator\":{\"module\":\"sklearn.linear_model.Ridge\"}}' --param context_window=36 --param window_length=10` + `libraryts run --model-id bench-forecasting-directreduction-airline-12 --compact`; no public per-dataset MSE/MAE/MAPE exists for this dataset/protocol"
+      },
+      "tolerance": {
+        "type": "relative",
+        "value": 0.05
+      },
+      "notes": "Direct reduction forecaster with sklearn Ridge tabular regressor on Airline (n=144, last 12 holdout). Groundtruth is a deterministic libraryts baseline run.",
+      "spec_params": {
+        "horizon": 12,
+        "estimator": {
+          "estimator": {
+            "module": "sklearn.linear_model.Ridge"
+          }
+        }
+      },
+      "train_command": "libraryts train --algorithm registered-forecasting-DirectReductionForecaster --dataset airline --model-id bench-forecasting-directreduction-airline-12 --param horizon=12 --param estimator='{\"estimator\":{\"module\":\"sklearn.linear_model.Ridge\"}}' --param context_window=36 --param window_length=10",
+      "run_command": "libraryts run --model-id bench-forecasting-directreduction-airline-12 --compact",
+      "metrics": {
+        "MSE": 576.836515,
+        "MAE": 19.753667,
+        "MAPE": 0.044479
+      }
+    },
+    {
+      "id": "forecasting-recursivereduction-airline-12",
+      "algorithm": "registered-forecasting-RecursiveReductionForecaster",
+      "algorithm_name": "RecursiveReductionForecaster",
+      "dataset": "airline",
+      "dataset_name": "Airline",
+      "window": "horizon 12 · last-12 holdout",
+      "settings": "Univariate single-origin holdout (libraryts default protocol): fit on first 132 months of Airline, forecast final 12 months; Recursive reduction forecaster with sklearn Ridge tabular regressor",
+      "source": {
+        "title": "libraryts baseline run (no public per-dataset values)",
+        "venue": "libraryts benchmark, this repository",
+        "url": "https://www.sktime.net/en/stable/api_reference/auto_generated/sktime.forecasting.compose.RecursiveReductionForecaster.html",
+        "locator": "Measured 2026-12-03 via `libraryts train --algorithm registered-forecasting-RecursiveReductionForecaster --dataset airline --model-id bench-forecasting-recursivereduction-airline-12 --param horizon=12 --param estimator='{\"estimator\":{\"module\":\"sklearn.linear_model.Ridge\"}}' --param context_window=36 --param window_length=10` + `libraryts run --model-id bench-forecasting-recursivereduction-airline-12 --compact`; no public per-dataset MSE/MAE/MAPE exists for this dataset/protocol"
+      },
+      "tolerance": {
+        "type": "relative",
+        "value": 0.05
+      },
+      "notes": "Recursive reduction forecaster with sklearn Ridge tabular regressor on Airline (n=144, last 12 holdout). Groundtruth is a deterministic libraryts baseline run.",
+      "spec_params": {
+        "horizon": 12,
+        "estimator": {
+          "estimator": {
+            "module": "sklearn.linear_model.Ridge"
+          }
+        }
+      },
+      "train_command": "libraryts train --algorithm registered-forecasting-RecursiveReductionForecaster --dataset airline --model-id bench-forecasting-recursivereduction-airline-12 --param horizon=12 --param estimator='{\"estimator\":{\"module\":\"sklearn.linear_model.Ridge\"}}' --param context_window=36 --param window_length=10",
+      "run_command": "libraryts run --model-id bench-forecasting-recursivereduction-airline-12 --compact",
+      "metrics": {
+        "MSE": 1807.326184,
+        "MAE": 38.272238,
+        "MAPE": 0.082883
+      }
+    },
+    {
+      "id": "forecasting-dirrectabular-airline-12",
+      "algorithm": "registered-forecasting-DirRecTabularRegressionForecaster",
+      "algorithm_name": "DirRecTabularRegressionForecaster",
+      "dataset": "airline",
+      "dataset_name": "Airline",
+      "window": "horizon 12 · last-12 holdout",
+      "settings": "Univariate single-origin holdout (libraryts default protocol): fit on first 132 months of Airline, forecast final 12 months; DirRec tabular regression forecaster with sklearn Ridge",
+      "source": {
+        "title": "libraryts baseline run (no public per-dataset values)",
+        "venue": "libraryts benchmark, this repository",
+        "url": "https://www.sktime.net/en/stable/api_reference/auto_generated/sktime.forecasting.compose.DirRecTabularRegressionForecaster.html",
+        "locator": "Measured 2026-12-03 via `libraryts train --algorithm registered-forecasting-DirRecTabularRegressionForecaster --dataset airline --model-id bench-forecasting-dirrectabular-airline-12 --param horizon=12 --param estimator='{\"estimator\":{\"module\":\"sklearn.linear_model.Ridge\"}}' --param context_window=36 --param window_length=10` + `libraryts run --model-id bench-forecasting-dirrectabular-airline-12 --compact`; no public per-dataset MSE/MAE/MAPE exists for this dataset/protocol"
+      },
+      "tolerance": {
+        "type": "relative",
+        "value": 0.05
+      },
+      "notes": "DirRec tabular regression forecaster with sklearn Ridge on Airline (n=144, last 12 holdout). Groundtruth is a deterministic libraryts baseline run.",
+      "spec_params": {
+        "horizon": 12,
+        "estimator": {
+          "estimator": {
+            "module": "sklearn.linear_model.Ridge"
+          }
+        }
+      },
+      "train_command": "libraryts train --algorithm registered-forecasting-DirRecTabularRegressionForecaster --dataset airline --model-id bench-forecasting-dirrectabular-airline-12 --param horizon=12 --param estimator='{\"estimator\":{\"module\":\"sklearn.linear_model.Ridge\"}}' --param context_window=36 --param window_length=10",
+      "run_command": "libraryts run --model-id bench-forecasting-dirrectabular-airline-12 --compact",
+      "metrics": {
+        "MSE": 559.759472,
+        "MAE": 19.269801,
+        "MAPE": 0.042744
+      }
+    },
+    {
+      "id": "forecasting-directtabular-airline-12",
+      "algorithm": "registered-forecasting-DirectTabularRegressionForecaster",
+      "algorithm_name": "DirectTabularRegressionForecaster",
+      "dataset": "airline",
+      "dataset_name": "Airline",
+      "window": "horizon 12 · last-12 holdout",
+      "settings": "Univariate single-origin holdout (libraryts default protocol): fit on first 132 months of Airline, forecast final 12 months; Direct tabular regression forecaster with sklearn Ridge",
+      "source": {
+        "title": "libraryts baseline run (no public per-dataset values)",
+        "venue": "libraryts benchmark, this repository",
+        "url": "https://www.sktime.net/en/stable/api_reference/auto_generated/sktime.forecasting.compose.DirectTabularRegressionForecaster.html",
+        "locator": "Measured 2026-12-03 via `libraryts train --algorithm registered-forecasting-DirectTabularRegressionForecaster --dataset airline --model-id bench-forecasting-directtabular-airline-12 --param horizon=12 --param estimator='{\"estimator\":{\"module\":\"sklearn.linear_model.Ridge\"}}' --param context_window=36 --param window_length=10` + `libraryts run --model-id bench-forecasting-directtabular-airline-12 --compact`; no public per-dataset MSE/MAE/MAPE exists for this dataset/protocol"
+      },
+      "tolerance": {
+        "type": "relative",
+        "value": 0.05
+      },
+      "notes": "Direct tabular regression forecaster with sklearn Ridge on Airline (n=144, last 12 holdout). Groundtruth is a deterministic libraryts baseline run.",
+      "spec_params": {
+        "horizon": 12,
+        "estimator": {
+          "estimator": {
+            "module": "sklearn.linear_model.Ridge"
+          }
+        }
+      },
+      "train_command": "libraryts train --algorithm registered-forecasting-DirectTabularRegressionForecaster --dataset airline --model-id bench-forecasting-directtabular-airline-12 --param horizon=12 --param estimator='{\"estimator\":{\"module\":\"sklearn.linear_model.Ridge\"}}' --param context_window=36 --param window_length=10",
+      "run_command": "libraryts run --model-id bench-forecasting-directtabular-airline-12 --compact",
+      "metrics": {
+        "MSE": 559.759472,
+        "MAE": 19.269801,
+        "MAPE": 0.042744
+      }
+    },
+    {
+      "id": "forecasting-multioutputtabular-airline-12",
+      "algorithm": "registered-forecasting-MultioutputTabularRegressionForecaster",
+      "algorithm_name": "MultioutputTabularRegressionForecaster",
+      "dataset": "airline",
+      "dataset_name": "Airline",
+      "window": "horizon 12 · last-12 holdout",
+      "settings": "Univariate single-origin holdout (libraryts default protocol): fit on first 132 months of Airline, forecast final 12 months; Multioutput tabular regression forecaster with sklearn Ridge",
+      "source": {
+        "title": "libraryts baseline run (no public per-dataset values)",
+        "venue": "libraryts benchmark, this repository",
+        "url": "https://www.sktime.net/en/stable/api_reference/auto_generated/sktime.forecasting.compose.MultioutputTabularRegressionForecaster.html",
+        "locator": "Measured 2026-12-03 via `libraryts train --algorithm registered-forecasting-MultioutputTabularRegressionForecaster --dataset airline --model-id bench-forecasting-multioutputtabular-airline-12 --param horizon=12 --param estimator='{\"estimator\":{\"module\":\"sklearn.linear_model.Ridge\"}}' --param context_window=36 --param window_length=10` + `libraryts run --model-id bench-forecasting-multioutputtabular-airline-12 --compact`; no public per-dataset MSE/MAE/MAPE exists for this dataset/protocol"
+      },
+      "tolerance": {
+        "type": "relative",
+        "value": 0.05
+      },
+      "notes": "Multioutput tabular regression forecaster with sklearn Ridge on Airline (n=144, last 12 holdout). Groundtruth is a deterministic libraryts baseline run.",
+      "spec_params": {
+        "horizon": 12,
+        "estimator": {
+          "estimator": {
+            "module": "sklearn.linear_model.Ridge"
+          }
+        }
+      },
+      "train_command": "libraryts train --algorithm registered-forecasting-MultioutputTabularRegressionForecaster --dataset airline --model-id bench-forecasting-multioutputtabular-airline-12 --param horizon=12 --param estimator='{\"estimator\":{\"module\":\"sklearn.linear_model.Ridge\"}}' --param context_window=36 --param window_length=10",
+      "run_command": "libraryts run --model-id bench-forecasting-multioutputtabular-airline-12 --compact",
+      "metrics": {
+        "MSE": 559.759472,
+        "MAE": 19.269801,
+        "MAPE": 0.042744
+      }
+    },
+    {
+      "id": "forecasting-recursivetabular-airline-12",
+      "algorithm": "registered-forecasting-RecursiveTabularRegressionForecaster",
+      "algorithm_name": "RecursiveTabularRegressionForecaster",
+      "dataset": "airline",
+      "dataset_name": "Airline",
+      "window": "horizon 12 · last-12 holdout",
+      "settings": "Univariate single-origin holdout (libraryts default protocol): fit on first 132 months of Airline, forecast final 12 months; Recursive tabular regression forecaster with sklearn Ridge",
+      "source": {
+        "title": "libraryts baseline run (no public per-dataset values)",
+        "venue": "libraryts benchmark, this repository",
+        "url": "https://www.sktime.net/en/stable/api_reference/auto_generated/sktime.forecasting.compose.RecursiveTabularRegressionForecaster.html",
+        "locator": "Measured 2026-12-03 via `libraryts train --algorithm registered-forecasting-RecursiveTabularRegressionForecaster --dataset airline --model-id bench-forecasting-recursivetabular-airline-12 --param horizon=12 --param estimator='{\"estimator\":{\"module\":\"sklearn.linear_model.Ridge\"}}' --param context_window=36 --param window_length=10` + `libraryts run --model-id bench-forecasting-recursivetabular-airline-12 --compact`; no public per-dataset MSE/MAE/MAPE exists for this dataset/protocol"
+      },
+      "tolerance": {
+        "type": "relative",
+        "value": 0.05
+      },
+      "notes": "Recursive tabular regression forecaster with sklearn Ridge on Airline (n=144, last 12 holdout). Groundtruth is a deterministic libraryts baseline run.",
+      "spec_params": {
+        "horizon": 12,
+        "estimator": {
+          "estimator": {
+            "module": "sklearn.linear_model.Ridge"
+          }
+        }
+      },
+      "train_command": "libraryts train --algorithm registered-forecasting-RecursiveTabularRegressionForecaster --dataset airline --model-id bench-forecasting-recursivetabular-airline-12 --param horizon=12 --param estimator='{\"estimator\":{\"module\":\"sklearn.linear_model.Ridge\"}}' --param context_window=36 --param window_length=10",
+      "run_command": "libraryts run --model-id bench-forecasting-recursivetabular-airline-12 --compact",
+      "metrics": {
+        "MSE": 1798.748381,
+        "MAE": 38.071863,
+        "MAPE": 0.082393
+      }
+    },
+    {
+      "id": "forecasting-skforecastrecursive-airline-12",
+      "algorithm": "registered-forecasting-SkforecastRecursive",
+      "algorithm_name": "SkforecastRecursive",
+      "dataset": "airline",
+      "dataset_name": "Airline",
+      "window": "horizon 12 · last-12 holdout",
+      "settings": "Univariate single-origin holdout (libraryts default protocol): fit on first 132 months of Airline, forecast final 12 months; skforecast ForecasterRecursive adapter with sklearn Ridge and lags=10",
+      "source": {
+        "title": "libraryts baseline run (no public per-dataset values)",
+        "venue": "libraryts benchmark, this repository",
+        "url": "https://www.sktime.net/en/stable/api_reference/auto_generated/sktime.forecasting.compose.SkforecastRecursive.html",
+        "locator": "Measured 2026-12-03 via `libraryts train --algorithm registered-forecasting-SkforecastRecursive --dataset airline --model-id bench-forecasting-skforecastrecursive-airline-12 --param horizon=12 --param lags=10 --param regressor='{\"estimator\":{\"module\":\"sklearn.linear_model.Ridge\"}}' --param context_window=36` + `libraryts run --model-id bench-forecasting-skforecastrecursive-airline-12 --compact`; no public per-dataset MSE/MAE/MAPE exists for this dataset/protocol"
+      },
+      "tolerance": {
+        "type": "relative",
+        "value": 0.05
+      },
+      "notes": "skforecast ForecasterRecursive adapter with sklearn Ridge and lags=10 on Airline (n=144, last 12 holdout). Groundtruth is a deterministic libraryts baseline run.",
+      "spec_params": {
+        "horizon": 12,
+        "lags": 10,
+        "regressor": {
+          "estimator": {
+            "module": "sklearn.linear_model.Ridge"
+          }
+        }
+      },
+      "train_command": "libraryts train --algorithm registered-forecasting-SkforecastRecursive --dataset airline --model-id bench-forecasting-skforecastrecursive-airline-12 --param horizon=12 --param lags=10 --param regressor='{\"estimator\":{\"module\":\"sklearn.linear_model.Ridge\"}}' --param context_window=36",
+      "run_command": "libraryts run --model-id bench-forecasting-skforecastrecursive-airline-12 --compact",
+      "metrics": {
+        "MSE": 1798.748381,
+        "MAE": 38.071863,
+        "MAPE": 0.082393
+      }
+    },
+    {
+      "id": "forecasting-dirrectimeseries-airline-12",
+      "algorithm": "registered-forecasting-DirRecTimeSeriesRegressionForecaster",
+      "algorithm_name": "DirRecTimeSeriesRegressionForecaster",
+      "dataset": "airline",
+      "dataset_name": "Airline",
+      "window": "horizon 12 · last-12 holdout",
+      "settings": "Univariate single-origin holdout (libraryts default protocol): fit on first 132 months of Airline, forecast final 12 months; DirRec time-series regression forecaster with 1-NN Euclidean regressor",
+      "source": {
+        "title": "libraryts baseline run (no public per-dataset values)",
+        "venue": "libraryts benchmark, this repository",
+        "url": "https://www.sktime.net/en/stable/api_reference/auto_generated/sktime.forecasting.compose.DirRecTimeSeriesRegressionForecaster.html",
+        "locator": "Measured 2026-12-03 via `libraryts train --algorithm registered-forecasting-DirRecTimeSeriesRegressionForecaster --dataset airline --model-id bench-forecasting-dirrectimeseries-airline-12 --param horizon=12 --param estimator='{\"estimator\":{\"algorithm_id\":\"registered-regression-KNeighborsTimeSeriesRegressor\",\"params\":{\"distance\":\"euclidean\"}}}' --param context_window=36 --param window_length=10` + `libraryts run --model-id bench-forecasting-dirrectimeseries-airline-12 --compact`; no public per-dataset MSE/MAE/MAPE exists for this dataset/protocol"
+      },
+      "tolerance": {
+        "type": "relative",
+        "value": 0.05
+      },
+      "notes": "DirRec time-series regression forecaster with 1-NN Euclidean regressor on Airline (n=144, last 12 holdout). Groundtruth is a deterministic libraryts baseline run.",
+      "spec_params": {
+        "horizon": 12,
+        "estimator": {
+          "estimator": {
+            "algorithm_id": "registered-regression-KNeighborsTimeSeriesRegressor",
+            "params": {
+              "distance": "euclidean"
+            }
+          }
+        }
+      },
+      "train_command": "libraryts train --algorithm registered-forecasting-DirRecTimeSeriesRegressionForecaster --dataset airline --model-id bench-forecasting-dirrectimeseries-airline-12 --param horizon=12 --param estimator='{\"estimator\":{\"algorithm_id\":\"registered-regression-KNeighborsTimeSeriesRegressor\",\"params\":{\"distance\":\"euclidean\"}}}' --param context_window=36 --param window_length=10",
+      "run_command": "libraryts run --model-id bench-forecasting-dirrectimeseries-airline-12 --compact",
+      "metrics": {
+        "MSE": 2571.333333,
+        "MAE": 47.833333,
+        "MAPE": 0.099875
+      }
+    },
+    {
+      "id": "forecasting-directtimeseries-airline-12",
+      "algorithm": "registered-forecasting-DirectTimeSeriesRegressionForecaster",
+      "algorithm_name": "DirectTimeSeriesRegressionForecaster",
+      "dataset": "airline",
+      "dataset_name": "Airline",
+      "window": "horizon 12 · last-12 holdout",
+      "settings": "Univariate single-origin holdout (libraryts default protocol): fit on first 132 months of Airline, forecast final 12 months; Direct time-series regression forecaster with 1-NN Euclidean regressor",
+      "source": {
+        "title": "libraryts baseline run (no public per-dataset values)",
+        "venue": "libraryts benchmark, this repository",
+        "url": "https://www.sktime.net/en/stable/api_reference/auto_generated/sktime.forecasting.compose.DirectTimeSeriesRegressionForecaster.html",
+        "locator": "Measured 2026-12-03 via `libraryts train --algorithm registered-forecasting-DirectTimeSeriesRegressionForecaster --dataset airline --model-id bench-forecasting-directtimeseries-airline-12 --param horizon=12 --param estimator='{\"estimator\":{\"algorithm_id\":\"registered-regression-KNeighborsTimeSeriesRegressor\",\"params\":{\"distance\":\"euclidean\"}}}' --param context_window=36 --param window_length=10` + `libraryts run --model-id bench-forecasting-directtimeseries-airline-12 --compact`; no public per-dataset MSE/MAE/MAPE exists for this dataset/protocol"
+      },
+      "tolerance": {
+        "type": "relative",
+        "value": 0.05
+      },
+      "notes": "Direct time-series regression forecaster with 1-NN Euclidean regressor on Airline (n=144, last 12 holdout). Groundtruth is a deterministic libraryts baseline run.",
+      "spec_params": {
+        "horizon": 12,
+        "estimator": {
+          "estimator": {
+            "algorithm_id": "registered-regression-KNeighborsTimeSeriesRegressor",
+            "params": {
+              "distance": "euclidean"
+            }
+          }
+        }
+      },
+      "train_command": "libraryts train --algorithm registered-forecasting-DirectTimeSeriesRegressionForecaster --dataset airline --model-id bench-forecasting-directtimeseries-airline-12 --param horizon=12 --param estimator='{\"estimator\":{\"algorithm_id\":\"registered-regression-KNeighborsTimeSeriesRegressor\",\"params\":{\"distance\":\"euclidean\"}}}' --param context_window=36 --param window_length=10",
+      "run_command": "libraryts run --model-id bench-forecasting-directtimeseries-airline-12 --compact",
+      "metrics": {
+        "MSE": 2571.333333,
+        "MAE": 47.833333,
+        "MAPE": 0.099875
+      }
+    },
+    {
+      "id": "forecasting-multioutputtimeseries-airline-12",
+      "algorithm": "registered-forecasting-MultioutputTimeSeriesRegressionForecaster",
+      "algorithm_name": "MultioutputTimeSeriesRegressionForecaster",
+      "dataset": "airline",
+      "dataset_name": "Airline",
+      "window": "horizon 12 · last-12 holdout",
+      "settings": "Univariate single-origin holdout (libraryts default protocol): fit on first 132 months of Airline, forecast final 12 months; Multioutput time-series regression forecaster with 1-NN Euclidean regressor",
+      "source": {
+        "title": "libraryts baseline run (no public per-dataset values)",
+        "venue": "libraryts benchmark, this repository",
+        "url": "https://www.sktime.net/en/stable/api_reference/auto_generated/sktime.forecasting.compose.MultioutputTimeSeriesRegressionForecaster.html",
+        "locator": "Measured 2026-12-03 via `libraryts train --algorithm registered-forecasting-MultioutputTimeSeriesRegressionForecaster --dataset airline --model-id bench-forecasting-multioutputtimeseries-airline-12 --param horizon=12 --param estimator='{\"estimator\":{\"algorithm_id\":\"registered-regression-KNeighborsTimeSeriesRegressor\",\"params\":{\"distance\":\"euclidean\"}}}' --param context_window=36 --param window_length=10` + `libraryts run --model-id bench-forecasting-multioutputtimeseries-airline-12 --compact`; no public per-dataset MSE/MAE/MAPE exists for this dataset/protocol"
+      },
+      "tolerance": {
+        "type": "relative",
+        "value": 0.05
+      },
+      "notes": "Multioutput time-series regression forecaster with 1-NN Euclidean regressor on Airline (n=144, last 12 holdout). Groundtruth is a deterministic libraryts baseline run.",
+      "spec_params": {
+        "horizon": 12,
+        "estimator": {
+          "estimator": {
+            "algorithm_id": "registered-regression-KNeighborsTimeSeriesRegressor",
+            "params": {
+              "distance": "euclidean"
+            }
+          }
+        }
+      },
+      "train_command": "libraryts train --algorithm registered-forecasting-MultioutputTimeSeriesRegressionForecaster --dataset airline --model-id bench-forecasting-multioutputtimeseries-airline-12 --param horizon=12 --param estimator='{\"estimator\":{\"algorithm_id\":\"registered-regression-KNeighborsTimeSeriesRegressor\",\"params\":{\"distance\":\"euclidean\"}}}' --param context_window=36 --param window_length=10",
+      "run_command": "libraryts run --model-id bench-forecasting-multioutputtimeseries-airline-12 --compact",
+      "metrics": {
+        "MSE": 2571.333333,
+        "MAE": 47.833333,
+        "MAPE": 0.099875
+      }
+    },
+    {
+      "id": "forecasting-recursivetimeseries-airline-12",
+      "algorithm": "registered-forecasting-RecursiveTimeSeriesRegressionForecaster",
+      "algorithm_name": "RecursiveTimeSeriesRegressionForecaster",
+      "dataset": "airline",
+      "dataset_name": "Airline",
+      "window": "horizon 12 · last-12 holdout",
+      "settings": "Univariate single-origin holdout (libraryts default protocol): fit on first 132 months of Airline, forecast final 12 months; Recursive time-series regression forecaster with 1-NN Euclidean regressor",
+      "source": {
+        "title": "libraryts baseline run (no public per-dataset values)",
+        "venue": "libraryts benchmark, this repository",
+        "url": "https://www.sktime.net/en/stable/api_reference/auto_generated/sktime.forecasting.compose.RecursiveTimeSeriesRegressionForecaster.html",
+        "locator": "Measured 2026-12-03 via `libraryts train --algorithm registered-forecasting-RecursiveTimeSeriesRegressionForecaster --dataset airline --model-id bench-forecasting-recursivetimeseries-airline-12 --param horizon=12 --param estimator='{\"estimator\":{\"algorithm_id\":\"registered-regression-KNeighborsTimeSeriesRegressor\",\"params\":{\"distance\":\"euclidean\"}}}' --param context_window=36 --param window_length=10` + `libraryts run --model-id bench-forecasting-recursivetimeseries-airline-12 --compact`; no public per-dataset MSE/MAE/MAPE exists for this dataset/protocol"
+      },
+      "tolerance": {
+        "type": "relative",
+        "value": 0.05
+      },
+      "notes": "Recursive time-series regression forecaster with 1-NN Euclidean regressor on Airline (n=144, last 12 holdout). Groundtruth is a deterministic libraryts baseline run.",
+      "spec_params": {
+        "horizon": 12,
+        "estimator": {
+          "estimator": {
+            "algorithm_id": "registered-regression-KNeighborsTimeSeriesRegressor",
+            "params": {
+              "distance": "euclidean"
+            }
+          }
+        }
+      },
+      "train_command": "libraryts train --algorithm registered-forecasting-RecursiveTimeSeriesRegressionForecaster --dataset airline --model-id bench-forecasting-recursivetimeseries-airline-12 --param horizon=12 --param estimator='{\"estimator\":{\"algorithm_id\":\"registered-regression-KNeighborsTimeSeriesRegressor\",\"params\":{\"distance\":\"euclidean\"}}}' --param context_window=36 --param window_length=10",
+      "run_command": "libraryts run --model-id bench-forecasting-recursivetimeseries-airline-12 --compact",
+      "metrics": {
+        "MSE": 2571.333333,
+        "MAE": 47.833333,
+        "MAPE": 0.099875
+      }
+    },
+    {
+      "id": "forecasting-rbf-airline-12",
+      "algorithm": "RBFForecaster",
+      "algorithm_name": "RBFForecaster",
+      "dataset": "airline",
+      "dataset_name": "Airline",
+      "window": "horizon 12",
+      "metrics": {
+        "MSE": 21072.0925,
+        "MAE": 114.1347,
+        "MAPE": 0.2224
+      },
+      "settings": "Univariate single-origin holdout: fit on first 132 months of Airline, forecast final 12 months with RBFForecaster default params (window_length=10, hidden_size=32, epochs=100)",
+      "source": {
+        "title": "libraryts baseline run (no public per-dataset values)",
+        "venue": "libraryts benchmark, this repository",
+        "url": "https://www.sktime.net/en/stable/api_reference/auto_generated/sktime.forecasting.rbf_forecaster.RBFForecaster.html",
+        "locator": "Measured 2026-12-03 via libraryts train --algorithm RBFForecaster --dataset airline --param horizon=12; no public Airline MSE/MAE/MAPE exists for sktime RBFForecaster"
+      },
+      "tolerance": {
+        "type": "relative",
+        "value": 0.15
+      },
+      "notes": "Baseline reproduction of sktime RBFForecaster on local Airline dataset.",
+      "spec_params": {
+        "horizon": 12
+      },
+      "train_command": "libraryts train --algorithm RBFForecaster --dataset airline --model-id bench-forecasting-rbf-airline-12 --param horizon=12 --param batch_size=32 --param context_window=36 --param dropout_rate=0.1 --param epochs=100 --param gamma=1 --param hidden_size=32 --param lr=0.01 --param stride=1 --param window_length=10",
+      "run_command": "libraryts run --model-id bench-forecasting-rbf-airline-12 --compact"
     }
   ]
 }

@@ -1,0 +1,39 @@
+{
+  "id": "forecasting-my-timesnet-etth1-96",
+  "task": "forecasting",
+  "ran_at": "2026-12-03T07:53:35.403473+00:00",
+  "train_command": "libraryts train --algorithm user-my_timesnet --dataset hf-etth1 --model-id bench-forecasting-my-timesnet-etth1-96 --param seq_len=96 --param pred_len=96 --param horizon=96 --param num_epochs=4 --param eval_mode=rolling --param train_fraction=0.496 --param test_start_fraction=0.661 --param test_end_fraction=0.827 --param d_model=16 --param d_ff=32 --param label_len=48 --param top_k=5 --param lr=0.0005 --param batch_size=64 --param dropout=0.1 --param e_layers=2 --param num_kernels=6",
+  "run_command": "libraryts run --model-id bench-forecasting-my-timesnet-etth1-96 --compact",
+  "python": "/opt/sktime-venv/bin/python",
+  "returncode": 0,
+  "duration_s": 19.42,
+  "values": {
+    "MSE": 0.47640095889809636,
+    "MAE": 0.45460127420231944
+  },
+  "per_metric": {
+    "MSE": {
+      "gt": 0.384,
+      "value": 0.47640095889809636,
+      "delta": 0.092401,
+      "delta_rel": 0.240627,
+      "status": "deviation"
+    },
+    "MAE": {
+      "gt": 0.402,
+      "value": 0.45460127420231944,
+      "delta": 0.052601,
+      "delta_rel": 0.130849,
+      "status": "reproduced"
+    }
+  },
+  "status": "deviation",
+  "metrics": {
+    "MAE": 0.45460127420231944,
+    "MSE": 0.47640095889809636,
+    "MAPE": 10.333268010034447,
+    "Windows": 2797
+  },
+  "error": null,
+  "stdout_tail": "e\": \"experiments.my_timesnet.Algorithm\", \"curated\": false, \"trained\": true, \"backend\": \"sktime\", \"model_dir\": \"/chatts/Project/sktime/playground/models/bench-forecasting-my-timesnet-etth1-96\", \"manifest\": {\"model_id\": \"bench-forecasting-my-timesnet-etth1-96\", \"backend\": \"sktime\", \"task\": \"forecasting\", \"algorithm_id\": \"user-my_timesnet\", \"algorithm_name\": \"my_timesnet\", \"module\": \"experiments.my_timesnet.Algorithm\", \"params\": {\"seq_len\": 96, \"pred_len\": 96, \"num_epochs\": 4, \"d_model\": 16, \"d_ff\": 32, \"label_len\": 48, \"top_k\": 5, \"lr\": 0.0005, \"batch_size\": 64, \"dropout\": 0.1, \"e_layers\": 2, \"num_kernels\": 6}, \"eval_params\": {\"horizon\": 96, \"eval_mode\": \"rolling\", \"train_fraction\": 0.496, \"test_start_fraction\": 0.661, \"test_end_fraction\": 0.827}, \"created_at\": \"2026-12-03T07:30:50.417629+00:00\", \"spec\": {\"task\": \"forecasting\", \"dataset_id\": \"hf-etth1\", \"algorithm_id\": \"user-my_timesnet\", \"preprocessor_id\": \"none\", \"params\": {\"seq_len\": 96, \"pred_len\": 96, \"horizon\": 96, \"num_epochs\": 4, \"eval_mode\": \"rolling\", \"train_fraction\": 0.496, \"test_start_fraction\": 0.661, \"test_end_fraction\": 0.827, \"d_model\": 16, \"d_ff\": 32, \"label_len\": 48, \"top_k\": 5, \"lr\": 0.0005, \"batch_size\": 64, \"dropout\": 0.1, \"e_layers\": 2, \"num_kernels\": 6}, \"preprocessor_params\": {}}, \"artifacts\": {\"model\": \"model.zip\", \"preprocessor\": null}}}, \"preprocessor\": {\"id\": \"none\", \"name\": \"Identity / none\", \"task\": \"all\", \"module\": null, \"enabled\": true, \"curated\": true, \"params\": {}}, \"duration_ms\": 18481.2, \"log\": [\"Selected dataset: THU-ANM ETTh1\", \"Selected preprocessor: Identity / none\", \"Selected model: bench-forecasting-my-timesnet-etth1-96 (sktime backend, algorithm: user-my_timesnet, created: 2026-12-03T07:30:50.417629+00:00)\", \"Loaded Hugging Face config ETTh1 (17420 rows x 7 channels)\", \"Normalized time index to RangeIndex for reproducible forecasting\", \"Rolling eval: fit on 8640 rows, 2797 windows (test region [11514, 14406) of 17420, horizon=96)\", \"Finished in 18481.2 ms\"]}, \"error\": null}\n"
+}

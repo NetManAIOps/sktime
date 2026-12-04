@@ -1,0 +1,33 @@
+{
+  "id": "detection-native-optpart-yahoo-auc",
+  "task": "anomaly_detection",
+  "ran_at": "2026-12-03T10:31:17.088480+00:00",
+  "train_command": "libraryts train --algorithm OptimalPartitioning --dataset yahoo --model-id bench-detection-native-optpart-yahoo-auc",
+  "run_command": "libraryts run --model-id bench-detection-native-optpart-yahoo-auc --metric auc_roc --compact",
+  "python": "/opt/sktime-venv/bin/python",
+  "returncode": 0,
+  "duration_s": 27.05,
+  "values": {
+    "AUC-ROC": 0.49748237663645517
+  },
+  "per_metric": {
+    "AUC-ROC": {
+      "gt": 0.4975,
+      "value": 0.49748237663645517,
+      "delta": -1.8e-05,
+      "delta_rel": 3.5e-05,
+      "status": "reproduced"
+    }
+  },
+  "status": "reproduced",
+  "metrics": {
+    "Precision": 0.0,
+    "Recall": 0.0,
+    "F1": 0.0,
+    "Detected": 5,
+    "Ground Truth": 7,
+    "AUC-ROC": 0.49748237663645517
+  },
+  "error": null,
+  "stdout_tail": "0.0, 0.0, 0.0, 0.0]}, \"run_id\": \"b7dea67cf037\", \"spec\": {\"task\": \"anomaly_detection\", \"dataset_id\": \"yahoo\", \"algorithm_id\": \"sktime-trained:bench-detection-native-optpart-yahoo-auc\", \"preprocessor_id\": \"none\", \"params\": {}}, \"task\": \"anomaly_detection\", \"dataset\": {\"id\": \"yahoo\", \"name\": \"Yahoo Anomaly\", \"task\": \"anomaly_detection\", \"source\": \"local\", \"path\": \"sktime/datasets/data/yahoo/yahoo.csv\", \"enabled\": true, \"default\": true}, \"algorithm\": {\"id\": \"sktime-trained:bench-detection-native-optpart-yahoo-auc\", \"name\": \"OptimalPartitioning (trained: bench-detection-native-optpart-yahoo-auc)\", \"task\": \"anomaly_detection\", \"module\": \"sktime.detection.optimal_partitioning.OptimalPartitioning\", \"curated\": false, \"trained\": true, \"backend\": \"sktime\", \"model_dir\": \"/chatts/Project/sktime/playground/models/bench-detection-native-optpart-yahoo-auc\", \"manifest\": {\"model_id\": \"bench-detection-native-optpart-yahoo-auc\", \"backend\": \"sktime\", \"task\": \"anomaly_detection\", \"algorithm_id\": \"registered-anomaly_detection-OptimalPartitioning\", \"algorithm_name\": \"OptimalPartitioning\", \"module\": \"sktime.detection.optimal_partitioning.OptimalPartitioning\", \"params\": {}, \"eval_params\": {}, \"created_at\": \"2026-12-03T10:31:00.342129+00:00\", \"spec\": {\"task\": \"anomaly_detection\", \"dataset_id\": \"yahoo\", \"algorithm_id\": \"registered-anomaly_detection-OptimalPartitioning\", \"preprocessor_id\": \"none\", \"params\": {}, \"preprocessor_params\": {}}, \"artifacts\": {\"model\": \"model.zip\", \"preprocessor\": null}}}, \"preprocessor\": {\"id\": \"none\", \"name\": \"Identity / none\", \"task\": \"all\", \"module\": null, \"enabled\": true, \"curated\": true, \"params\": {}}, \"duration_ms\": 15151.5, \"log\": [\"Selected dataset: Yahoo Anomaly\", \"Selected preprocessor: Identity / none\", \"Selected model: bench-detection-native-optpart-yahoo-auc (sktime backend, algorithm: registered-anomaly_detection-OptimalPartitioning, created: 2026-12-03T10:31:00.342129+00:00)\", \"Loaded Yahoo Anomaly rows=1000\", \"Finished in 15151.5 ms\"]}, \"error\": null}\n"
+}

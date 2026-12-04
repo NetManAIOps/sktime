@@ -1,0 +1,29 @@
+{
+  "id": "classification-muse-ucrbasicmotions",
+  "task": "classification",
+  "ran_at": "2026-12-03T08:48:44.228412+00:00",
+  "train_command": "libraryts train --algorithm MUSE --dataset ucr-basicmotions --model-id bench-classification-muse-ucrbasicmotions --param random_state=0 --param n_jobs=1",
+  "run_command": "libraryts run --model-id bench-classification-muse-ucrbasicmotions --compact",
+  "python": "/opt/sktime-venv/bin/python",
+  "returncode": 0,
+  "duration_s": 15.23,
+  "values": {
+    "Accuracy": 1.0
+  },
+  "per_metric": {
+    "Accuracy": {
+      "gt": 1.0,
+      "value": 1.0,
+      "delta": 0.0,
+      "delta_rel": 0.0,
+      "status": "reproduced"
+    }
+  },
+  "status": "reproduced",
+  "metrics": {
+    "Accuracy": 1.0,
+    "Macro F1": 1.0
+  },
+  "error": null,
+  "stdout_tail": "a0f59\", \"spec\": {\"task\": \"classification\", \"dataset_id\": \"ucr-basicmotions\", \"algorithm_id\": \"sktime-trained:bench-classification-muse-ucrbasicmotions\", \"preprocessor_id\": \"none\", \"params\": {}}, \"task\": \"classification\", \"dataset\": {\"id\": \"ucr-basicmotions\", \"name\": \"UCR/UEA BasicMotions\", \"task\": \"classification\", \"source\": \"ucr_uea\", \"loader\": \"sktime.datasets.load_UCR_UEA_dataset\", \"ucr_name\": \"BasicMotions\", \"enabled\": true, \"online\": true}, \"algorithm\": {\"id\": \"sktime-trained:bench-classification-muse-ucrbasicmotions\", \"name\": \"MUSE (trained: bench-classification-muse-ucrbasicmotions)\", \"task\": \"classification\", \"module\": \"sktime.classification.dictionary_based._muse.MUSE\", \"curated\": false, \"trained\": true, \"backend\": \"sktime\", \"model_dir\": \"/chatts/Project/sktime/playground/models/bench-classification-muse-ucrbasicmotions\", \"manifest\": {\"model_id\": \"bench-classification-muse-ucrbasicmotions\", \"backend\": \"sktime\", \"task\": \"classification\", \"algorithm_id\": \"registered-classification-MUSE\", \"algorithm_name\": \"MUSE\", \"module\": \"sktime.classification.dictionary_based._muse.MUSE\", \"params\": {\"random_state\": 0, \"n_jobs\": 1}, \"eval_params\": {}, \"created_at\": \"2026-12-03T07:00:18.254818+00:00\", \"spec\": {\"task\": \"classification\", \"dataset_id\": \"ucr-basicmotions\", \"algorithm_id\": \"registered-classification-MUSE\", \"preprocessor_id\": \"none\", \"params\": {\"random_state\": 0, \"n_jobs\": 1}, \"preprocessor_params\": {}}, \"artifacts\": {\"model\": \"model.zip\", \"preprocessor\": null}}}, \"preprocessor\": {\"id\": \"none\", \"name\": \"Identity / none\", \"task\": \"all\", \"module\": null, \"enabled\": true, \"curated\": true, \"params\": {}}, \"duration_ms\": 14382.5, \"log\": [\"Selected dataset: UCR/UEA BasicMotions\", \"Selected preprocessor: Identity / none\", \"Selected model: bench-classification-muse-ucrbasicmotions (sktime backend, algorithm: registered-classification-MUSE, created: 2026-12-03T07:00:18.254818+00:00)\", \"Loaded UCR/UEA BasicMotions train=40 test=40\", \"Finished in 14382.5 ms\"]}, \"error\": null}\n"
+}

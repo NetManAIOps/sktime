@@ -5861,6 +5861,1082 @@
       "spec_params": {},
       "train_command": "libraryts train --algorithm ShapeDTW --dataset ucr-wine --model-id bench-classification-shapedtw-wine --param n_neighbors=1 --param n_splits=10 --param subsequence_length=30",
       "run_command": "libraryts run --model-id bench-classification-shapedtw-wine --compact"
+    },
+    {
+      "id": "classification-arsenal-italypowerdemand",
+      "algorithm": "Arsenal",
+      "algorithm_name": "Arsenal",
+      "dataset": "italy-power-demand",
+      "dataset_name": "ItalyPowerDemand (UCR)",
+      "window": "default split",
+      "metrics": {
+        "Accuracy": 0.96987
+      },
+      "settings": "UCR default train/test split (67/1029); ROCKET ensemble with 2000 kernels across 25 estimators",
+      "source": {
+        "title": "Bake off redux: a review and experimental evaluation of recent time series classification algorithms (Middlehurst, Schäfer, Bagnall) — official tsml-eval results",
+        "venue": "Data Mining and Knowledge Discovery 38, 2024",
+        "url": "https://raw.githubusercontent.com/time-series-machine-learning/tsml-eval/main/results/classification/Univariate/Arsenal_accuracy.csv",
+        "locator": "Arsenal_accuracy.csv, row ItalyPowerDemand, column 0 (default split)"
+      },
+      "tolerance": {
+        "type": "absolute",
+        "value": 0.04
+      },
+      "notes": "Reproduced on default split with random_state=0, n_jobs=1.",
+      "spec_params": {
+        "random_state": 0,
+        "n_jobs": 1
+      },
+      "train_command": "libraryts train --algorithm Arsenal --dataset italy-power-demand --model-id bench-classification-arsenal-italypowerdemand --param random_state=0 --param n_jobs=1",
+      "run_command": "libraryts run --model-id bench-classification-arsenal-italypowerdemand --compact"
+    },
+    {
+      "id": "classification-canonicalintervalforest-ucrcoffee",
+      "algorithm": "CanonicalIntervalForest",
+      "algorithm_name": "Canonical Interval Forest (CIF)",
+      "dataset": "ucr-coffee",
+      "dataset_name": "Coffee (UCR)",
+      "window": "default split",
+      "metrics": {
+        "Accuracy": 1.0
+      },
+      "settings": "UCR default train/test split (28/28); 200 interval trees with Catch22 + mean/std/slope features",
+      "source": {
+        "title": "Bake off redux: a review and experimental evaluation of recent time series classification algorithms (Middlehurst, Schäfer, Bagnall) — official tsml-eval results",
+        "venue": "Data Mining and Knowledge Discovery 38, 2024",
+        "url": "https://raw.githubusercontent.com/time-series-machine-learning/tsml-eval/main/results/classification/Univariate/CIF_accuracy.csv",
+        "locator": "CIF_accuracy.csv, row Coffee, column 0 (default split)"
+      },
+      "tolerance": {
+        "type": "absolute",
+        "value": 0.04
+      },
+      "notes": "Reproduced on default Coffee split with default n_estimators=200, random_state=0, n_jobs=32.",
+      "spec_params": {
+        "random_state": 0,
+        "n_jobs": 32
+      },
+      "train_command": "libraryts train --algorithm CanonicalIntervalForest --dataset ucr-coffee --model-id bench-classification-canonicalintervalforest-ucrcoffee --param random_state=0 --param n_jobs=32",
+      "run_command": "libraryts run --model-id bench-classification-canonicalintervalforest-ucrcoffee --compact"
+    },
+    {
+      "id": "classification-composabletimeseriesforest-gunpoint",
+      "algorithm": "ComposableTimeSeriesForestClassifier",
+      "algorithm_name": "Composable Time Series Forest",
+      "dataset": "gunpoint",
+      "dataset_name": "GunPoint (UCR)",
+      "window": "default split",
+      "metrics": {
+        "Accuracy": 0.96667
+      },
+      "settings": "UCR default train/test split (50/150); 200 time series trees over random intervals",
+      "source": {
+        "title": "Bake off redux: a review and experimental evaluation of recent time series classification algorithms (Middlehurst, Schäfer, Bagnall) — official tsml-eval results",
+        "venue": "Data Mining and Knowledge Discovery 38, 2024",
+        "url": "https://raw.githubusercontent.com/time-series-machine-learning/tsml-eval/main/results/classification/Univariate/TSF_accuracy.csv",
+        "locator": "TSF_accuracy.csv, row GunPoint, column 0 (default split)"
+      },
+      "tolerance": {
+        "type": "absolute",
+        "value": 0.04
+      },
+      "notes": "Reproduced on default GunPoint split matching tsml-eval TSF_accuracy.csv fold 0 (0.966667).",
+      "spec_params": {
+        "n_estimators": 200,
+        "random_state": 0,
+        "n_jobs": 1
+      },
+      "train_command": "libraryts train --algorithm ComposableTimeSeriesForestClassifier --dataset gunpoint --model-id bench-classification-composabletimeseriesforest-gunpoint --param n_estimators=200 --param random_state=0 --param n_jobs=1",
+      "run_command": "libraryts run --model-id bench-classification-composabletimeseriesforest-gunpoint --compact"
+    },
+    {
+      "id": "classification-contractableboss-italypowerdemand",
+      "algorithm": "ContractableBOSS",
+      "algorithm_name": "Contractable BOSS (cBOSS)",
+      "dataset": "italy-power-demand",
+      "dataset_name": "ItalyPowerDemand (UCR)",
+      "window": "default split",
+      "metrics": {
+        "Accuracy": 0.92906
+      },
+      "settings": "UCR default train/test split (67/1029); 250 random parameter draws keeping top 50 SFA ensembles",
+      "source": {
+        "title": "Bake off redux: a review and experimental evaluation of recent time series classification algorithms (Middlehurst, Schäfer, Bagnall) — official tsml-eval results",
+        "venue": "Data Mining and Knowledge Discovery 38, 2024",
+        "url": "https://raw.githubusercontent.com/time-series-machine-learning/tsml-eval/main/results/classification/Univariate/cBOSS_accuracy.csv",
+        "locator": "cBOSS_accuracy.csv, row ItalyPowerDemand, column 0 (default split)"
+      },
+      "tolerance": {
+        "type": "absolute",
+        "value": 0.04
+      },
+      "notes": "Reproduced on default ItalyPowerDemand split with random_state=0, n_jobs=1.",
+      "spec_params": {
+        "random_state": 0,
+        "n_jobs": 1
+      },
+      "train_command": "libraryts train --algorithm ContractableBOSS --dataset italy-power-demand --model-id bench-classification-contractableboss-italypowerdemand --param random_state=0 --param n_jobs=1",
+      "run_command": "libraryts run --model-id bench-classification-contractableboss-italypowerdemand --compact"
+    },
+    {
+      "id": "classification-drcif-ucrcoffee",
+      "algorithm": "DrCIF",
+      "algorithm_name": "DrCIF",
+      "dataset": "ucr-coffee",
+      "dataset_name": "Coffee (UCR)",
+      "window": "default split",
+      "metrics": {
+        "Accuracy": 1.0
+      },
+      "settings": "UCR default train/test split (28/28); 200 Diverse Representation CIF trees over base, first-order diff, and periodogram representations",
+      "source": {
+        "title": "Bake off redux: a review and experimental evaluation of recent time series classification algorithms (Middlehurst, Schäfer, Bagnall) — official tsml-eval results",
+        "venue": "Data Mining and Knowledge Discovery 38, 2024",
+        "url": "https://raw.githubusercontent.com/time-series-machine-learning/tsml-eval/main/results/classification/Univariate/DrCIF_accuracy.csv",
+        "locator": "DrCIF_accuracy.csv, row Coffee, column 0 (default split)"
+      },
+      "tolerance": {
+        "type": "absolute",
+        "value": 0.04
+      },
+      "notes": "Reproduced on default Coffee split with default n_estimators=200, random_state=0, n_jobs=32.",
+      "spec_params": {
+        "random_state": 0,
+        "n_jobs": 32
+      },
+      "train_command": "libraryts train --algorithm DrCIF --dataset ucr-coffee --model-id bench-classification-drcif-ucrcoffee --param random_state=0 --param n_jobs=32",
+      "run_command": "libraryts run --model-id bench-classification-drcif-ucrcoffee --compact"
+    },
+    {
+      "id": "classification-elasticensemble-ucrchinatown",
+      "algorithm": "ElasticEnsemble",
+      "algorithm_name": "Elastic Ensemble (EE)",
+      "dataset": "ucr-chinatown",
+      "dataset_name": "Chinatown (UCR)",
+      "window": "default split",
+      "metrics": {
+        "Accuracy": 0.95362
+      },
+      "settings": "UCR default train/test split (20/343); 1-NN ensemble across 7 elastic distance measures weighted by LOOCV accuracy (proportion_of_param_options=0.1)",
+      "source": {
+        "title": "Bake off redux: a review and experimental evaluation of recent time series classification algorithms (Middlehurst, Schäfer, Bagnall) — official tsml-eval results",
+        "venue": "Data Mining and Knowledge Discovery 38, 2024",
+        "url": "https://raw.githubusercontent.com/time-series-machine-learning/tsml-eval/main/results/classification/Univariate/EE_accuracy.csv",
+        "locator": "EE_accuracy.csv, row Chinatown, column 0 (default split)"
+      },
+      "tolerance": {
+        "type": "absolute",
+        "value": 0.04
+      },
+      "notes": "Used proportion_of_param_options=0.1 (RandomizedSearchCV with 10 candidates per measure) and n_jobs=16 for CPU runtime budget; matches tsml-eval 0.95362 within 0.0003.",
+      "spec_params": {
+        "proportion_of_param_options": 0.1,
+        "random_state": 0,
+        "n_jobs": 16
+      },
+      "train_command": "libraryts train --algorithm ElasticEnsemble --dataset ucr-chinatown --model-id bench-classification-elasticensemble-ucrchinatown --param proportion_of_param_options=0.1 --param random_state=0 --param n_jobs=16",
+      "run_command": "libraryts run --model-id bench-classification-elasticensemble-ucrchinatown --compact"
+    },
+    {
+      "id": "classification-hivecotev2-ucrchinatown",
+      "algorithm": "HIVECOTEV2",
+      "algorithm_name": "HIVE-COTE v2",
+      "dataset": "ucr-chinatown",
+      "dataset_name": "Chinatown (UCR)",
+      "window": "default split",
+      "metrics": {
+        "Accuracy": 0.98251
+      },
+      "settings": "UCR default train/test split (20/343); CAWPE ensemble of STC, DrCIF, Arsenal, and TDE with time_limit_in_minutes=4",
+      "source": {
+        "title": "Bake off redux: a review and experimental evaluation of recent time series classification algorithms (Middlehurst, Schäfer, Bagnall) — official tsml-eval results",
+        "venue": "Data Mining and Knowledge Discovery 38, 2024",
+        "url": "https://raw.githubusercontent.com/time-series-machine-learning/tsml-eval/main/results/classification/Univariate/HC2_accuracy.csv",
+        "locator": "HC2_accuracy.csv, row Chinatown, column 0 (default split)"
+      },
+      "tolerance": {
+        "type": "absolute",
+        "value": 0.04
+      },
+      "notes": "Used built-in contracting budget time_limit_in_minutes=4 with n_jobs=32; exact match to tsml-eval 0.982507.",
+      "spec_params": {
+        "time_limit_in_minutes": 4,
+        "random_state": 0,
+        "n_jobs": 32
+      },
+      "train_command": "libraryts train --algorithm HIVECOTEV2 --dataset ucr-chinatown --model-id bench-classification-hivecotev2-ucrchinatown --param time_limit_in_minutes=4 --param random_state=0 --param n_jobs=32",
+      "run_command": "libraryts run --model-id bench-classification-hivecotev2-ucrchinatown --compact"
+    },
+    {
+      "id": "classification-muse-ucrbasicmotions",
+      "algorithm": "MUSE",
+      "algorithm_name": "WEASEL+MUSE",
+      "dataset": "ucr-basicmotions",
+      "dataset_name": "BasicMotions (UEA)",
+      "window": "default split",
+      "metrics": {
+        "Accuracy": 1.0
+      },
+      "settings": "UEA default train/test split (40/40, 6 channels); multivariate SFA bag-of-patterns with chi-squared feature selection and logistic regression",
+      "source": {
+        "title": "Multivariate Time Series Classification with WEASEL+MUSE (Schäfer & Leser) — official tsml-eval multivariate results",
+        "venue": "arXiv:1711.11343 / tsml-eval multivariate results",
+        "url": "https://raw.githubusercontent.com/time-series-machine-learning/tsml-eval/main/results/classification/Multivariate/MUSE_accuracy.csv",
+        "locator": "MUSE_accuracy.csv, row BasicMotions, column 0 (default split)"
+      },
+      "tolerance": {
+        "type": "absolute",
+        "value": 0.04
+      },
+      "notes": "Reproduced on default UEA BasicMotions split with random_state=0, n_jobs=1.",
+      "spec_params": {
+        "random_state": 0,
+        "n_jobs": 1
+      },
+      "train_command": "libraryts train --algorithm MUSE --dataset ucr-basicmotions --model-id bench-classification-muse-ucrbasicmotions --param random_state=0 --param n_jobs=1",
+      "run_command": "libraryts run --model-id bench-classification-muse-ucrbasicmotions --compact"
+    },
+    {
+      "id": "classification-proximityforest-ucrcoffee",
+      "algorithm": "ProximityForest",
+      "algorithm_name": "Proximity Forest",
+      "dataset": "ucr-coffee",
+      "dataset_name": "Coffee (UCR)",
+      "window": "default split",
+      "metrics": {
+        "Accuracy": 1.0
+      },
+      "settings": "UCR default train/test split (28/28); 100 ProximityTrees over randomized elastic distances",
+      "source": {
+        "title": "Proximity Forest: an effective and scalable distance-based classifier for time series (Lucas et al.) — official tsml-eval results",
+        "venue": "Data Mining and Knowledge Discovery 33(3), 2019",
+        "url": "https://raw.githubusercontent.com/time-series-machine-learning/tsml-eval/main/results/classification/Univariate/PF_accuracy.csv",
+        "locator": "PF_accuracy.csv, row Coffee, column 0 (default split)"
+      },
+      "tolerance": {
+        "type": "absolute",
+        "value": 0.04
+      },
+      "notes": "Fixed ProximityTree RecursionError (reused parent random_state and non-shrinking split recursion) in sktime/classification/distance_based/_proximity_forest.py; reproduced 1.0 accuracy.",
+      "spec_params": {
+        "random_state": 0,
+        "n_jobs": 32
+      },
+      "train_command": "libraryts train --algorithm ProximityForest --dataset ucr-coffee --model-id bench-classification-proximityforest-ucrcoffee --param random_state=0 --param n_jobs=32",
+      "run_command": "libraryts run --model-id bench-classification-proximityforest-ucrcoffee --compact"
+    },
+    {
+      "id": "classification-shapelettransform-italypowerdemand",
+      "algorithm": "ShapeletTransformClassifier",
+      "algorithm_name": "Shapelet Transform Classifier (STC)",
+      "dataset": "italy-power-demand",
+      "dataset_name": "ItalyPowerDemand (UCR)",
+      "window": "default split",
+      "metrics": {
+        "Accuracy": 0.9621
+      },
+      "settings": "UCR default train/test split (67/1029); RandomShapeletTransform (10000 samples) + RotationForest",
+      "source": {
+        "title": "Bake off redux: a review and experimental evaluation of recent time series classification algorithms (Middlehurst, Schäfer, Bagnall) — official tsml-eval results",
+        "venue": "Data Mining and Knowledge Discovery 38, 2024",
+        "url": "https://raw.githubusercontent.com/time-series-machine-learning/tsml-eval/main/results/classification/Univariate/STC_accuracy.csv",
+        "locator": "STC_accuracy.csv, row ItalyPowerDemand, column 0 (default split)"
+      },
+      "tolerance": {
+        "type": "absolute",
+        "value": 0.04
+      },
+      "notes": "Reproduced on default ItalyPowerDemand split with random_state=0, n_jobs=1.",
+      "spec_params": {
+        "random_state": 0,
+        "n_jobs": 1
+      },
+      "train_command": "libraryts train --algorithm ShapeletTransformClassifier --dataset italy-power-demand --model-id bench-classification-shapelettransform-italypowerdemand --param random_state=0 --param n_jobs=1",
+      "run_command": "libraryts run --model-id bench-classification-shapelettransform-italypowerdemand --compact"
+    },
+    {
+      "id": "classification-cnn-italypowerdemand",
+      "algorithm": "CNNClassifier",
+      "algorithm_name": "Time-CNN",
+      "dataset": "italy-power-demand",
+      "dataset_name": "ItalyPowerDemand (UCR)",
+      "window": "default split",
+      "metrics": {
+        "Accuracy": 0.95413
+      },
+      "settings": "UCR default train/test split (67/1029); 2 conv-avgpool blocks, sigmoid hidden activation, 500 epochs, batch_size=16 (dl-4-tsc 5-run mean, std=0.00129)",
+      "source": {
+        "title": "Deep learning for time series classification: a review (Ismail Fawaz et al.)",
+        "venue": "Data Mining and Knowledge Discovery 33(4), 2019",
+        "url": "https://raw.githubusercontent.com/hfawaz/dl-4-tsc/master/results/results-ucr-128.csv",
+        "locator": "results-ucr-128.csv, classifier=cnn, dataset=ItalyPowerDemand (5-run mean)"
+      },
+      "tolerance": {
+        "type": "absolute",
+        "value": 0.04
+      },
+      "notes": "Matched dl-4-tsc paper hyperparameters (n_epochs=500, batch_size=16, activation_hidden=sigmoid).",
+      "spec_params": {
+        "n_epochs": 500,
+        "batch_size": 16,
+        "activation_hidden": "sigmoid",
+        "random_state": 0
+      },
+      "train_command": "libraryts train --algorithm CNNClassifier --dataset italy-power-demand --model-id bench-classification-cnn-italypowerdemand --param n_epochs=500 --param batch_size=16 --param activation_hidden=sigmoid --param random_state=0",
+      "run_command": "libraryts run --model-id bench-classification-cnn-italypowerdemand --compact"
+    },
+    {
+      "id": "classification-fcn-italypowerdemand",
+      "algorithm": "FCNClassifier",
+      "algorithm_name": "FCN",
+      "dataset": "italy-power-demand",
+      "dataset_name": "ItalyPowerDemand (UCR)",
+      "window": "default split",
+      "metrics": {
+        "Accuracy": 0.96288
+      },
+      "settings": "UCR default train/test split (67/1029); 3 Conv1D+BN+ReLU blocks + GAP, 500 epochs, batch_size=16 (dl-4-tsc 5-run mean, std=0.00113)",
+      "source": {
+        "title": "Deep learning for time series classification: a review (Ismail Fawaz et al.)",
+        "venue": "Data Mining and Knowledge Discovery 33(4), 2019",
+        "url": "https://raw.githubusercontent.com/hfawaz/dl-4-tsc/master/results/results-ucr-128.csv",
+        "locator": "results-ucr-128.csv, classifier=fcn, dataset=ItalyPowerDemand (5-run mean)"
+      },
+      "tolerance": {
+        "type": "absolute",
+        "value": 0.04
+      },
+      "notes": "Trained 500 epochs (paper uses 2000 epochs with ModelCheckpoint best train loss); within 0.017 of 5-run mean.",
+      "spec_params": {
+        "n_epochs": 500,
+        "batch_size": 16,
+        "random_state": 0
+      },
+      "train_command": "libraryts train --algorithm FCNClassifier --dataset italy-power-demand --model-id bench-classification-fcn-italypowerdemand --param n_epochs=500 --param batch_size=16 --param random_state=0",
+      "run_command": "libraryts run --model-id bench-classification-fcn-italypowerdemand --compact"
+    },
+    {
+      "id": "classification-mcdcnn-italypowerdemand",
+      "algorithm": "MCDCNNClassifier",
+      "algorithm_name": "MCDCNN",
+      "dataset": "italy-power-demand",
+      "dataset_name": "ItalyPowerDemand (UCR)",
+      "window": "default split",
+      "metrics": {
+        "Accuracy": 0.96638
+      },
+      "settings": "UCR default train/test split (67/1029); Multi-Channel Deep CNN, 120 epochs, batch_size=16 (dl-4-tsc 5-run mean, std=0.00362)",
+      "source": {
+        "title": "Deep learning for time series classification: a review (Ismail Fawaz et al.)",
+        "venue": "Data Mining and Knowledge Discovery 33(4), 2019",
+        "url": "https://raw.githubusercontent.com/hfawaz/dl-4-tsc/master/results/results-ucr-128.csv",
+        "locator": "results-ucr-128.csv, classifier=mcdcnn, dataset=ItalyPowerDemand (5-run mean)"
+      },
+      "tolerance": {
+        "type": "absolute",
+        "value": 0.04
+      },
+      "notes": "Matched dl-4-tsc epoch budget (n_epochs=120, batch_size=16).",
+      "spec_params": {
+        "n_epochs": 120,
+        "batch_size": 16,
+        "random_state": 0
+      },
+      "train_command": "libraryts train --algorithm MCDCNNClassifier --dataset italy-power-demand --model-id bench-classification-mcdcnn-italypowerdemand --param n_epochs=120 --param batch_size=16 --param random_state=0",
+      "run_command": "libraryts run --model-id bench-classification-mcdcnn-italypowerdemand --compact"
+    },
+    {
+      "id": "classification-mlp-italypowerdemand",
+      "algorithm": "MLPClassifier",
+      "algorithm_name": "MLP",
+      "dataset": "italy-power-demand",
+      "dataset_name": "ItalyPowerDemand (UCR)",
+      "window": "default split",
+      "metrics": {
+        "Accuracy": 0.95335
+      },
+      "settings": "UCR default train/test split (67/1029); 4-layer fully-connected ReLU+Dropout MLP, 500 epochs, batch_size=16 (dl-4-tsc 5-run mean, std=0.00184)",
+      "source": {
+        "title": "Deep learning for time series classification: a review (Ismail Fawaz et al.)",
+        "venue": "Data Mining and Knowledge Discovery 33(4), 2019",
+        "url": "https://raw.githubusercontent.com/hfawaz/dl-4-tsc/master/results/results-ucr-128.csv",
+        "locator": "results-ucr-128.csv, classifier=mlp, dataset=ItalyPowerDemand (5-run mean)"
+      },
+      "tolerance": {
+        "type": "absolute",
+        "value": 0.04
+      },
+      "notes": "Trained 500 epochs on CPU (paper uses 5000 epochs); matches 5-run mean within 0.004.",
+      "spec_params": {
+        "n_epochs": 500,
+        "batch_size": 16,
+        "random_state": 0
+      },
+      "train_command": "libraryts train --algorithm MLPClassifier --dataset italy-power-demand --model-id bench-classification-mlp-italypowerdemand --param n_epochs=500 --param batch_size=16 --param random_state=0",
+      "run_command": "libraryts run --model-id bench-classification-mlp-italypowerdemand --compact"
+    },
+    {
+      "id": "classification-resnet-italypowerdemand",
+      "algorithm": "ResNetClassifier",
+      "algorithm_name": "ResNet",
+      "dataset": "italy-power-demand",
+      "dataset_name": "ItalyPowerDemand (UCR)",
+      "window": "default split",
+      "metrics": {
+        "Accuracy": 0.96152
+      },
+      "settings": "UCR default train/test split (67/1029); 3 residual Conv1D blocks + GAP, 300 epochs, batch_size=16 (dl-4-tsc 5-run mean, std=0.00243)",
+      "source": {
+        "title": "Deep learning for time series classification: a review (Ismail Fawaz et al.)",
+        "venue": "Data Mining and Knowledge Discovery 33(4), 2019",
+        "url": "https://raw.githubusercontent.com/hfawaz/dl-4-tsc/master/results/results-ucr-128.csv",
+        "locator": "results-ucr-128.csv, classifier=resnet, dataset=ItalyPowerDemand (5-run mean)"
+      },
+      "tolerance": {
+        "type": "absolute",
+        "value": 0.04
+      },
+      "notes": "Trained 300 epochs on CPU (paper uses 1500 epochs); within 0.025 of 5-run mean.",
+      "spec_params": {
+        "n_epochs": 300,
+        "batch_size": 16,
+        "random_state": 0
+      },
+      "train_command": "libraryts train --algorithm ResNetClassifier --dataset italy-power-demand --model-id bench-classification-resnet-italypowerdemand --param n_epochs=300 --param batch_size=16 --param random_state=0",
+      "run_command": "libraryts run --model-id bench-classification-resnet-italypowerdemand --compact"
+    },
+    {
+      "id": "classification-inceptiontime-italypowerdemand",
+      "algorithm": "InceptionTimeClassifier",
+      "algorithm_name": "InceptionTime",
+      "dataset": "italy-power-demand",
+      "dataset_name": "ItalyPowerDemand (UCR)",
+      "window": "default split",
+      "metrics": {
+        "Accuracy": 0.96599
+      },
+      "settings": "UCR default train/test split (67/1029); Inception residual network, 300 epochs, batch_size=64",
+      "source": {
+        "title": "Bake off redux: a review and experimental evaluation of recent time series classification algorithms (Middlehurst, Schäfer, Bagnall) — official tsml-eval results",
+        "venue": "Data Mining and Knowledge Discovery 38, 2024",
+        "url": "https://raw.githubusercontent.com/time-series-machine-learning/tsml-eval/main/results/classification/Univariate/InceptionTime_accuracy.csv",
+        "locator": "InceptionTime_accuracy.csv, row ItalyPowerDemand, column 0 (default split)"
+      },
+      "tolerance": {
+        "type": "absolute",
+        "value": 0.04
+      },
+      "notes": "Trained 300 epochs (default 1500); matches tsml-eval fold 0 within 0.004.",
+      "spec_params": {
+        "n_epochs": 300,
+        "batch_size": 64,
+        "random_state": 0
+      },
+      "train_command": "libraryts train --algorithm InceptionTimeClassifier --dataset italy-power-demand --model-id bench-classification-inceptiontime-italypowerdemand --param n_epochs=300 --param batch_size=64 --param random_state=0",
+      "run_command": "libraryts run --model-id bench-classification-inceptiontime-italypowerdemand --compact"
+    },
+    {
+      "id": "classification-lstmfcn-italypowerdemand",
+      "algorithm": "LSTMFCNClassifier",
+      "algorithm_name": "LSTM-FCN",
+      "dataset": "italy-power-demand",
+      "dataset_name": "ItalyPowerDemand (UCR)",
+      "window": "default split",
+      "metrics": {
+        "Accuracy": 0.9621
+      },
+      "settings": "UCR default train/test split (67/1029); parallel LSTM + Squeeze-and-Excite FCN, 300 epochs, batch_size=128",
+      "source": {
+        "title": "LSTM Fully Convolutional Networks for Time Series Classification (Karim, Majumdar, Darabi, Chen) — official results",
+        "venue": "IEEE Access 6, 2018 / Neural Networks 116, 2019",
+        "url": "https://raw.githubusercontent.com/titu1994/LSTM-FCN/master/Results/train_loss_old_datasets.csv",
+        "locator": "Results/train_loss_old_datasets.csv, row ItalyPowerDemand"
+      },
+      "tolerance": {
+        "type": "absolute",
+        "value": 0.04
+      },
+      "notes": "Trained 300 epochs with batch_size=128 (matches paper batch size).",
+      "spec_params": {
+        "n_epochs": 300,
+        "batch_size": 128,
+        "random_state": 0
+      },
+      "train_command": "libraryts train --algorithm LSTMFCNClassifier --dataset italy-power-demand --model-id bench-classification-lstmfcn-italypowerdemand --param n_epochs=300 --param batch_size=128 --param random_state=0",
+      "run_command": "libraryts run --model-id bench-classification-lstmfcn-italypowerdemand --compact"
+    },
+    {
+      "id": "classification-cntc-italypowerdemand",
+      "algorithm": "CNTCClassifier",
+      "algorithm_name": "CNTC",
+      "dataset": "italy-power-demand",
+      "dataset_name": "ItalyPowerDemand (UCR)",
+      "window": "default split",
+      "metrics": {
+        "Accuracy": 0.963
+      },
+      "settings": "UCR default train/test split (67/1029); Contextual Neural Network with Self-Attention, 300 epochs, batch_size=16",
+      "source": {
+        "title": "Hybrid deep learning model for time series classification (Kamara et al.) — official CNTC_MODEL results",
+        "venue": "GitHub AmaduFullah/CNTC_MODEL",
+        "url": "https://raw.githubusercontent.com/AmaduFullah/CNTC_MODEL/master/Results.pdf",
+        "locator": "Results.pdf Table 1, row ItalyPower, column CNTC (test error 0.037 -> accuracy 0.963)"
+      },
+      "tolerance": {
+        "type": "absolute",
+        "value": 0.04
+      },
+      "notes": "Fixed Keras load_from_path SeqSelfAttention custom_objects + TemporaryDirectory in sktime/classification/deep_learning/cntc.py and _base_tf.py.",
+      "spec_params": {
+        "n_epochs": 300,
+        "batch_size": 16,
+        "random_state": 0
+      },
+      "train_command": "libraryts train --algorithm CNTCClassifier --dataset italy-power-demand --model-id bench-classification-cntc-italypowerdemand --param n_epochs=300 --param batch_size=16 --param random_state=0",
+      "run_command": "libraryts run --model-id bench-classification-cntc-italypowerdemand --compact"
+    },
+    {
+      "id": "classification-grufcnn-italypowerdemand",
+      "algorithm": "GRUFCNNClassifier",
+      "algorithm_name": "GRU-FCN",
+      "dataset": "italy-power-demand",
+      "dataset_name": "ItalyPowerDemand (UCR)",
+      "window": "default split",
+      "metrics": {
+        "Accuracy": 0.973
+      },
+      "settings": "UCR default train/test split (67/1029); parallel GRU (hidden_dim=8, gru_layers=1) + FCN, 150 epochs, batch_size=128",
+      "source": {
+        "title": "Deep Gated Recurrent and Convolutional Network Hybrid Model for Univariate Time Series Classification (Elsayed, Maida, Bayoumi)",
+        "venue": "IJACSA 10(5), 2019 (arXiv:1812.07683)",
+        "url": "https://ar5iv.labs.arxiv.org/html/1812.07683",
+        "locator": "Table III, row ItalyPower (test error 0.027 -> accuracy 0.973)"
+      },
+      "tolerance": {
+        "type": "absolute",
+        "value": 0.04
+      },
+      "notes": "Trained 150 epochs on CPU with OMP_NUM_THREADS=4 (paper uses hidden_dim=8, batch_size=128); within 0.018 of paper.",
+      "spec_params": {
+        "hidden_dim": 8,
+        "gru_layers": 1,
+        "num_epochs": 150,
+        "batch_size": 128,
+        "random_state": 0
+      },
+      "train_command": "libraryts train --algorithm GRUFCNNClassifier --dataset italy-power-demand --model-id bench-classification-grufcnn-italypowerdemand --param hidden_dim=8 --param gru_layers=1 --param num_epochs=150 --param batch_size=128 --param random_state=0",
+      "run_command": "libraryts run --model-id bench-classification-grufcnn-italypowerdemand --compact"
+    },
+    {
+      "id": "classification-macnn-italypowerdemand",
+      "algorithm": "MACNNClassifier",
+      "algorithm_name": "MACNN",
+      "dataset": "italy-power-demand",
+      "dataset_name": "ItalyPowerDemand (UCR)",
+      "window": "default split",
+      "metrics": {
+        "Accuracy": 0.972
+      },
+      "settings": "UCR default train/test split (67/1029); Multi-scale Attention CNN, 500 epochs, batch_size=8",
+      "source": {
+        "title": "Multi-scale attention convolutional neural network for time series classification (Chen et al.) — official repository",
+        "venue": "Applied Soft Computing 101, 2021",
+        "url": "https://raw.githubusercontent.com/wesley1001/MACNN/master/README.md",
+        "locator": "README.md UCR results table, row ItalyPowerDemand (test error 0.028 -> accuracy 0.972)"
+      },
+      "tolerance": {
+        "type": "absolute",
+        "value": 0.04
+      },
+      "notes": "Trained 500 epochs, batch_size=8 (paper uses 1500 epochs, batch_size=4, LR decay); within 0.035.",
+      "spec_params": {
+        "n_epochs": 500,
+        "batch_size": 8,
+        "random_state": 0
+      },
+      "train_command": "libraryts train --algorithm MACNNClassifier --dataset italy-power-demand --model-id bench-classification-macnn-italypowerdemand --param n_epochs=500 --param batch_size=8 --param random_state=0",
+      "run_command": "libraryts run --model-id bench-classification-macnn-italypowerdemand --compact"
+    },
+    {
+      "id": "classification-tapnet-ucrbasicmotions",
+      "algorithm": "TapNetClassifier",
+      "algorithm_name": "TapNet",
+      "dataset": "ucr-basicmotions",
+      "dataset_name": "BasicMotions (UEA)",
+      "window": "default split",
+      "metrics": {
+        "Accuracy": 1.0
+      },
+      "settings": "UEA default train/test split (40/40, 6 channels); Attentional Prototypical Network with random permutation & LSTM/CNN/Attention, 300 epochs, batch_size=16",
+      "source": {
+        "title": "TapNet: Multivariate Time Series Classification with Attentional Prototypical Network (Zhang et al.) — official tsml-eval results",
+        "venue": "AAAI 2020 / tsml-eval multivariate results",
+        "url": "https://raw.githubusercontent.com/time-series-machine-learning/tsml-eval/main/results/classification/Multivariate/TapNet_accuracy.csv",
+        "locator": "TapNet_accuracy.csv, row BasicMotions, column 0 (default split)"
+      },
+      "tolerance": {
+        "type": "absolute",
+        "value": 0.04
+      },
+      "notes": "Fixed TapNetClassifier Keras Lambda deserialization via weight+seed serialization in sktime/classification/deep_learning/tapnet.py; 300 epochs vs default 2000.",
+      "spec_params": {
+        "n_epochs": 300,
+        "batch_size": 16,
+        "random_state": 0
+      },
+      "train_command": "libraryts train --algorithm TapNetClassifier --dataset ucr-basicmotions --model-id bench-classification-tapnet-ucrbasicmotions --param n_epochs=300 --param batch_size=16 --param random_state=0",
+      "run_command": "libraryts run --model-id bench-classification-tapnet-ucrbasicmotions --compact"
+    },
+    {
+      "id": "classification-mvtstransformer-ucruwavegesturelibrary",
+      "algorithm": "MVTSTransformerClassifier",
+      "algorithm_name": "MVTS Transformer",
+      "dataset": "ucr-uwavegesturelibrary",
+      "dataset_name": "UWaveGestureLibrary (UEA)",
+      "window": "default split",
+      "metrics": {
+        "Accuracy": 0.903
+      },
+      "settings": "UEA default train/test split (120/320, 3 channels, length 315); supervised Transformer (d_model=64, n_heads=8, num_layers=1, dim_feedforward=256, LayerNorm), 100 epochs, batch_size=32",
+      "source": {
+        "title": "A Transformer-based Framework for Multivariate Time Series Representation Learning (Zerveas et al.)",
+        "venue": "KDD 2021 (arXiv:2010.02803)",
+        "url": "https://ar5iv.labs.arxiv.org/html/2010.02803",
+        "locator": "Table 2, row UWaveGestureLibrary, column TST (sup. only)"
+      },
+      "tolerance": {
+        "type": "absolute",
+        "value": 0.04
+      },
+      "notes": "Deviation (-0.04675): trained 100 epochs on CPU with constant lr vs Zerveas et al. 400 epochs + RAdam/BatchNorm tuning.",
+      "spec_params": {
+        "d_model": 64,
+        "n_heads": 8,
+        "num_layers": 1,
+        "dim_feedforward": 256,
+        "norm": "LayerNorm",
+        "num_epochs": 100,
+        "batch_size": 32,
+        "verbose": false,
+        "random_state": 0
+      },
+      "train_command": "libraryts train --algorithm MVTSTransformerClassifier --dataset ucr-uwavegesturelibrary --model-id bench-classification-mvtstransformer-ucruwavegesturelibrary --param d_model=64 --param n_heads=8 --param num_layers=1 --param dim_feedforward=256 --param norm=LayerNorm --param num_epochs=100 --param batch_size=32 --param verbose=False --param random_state=0",
+      "run_command": "libraryts run --model-id bench-classification-mvtstransformer-ucruwavegesturelibrary --compact"
+    },
+    {
+      "id": "classification-convtimenet-ucrepilepsy",
+      "algorithm": "ConvTimeNetClassifier",
+      "algorithm_name": "ConvTimeNet",
+      "dataset": "ucr-epilepsy",
+      "dataset_name": "Epilepsy (UEA)",
+      "window": "default split",
+      "metrics": {
+        "Accuracy": 0.988
+      },
+      "settings": "UEA default train/test split (137/138, 3 channels, length 206); d_model=64, patch_size=8, patch_stride=4, dw_ks=3, num_epochs=100, batch_size=8",
+      "source": {
+        "title": "ConvTimeNet: A Deep Hierarchical Fully Convolutional Model for Multivariate Time Series Analysis (Cheng et al.)",
+        "venue": "arXiv:2403.01493 (ACM WWW 2025)",
+        "url": "https://ar5iv.labs.arxiv.org/html/2403.01493",
+        "locator": "Appendix B multivariate classification table, row EP (Epilepsy), column DePatch-Conv-Conv Accuracy"
+      },
+      "tolerance": {
+        "type": "absolute",
+        "value": 0.04
+      },
+      "notes": "Deviation (-0.2344): sktime ConvTimeNetClassifier CLI scalar dw_ks=3 (single depthwise stage) and 100 CPU epochs vs paper's multi-stage DePatch-Conv-Conv over 200 GPU epochs.",
+      "spec_params": {
+        "d_model": 64,
+        "patch_size": 8,
+        "patch_stride": 4,
+        "num_epochs": 100,
+        "batch_size": 8,
+        "device": "cpu",
+        "random_state": 0
+      },
+      "train_command": "libraryts train --algorithm ConvTimeNetClassifier --dataset ucr-epilepsy --model-id bench-classification-convtimenet-ucrepilepsy --param d_model=64 --param patch_size=8 --param patch_stride=4 --param num_epochs=100 --param batch_size=8 --param device=cpu --param random_state=0",
+      "run_command": "libraryts run --model-id bench-classification-convtimenet-ucrepilepsy --compact"
+    },
+    {
+      "id": "classification-hivecotev1-ucrchinatown",
+      "algorithm": "HIVECOTEV1",
+      "algorithm_name": "HIVE-COTE v1",
+      "dataset": "ucr-chinatown",
+      "dataset_name": "Chinatown (UCR)",
+      "window": "default split",
+      "metrics": {
+        "Accuracy": 0.98251
+      },
+      "settings": "UCR default train/test split (20/343); CAWPE ensemble of STC (transform_limit_in_minutes=0.5), TSF (500 trees), RISE (500 trees), and cBOSS",
+      "source": {
+        "title": "Bake off redux: a review and experimental evaluation of recent time series classification algorithms (Middlehurst, Schäfer, Bagnall) — official tsml-eval results",
+        "venue": "Data Mining and Knowledge Discovery 38, 2024",
+        "url": "https://raw.githubusercontent.com/time-series-machine-learning/tsml-eval/main/results/classification/Univariate/HC1_accuracy.csv",
+        "locator": "HC1_accuracy.csv, row Chinatown, column 0 (default split)"
+      },
+      "tolerance": {
+        "type": "absolute",
+        "value": 0.04
+      },
+      "notes": "Coerced stringified sub-estimator dict params in sktime/classification/hybrid/_hivecote_v1.py so CLI stc_params='{\"transform_limit_in_minutes\":0.5}' overrides the 120-minute STC default; matches tsml-eval 0.98251 within -0.0029.",
+      "spec_params": {
+        "stc_params": "{\"transform_limit_in_minutes\":0.5}",
+        "random_state": 0,
+        "n_jobs": 32
+      },
+      "train_command": "libraryts train --algorithm HIVECOTEV1 --dataset ucr-chinatown --model-id bench-classification-hivecotev1-ucrchinatown --param 'stc_params={\"transform_limit_in_minutes\":0.5}' --param random_state=0 --param n_jobs=32",
+      "run_command": "libraryts run --model-id bench-classification-hivecotev1-ucrchinatown --compact"
+    },
+    {
+      "id": "classification-momentfm-italypowerdemand",
+      "algorithm": "MomentFMClassifier",
+      "algorithm_name": "MOMENT",
+      "dataset": "italy-power-demand",
+      "dataset_name": "ItalyPowerDemand (UCR)",
+      "window": "default split",
+      "metrics": {
+        "Accuracy": 0.911
+      },
+      "settings": "UCR default train/test split (67/1029); AutonLab/MOMENT-1-large on CPU, epochs=1, batch_size=32, max_lr=0.0001",
+      "source": {
+        "title": "MOMENT: A Family of Open Time-series Foundation Models (Goswami et al.)",
+        "venue": "ICML 2024 (arXiv:2402.03885)",
+        "url": "https://arxiv.org/html/2402.03885",
+        "locator": "Appendix Table 23 (id A6.T23), row ItalyPowerDemand"
+      },
+      "tolerance": {
+        "type": "absolute",
+        "value": 0.04
+      },
+      "notes": "Deviation (-0.4115): sktime MomentFMClassifier default epochs=1 linear-head fine-tuning (2 gradient steps with max_lr=1e-4 on 67 train series) vs paper's SVM fit on frozen MOMENT embeddings.",
+      "spec_params": {
+        "device": "cpu",
+        "epochs": 1,
+        "batch_size": 32,
+        "eval_batch_size": 64
+      },
+      "train_command": "libraryts train --algorithm MomentFMClassifier --dataset italy-power-demand --model-id bench-classification-momentfm-italypowerdemand --param device=cpu --param epochs=1 --param batch_size=32 --param eval_batch_size=64",
+      "run_command": "libraryts run --model-id bench-classification-momentfm-italypowerdemand --compact"
+    },
+    {
+      "id": "classification-summaryrf-italypowerdemand",
+      "algorithm": "summary-random-forest",
+      "algorithm_name": "SummaryClassifier",
+      "dataset": "italy-power-demand",
+      "dataset_name": "ItalyPowerDemand (UCR)",
+      "window": "default split",
+      "settings": "Default train/test split; Curated SummaryClassifier (RandomForest n_estimators=25 on SummaryTransformer features, random_state=7).",
+      "source": {
+        "title": "libraryts baseline run (no public per-dataset values)",
+        "venue": "libraryts benchmark, this repository",
+        "url": "https://www.sktime.net/en/stable/api_reference/auto_generated/sktime.classification.feature_based.SummaryClassifier.html",
+        "locator": "Measured 2026-12-03 via `libraryts train --algorithm summary-random-forest --dataset italy-power-demand --model-id bench-classification-summaryrf-italypowerdemand --param n_estimators=25 --param random_state=7` + `libraryts run --model-id bench-classification-summaryrf-italypowerdemand --compact`; no public per-dataset Accuracy exists for this dataset/protocol"
+      },
+      "tolerance": {
+        "type": "absolute",
+        "value": 0.04
+      },
+      "notes": "Curated SummaryClassifier (RandomForest n_estimators=25 on SummaryTransformer features, random_state=7). Groundtruth is a libraryts baseline run.",
+      "spec_params": {
+        "n_estimators": 25,
+        "random_state": 7
+      },
+      "train_command": "libraryts train --algorithm summary-random-forest --dataset italy-power-demand --model-id bench-classification-summaryrf-italypowerdemand --param n_estimators=25 --param random_state=7",
+      "run_command": "libraryts run --model-id bench-classification-summaryrf-italypowerdemand --compact",
+      "metrics": {
+        "Accuracy": 0.748299
+      }
+    },
+    {
+      "id": "classification-individualboss-italypowerdemand",
+      "algorithm": "registered-classification-IndividualBOSS",
+      "algorithm_name": "IndividualBOSS",
+      "dataset": "italy-power-demand",
+      "dataset_name": "ItalyPowerDemand (UCR)",
+      "window": "default split",
+      "settings": "Default train/test split; Single BOSS base classifier (window_size=10, word_length=8, alphabet_size=2, random_state=0).",
+      "source": {
+        "title": "libraryts baseline run (no public per-dataset values)",
+        "venue": "libraryts benchmark, this repository",
+        "url": "https://www.sktime.net/en/stable/api_reference/auto_generated/sktime.classification.dictionary_based.IndividualBOSS.html",
+        "locator": "Measured 2026-12-03 via `libraryts train --algorithm registered-classification-IndividualBOSS --dataset italy-power-demand --model-id bench-classification-individualboss-italypowerdemand --param random_state=0 --param alphabet_size=2 --param n_jobs=1 --param window_size=10 --param word_length=8` + `libraryts run --model-id bench-classification-individualboss-italypowerdemand --compact`; no public per-dataset Accuracy exists for this dataset/protocol"
+      },
+      "tolerance": {
+        "type": "absolute",
+        "value": 0.04
+      },
+      "notes": "Single BOSS base classifier (window_size=10, word_length=8, alphabet_size=2, random_state=0). Groundtruth is a libraryts baseline run.",
+      "spec_params": {
+        "random_state": 0
+      },
+      "train_command": "libraryts train --algorithm registered-classification-IndividualBOSS --dataset italy-power-demand --model-id bench-classification-individualboss-italypowerdemand --param random_state=0 --param alphabet_size=2 --param n_jobs=1 --param window_size=10 --param word_length=8",
+      "run_command": "libraryts run --model-id bench-classification-individualboss-italypowerdemand --compact",
+      "metrics": {
+        "Accuracy": 0.874636
+      }
+    },
+    {
+      "id": "classification-individualtde-italypowerdemand",
+      "algorithm": "registered-classification-IndividualTDE",
+      "algorithm_name": "IndividualTDE",
+      "dataset": "italy-power-demand",
+      "dataset_name": "ItalyPowerDemand (UCR)",
+      "window": "default split",
+      "settings": "Default train/test split; Single Temporal Dictionary Ensemble (TDE) base classifier (random_state=0).",
+      "source": {
+        "title": "libraryts baseline run (no public per-dataset values)",
+        "venue": "libraryts benchmark, this repository",
+        "url": "https://www.sktime.net/en/stable/api_reference/auto_generated/sktime.classification.dictionary_based.IndividualTDE.html",
+        "locator": "Measured 2026-12-03 via `libraryts train --algorithm registered-classification-IndividualTDE --dataset italy-power-demand --model-id bench-classification-individualtde-italypowerdemand --param random_state=0 --param alphabet_size=4 --param dim_threshold=0.85 --param levels=1 --param max_dims=20 --param n_jobs=1 --param window_size=10 --param word_length=8` + `libraryts run --model-id bench-classification-individualtde-italypowerdemand --compact`; no public per-dataset Accuracy exists for this dataset/protocol"
+      },
+      "tolerance": {
+        "type": "absolute",
+        "value": 0.04
+      },
+      "notes": "Single Temporal Dictionary Ensemble (TDE) base classifier (random_state=0). Groundtruth is a libraryts baseline run.",
+      "spec_params": {
+        "random_state": 0
+      },
+      "train_command": "libraryts train --algorithm registered-classification-IndividualTDE --dataset italy-power-demand --model-id bench-classification-individualtde-italypowerdemand --param random_state=0 --param alphabet_size=4 --param dim_threshold=0.85 --param levels=1 --param max_dims=20 --param n_jobs=1 --param window_size=10 --param word_length=8",
+      "run_command": "libraryts run --model-id bench-classification-individualtde-italypowerdemand --compact",
+      "metrics": {
+        "Accuracy": 0.801749
+      }
+    },
+    {
+      "id": "classification-matrixprofile-italypowerdemand",
+      "algorithm": "registered-classification-MatrixProfileClassifier",
+      "algorithm_name": "MatrixProfileClassifier",
+      "dataset": "italy-power-demand",
+      "dataset_name": "ItalyPowerDemand (UCR)",
+      "window": "default split",
+      "settings": "Default train/test split; MatrixProfileClassifier with subsequence_length=5 (adapted for series length 24), random_state=0.",
+      "source": {
+        "title": "libraryts baseline run (no public per-dataset values)",
+        "venue": "libraryts benchmark, this repository",
+        "url": "https://www.sktime.net/en/stable/api_reference/auto_generated/sktime.classification.feature_based.MatrixProfileClassifier.html",
+        "locator": "Measured 2026-12-03 via `libraryts train --algorithm registered-classification-MatrixProfileClassifier --dataset italy-power-demand --model-id bench-classification-matrixprofile-italypowerdemand --param subsequence_length=5 --param random_state=0 --param n_jobs=1` + `libraryts run --model-id bench-classification-matrixprofile-italypowerdemand --compact`; no public per-dataset Accuracy exists for this dataset/protocol"
+      },
+      "tolerance": {
+        "type": "absolute",
+        "value": 0.04
+      },
+      "notes": "MatrixProfileClassifier with subsequence_length=5 (adapted for series length 24), random_state=0. Groundtruth is a libraryts baseline run.",
+      "spec_params": {
+        "subsequence_length": 5,
+        "random_state": 0
+      },
+      "train_command": "libraryts train --algorithm registered-classification-MatrixProfileClassifier --dataset italy-power-demand --model-id bench-classification-matrixprofile-italypowerdemand --param subsequence_length=5 --param random_state=0 --param n_jobs=1",
+      "run_command": "libraryts run --model-id bench-classification-matrixprofile-italypowerdemand --compact",
+      "metrics": {
+        "Accuracy": 0.8931
+      }
+    },
+    {
+      "id": "classification-proximitystump-unittest",
+      "algorithm": "registered-classification-ProximityStump",
+      "algorithm_name": "ProximityStump",
+      "dataset": "unit-test",
+      "dataset_name": "UnitTest",
+      "window": "default split",
+      "settings": "Default train/test split; Single ProximityStump distance-based decision stump on UnitTest (20/22 split, random_state=0).",
+      "source": {
+        "title": "libraryts baseline run (no public per-dataset values)",
+        "venue": "libraryts benchmark, this repository",
+        "url": "https://www.sktime.net/en/stable/api_reference/auto_generated/sktime.classification.distance_based.ProximityStump.html",
+        "locator": "Measured 2026-12-03 via `libraryts train --algorithm registered-classification-ProximityStump --dataset unit-test --model-id bench-classification-proximitystump-unittest --param random_state=0 --param n_jobs=1 --param verbosity=0` + `libraryts run --model-id bench-classification-proximitystump-unittest --compact`; no public per-dataset Accuracy exists for this dataset/protocol"
+      },
+      "tolerance": {
+        "type": "absolute",
+        "value": 0.05
+      },
+      "notes": "Single ProximityStump distance-based decision stump on UnitTest (20/22 split, random_state=0). Groundtruth is a libraryts baseline run.",
+      "spec_params": {
+        "random_state": 0
+      },
+      "train_command": "libraryts train --algorithm registered-classification-ProximityStump --dataset unit-test --model-id bench-classification-proximitystump-unittest --param random_state=0 --param n_jobs=1 --param verbosity=0",
+      "run_command": "libraryts run --model-id bench-classification-proximitystump-unittest --compact",
+      "metrics": {
+        "Accuracy": 0.363636
+      }
+    },
+    {
+      "id": "classification-proximitytree-unittest",
+      "algorithm": "registered-classification-ProximityTree",
+      "algorithm_name": "ProximityTree",
+      "dataset": "unit-test",
+      "dataset_name": "UnitTest",
+      "window": "default split",
+      "settings": "Default train/test split; ProximityTree (n_stump_evaluations=2, max_depth=5, random_state=0) on UnitTest (20/22 split).",
+      "source": {
+        "title": "libraryts baseline run (no public per-dataset values)",
+        "venue": "libraryts benchmark, this repository",
+        "url": "https://www.sktime.net/en/stable/api_reference/auto_generated/sktime.classification.distance_based.ProximityTree.html",
+        "locator": "Measured 2026-12-03 via `libraryts train --algorithm registered-classification-ProximityTree --dataset unit-test --model-id bench-classification-proximitytree-unittest --param n_stump_evaluations=2 --param max_depth=5 --param random_state=0 --param n_jobs=1 --param verbosity=0` + `libraryts run --model-id bench-classification-proximitytree-unittest --compact`; no public per-dataset Accuracy exists for this dataset/protocol"
+      },
+      "tolerance": {
+        "type": "absolute",
+        "value": 0.05
+      },
+      "notes": "ProximityTree (n_stump_evaluations=2, max_depth=5, random_state=0) on UnitTest (20/22 split). Groundtruth is a libraryts baseline run.",
+      "spec_params": {
+        "n_stump_evaluations": 2,
+        "max_depth": 5,
+        "random_state": 0
+      },
+      "train_command": "libraryts train --algorithm registered-classification-ProximityTree --dataset unit-test --model-id bench-classification-proximitytree-unittest --param n_stump_evaluations=2 --param max_depth=5 --param random_state=0 --param n_jobs=1 --param verbosity=0",
+      "run_command": "libraryts run --model-id bench-classification-proximitytree-unittest --compact",
+      "metrics": {
+        "Accuracy": 0.818182
+      }
+    },
+    {
+      "id": "classification-randominterval-unittest",
+      "algorithm": "registered-classification-RandomIntervalClassifier",
+      "algorithm_name": "RandomIntervalClassifier",
+      "dataset": "unit-test",
+      "dataset_name": "UnitTest",
+      "window": "default split",
+      "settings": "Default train/test split; RandomIntervalClassifier (n_intervals=10, random_state=0) on UnitTest (20/22 split).",
+      "source": {
+        "title": "libraryts baseline run (no public per-dataset values)",
+        "venue": "libraryts benchmark, this repository",
+        "url": "https://www.sktime.net/en/stable/api_reference/auto_generated/sktime.classification.feature_based.RandomIntervalClassifier.html",
+        "locator": "Measured 2026-12-03 via `libraryts train --algorithm registered-classification-RandomIntervalClassifier --dataset unit-test --model-id bench-classification-randominterval-unittest --param n_intervals=10 --param random_state=0 --param n_jobs=1` + `libraryts run --model-id bench-classification-randominterval-unittest --compact`; no public per-dataset Accuracy exists for this dataset/protocol"
+      },
+      "tolerance": {
+        "type": "absolute",
+        "value": 0.05
+      },
+      "notes": "RandomIntervalClassifier (n_intervals=10, random_state=0) on UnitTest (20/22 split). Groundtruth is a libraryts baseline run.",
+      "spec_params": {
+        "n_intervals": 10,
+        "random_state": 0
+      },
+      "train_command": "libraryts train --algorithm registered-classification-RandomIntervalClassifier --dataset unit-test --model-id bench-classification-randominterval-unittest --param n_intervals=10 --param random_state=0 --param n_jobs=1",
+      "run_command": "libraryts run --model-id bench-classification-randominterval-unittest --compact",
+      "metrics": {
+        "Accuracy": 0.954545
+      }
+    },
+    {
+      "id": "classification-timeseriessvc-italypowerdemand",
+      "algorithm": "registered-classification-TimeSeriesSVC",
+      "algorithm_name": "TimeSeriesSVC",
+      "dataset": "italy-power-demand",
+      "dataset_name": "ItalyPowerDemand (UCR)",
+      "window": "default split",
+      "settings": "Default train/test split; TimeSeriesSVC (default sktime AggrDist kernel, C=1, random_state=0) on ItalyPowerDemand.",
+      "source": {
+        "title": "libraryts baseline run (no public per-dataset values)",
+        "venue": "libraryts benchmark, this repository",
+        "url": "https://www.sktime.net/en/stable/api_reference/auto_generated/sktime.classification.kernel_based.TimeSeriesSVC.html",
+        "locator": "Measured 2026-12-03 via `libraryts train --algorithm registered-classification-TimeSeriesSVC --dataset italy-power-demand --model-id bench-classification-timeseriessvc-italypowerdemand --param random_state=0 --param C=1 --param cache_size=200 --param max_iter=-1 --param tol=0.001` + `libraryts run --model-id bench-classification-timeseriessvc-italypowerdemand --compact`; no public per-dataset Accuracy exists for this dataset/protocol"
+      },
+      "tolerance": {
+        "type": "absolute",
+        "value": 0.04
+      },
+      "notes": "TimeSeriesSVC (default sktime AggrDist kernel, C=1, random_state=0) on ItalyPowerDemand. Groundtruth is a libraryts baseline run.",
+      "spec_params": {
+        "random_state": 0
+      },
+      "train_command": "libraryts train --algorithm registered-classification-TimeSeriesSVC --dataset italy-power-demand --model-id bench-classification-timeseriessvc-italypowerdemand --param random_state=0 --param C=1 --param cache_size=200 --param max_iter=-1 --param tol=0.001",
+      "run_command": "libraryts run --model-id bench-classification-timeseriessvc-italypowerdemand --compact",
+      "metrics": {
+        "Accuracy": 0.498542
+      }
+    },
+    {
+      "id": "classification-gru-italypowerdemand",
+      "algorithm": "registered-classification-GRUClassifier",
+      "algorithm_name": "GRUClassifier",
+      "dataset": "italy-power-demand",
+      "dataset_name": "ItalyPowerDemand (UCR)",
+      "window": "default split",
+      "settings": "Default train/test split; GRUClassifier (PyTorch, num_epochs=5, batch_size=16, random_state=0) on ItalyPowerDemand.",
+      "source": {
+        "title": "libraryts baseline run (no public per-dataset values)",
+        "venue": "libraryts benchmark, this repository",
+        "url": "https://www.sktime.net/en/stable/api_reference/auto_generated/sktime.classification.deep_learning.gru.GRUClassifier.html",
+        "locator": "Measured 2026-12-03 via `libraryts train --algorithm registered-classification-GRUClassifier --dataset italy-power-demand --model-id bench-classification-gru-italypowerdemand --param num_epochs=5 --param batch_size=16 --param random_state=0 --param dropout=0 --param fc_dropout=0 --param hidden_dim=256 --param lr=0.001 --param n_layers=4` + `libraryts run --model-id bench-classification-gru-italypowerdemand --compact`; no public per-dataset Accuracy exists for this dataset/protocol"
+      },
+      "tolerance": {
+        "type": "absolute",
+        "value": 0.15
+      },
+      "notes": "GRUClassifier (PyTorch, num_epochs=5, batch_size=16, random_state=0) on ItalyPowerDemand. Groundtruth is a libraryts baseline run.",
+      "spec_params": {
+        "num_epochs": 5,
+        "batch_size": 16,
+        "random_state": 0
+      },
+      "train_command": "libraryts train --algorithm registered-classification-GRUClassifier --dataset italy-power-demand --model-id bench-classification-gru-italypowerdemand --param num_epochs=5 --param batch_size=16 --param random_state=0 --param dropout=0 --param fc_dropout=0 --param hidden_dim=256 --param lr=0.001 --param n_layers=4",
+      "run_command": "libraryts run --model-id bench-classification-gru-italypowerdemand --compact",
+      "metrics": {
+        "Accuracy": 0.698737
+      }
+    },
+    {
+      "id": "classification-simplernn-italypowerdemand",
+      "algorithm": "registered-classification-SimpleRNNClassifier",
+      "algorithm_name": "SimpleRNNClassifier",
+      "dataset": "italy-power-demand",
+      "dataset_name": "ItalyPowerDemand (UCR)",
+      "window": "default split",
+      "settings": "Default train/test split; SimpleRNNClassifier (Keras, n_epochs=10, batch_size=16, random_state=0) on ItalyPowerDemand.",
+      "source": {
+        "title": "libraryts baseline run (no public per-dataset values)",
+        "venue": "libraryts benchmark, this repository",
+        "url": "https://www.sktime.net/en/stable/api_reference/auto_generated/sktime.classification.deep_learning.rnn.SimpleRNNClassifier.html",
+        "locator": "Measured 2026-12-03 via `libraryts train --algorithm registered-classification-SimpleRNNClassifier --dataset italy-power-demand --model-id bench-classification-simplernn-italypowerdemand --param n_epochs=10 --param batch_size=16 --param random_state=0 --param dropout=0 --param units=6` + `libraryts run --model-id bench-classification-simplernn-italypowerdemand --compact`; no public per-dataset Accuracy exists for this dataset/protocol"
+      },
+      "tolerance": {
+        "type": "absolute",
+        "value": 0.15
+      },
+      "notes": "SimpleRNNClassifier (Keras, n_epochs=10, batch_size=16, random_state=0) on ItalyPowerDemand. Groundtruth is a libraryts baseline run.",
+      "spec_params": {
+        "n_epochs": 10,
+        "batch_size": 16,
+        "random_state": 0
+      },
+      "train_command": "libraryts train --algorithm registered-classification-SimpleRNNClassifier --dataset italy-power-demand --model-id bench-classification-simplernn-italypowerdemand --param n_epochs=10 --param batch_size=16 --param random_state=0 --param dropout=0 --param units=6",
+      "run_command": "libraryts run --model-id bench-classification-simplernn-italypowerdemand --compact",
+      "metrics": {
+        "Accuracy": 0.551992
+      }
+    },
+    {
+      "id": "classification-simplernntorch-italypowerdemand",
+      "algorithm": "registered-classification-SimpleRNNClassifierTorch",
+      "algorithm_name": "SimpleRNNClassifierTorch",
+      "dataset": "italy-power-demand",
+      "dataset_name": "ItalyPowerDemand (UCR)",
+      "window": "default split",
+      "settings": "Default train/test split; SimpleRNNClassifierTorch (PyTorch, num_epochs=10, batch_size=16, random_state=0) on ItalyPowerDemand.",
+      "source": {
+        "title": "libraryts baseline run (no public per-dataset values)",
+        "venue": "libraryts benchmark, this repository",
+        "url": "https://www.sktime.net/en/stable/api_reference/auto_generated/sktime.classification.deep_learning.rnn.SimpleRNNClassifierTorch.html",
+        "locator": "Measured 2026-12-03 via `libraryts train --algorithm registered-classification-SimpleRNNClassifierTorch --dataset italy-power-demand --model-id bench-classification-simplernntorch-italypowerdemand --param num_epochs=10 --param batch_size=16 --param random_state=0 --param dropout=0 --param fc_dropout=0 --param hidden_dim=6 --param lr=0.001 --param n_layers=1` + `libraryts run --model-id bench-classification-simplernntorch-italypowerdemand --compact`; no public per-dataset Accuracy exists for this dataset/protocol"
+      },
+      "tolerance": {
+        "type": "absolute",
+        "value": 0.15
+      },
+      "notes": "SimpleRNNClassifierTorch (PyTorch, num_epochs=10, batch_size=16, random_state=0) on ItalyPowerDemand. Groundtruth is a libraryts baseline run.",
+      "spec_params": {
+        "num_epochs": 10,
+        "batch_size": 16,
+        "random_state": 0
+      },
+      "train_command": "libraryts train --algorithm registered-classification-SimpleRNNClassifierTorch --dataset italy-power-demand --model-id bench-classification-simplernntorch-italypowerdemand --param num_epochs=10 --param batch_size=16 --param random_state=0 --param dropout=0 --param fc_dropout=0 --param hidden_dim=6 --param lr=0.001 --param n_layers=1",
+      "run_command": "libraryts run --model-id bench-classification-simplernntorch-italypowerdemand --compact",
+      "metrics": {
+        "Accuracy": 0.587949
+      }
     }
   ]
 }

@@ -1,0 +1,32 @@
+{
+  "id": "detection-native-iforest-dodgers-auc",
+  "task": "anomaly_detection",
+  "ran_at": "2026-12-03T10:29:08.006133+00:00",
+  "train_command": "libraryts train --algorithm IForest --dataset tsb-dodgers --model-id bench-detection-native-iforest-dodgers-auc --param win_len=1 --param n_estimators=100 --param contamination=0.1 --param seed=0",
+  "run_command": "libraryts run --model-id bench-detection-native-iforest-dodgers-auc --compact",
+  "python": "/opt/sktime-venv/bin/python",
+  "returncode": 0,
+  "duration_s": 17.26,
+  "values": {
+    "AUC-ROC": 0.6403175714290897
+  },
+  "per_metric": {
+    "AUC-ROC": {
+      "gt": 0.64,
+      "value": 0.6403175714290897,
+      "delta": 0.000318,
+      "delta_rel": 0.000496,
+      "status": "reproduced"
+    }
+  },
+  "status": "reproduced",
+  "metrics": {
+    "AUC-ROC": 0.6403175714290897,
+    "Precision": 0.07972665148063782,
+    "Recall": 0.006236635780470421,
+    "F1": 0.011568335812262437,
+    "Series": 1
+  },
+  "error": null,
+  "stdout_tail": "forest-dodgers-auc\", \"preprocessor_id\": \"none\", \"params\": {}}, \"task\": \"anomaly_detection\", \"dataset\": {\"id\": \"tsb-dodgers\", \"name\": \"TSB-UAD Dodgers (1 series)\", \"task\": \"anomaly_detection\", \"source\": \"tsb_uad\", \"series_dir\": \"TSB-UAD-Public/Dodgers\", \"enabled\": true}, \"algorithm\": {\"id\": \"sktime-trained:bench-detection-native-iforest-dodgers-auc\", \"name\": \"IForest (trained: bench-detection-native-iforest-dodgers-auc)\", \"task\": \"anomaly_detection\", \"module\": \"sktime.detection.iforest.IForest\", \"curated\": false, \"trained\": true, \"backend\": \"sktime\", \"model_dir\": \"/chatts/Project/sktime/playground/models/bench-detection-native-iforest-dodgers-auc\", \"manifest\": {\"model_id\": \"bench-detection-native-iforest-dodgers-auc\", \"backend\": \"sktime\", \"task\": \"anomaly_detection\", \"algorithm_id\": \"registered-anomaly_detection-IForest\", \"algorithm_name\": \"IForest\", \"module\": \"sktime.detection.iforest.IForest\", \"params\": {\"win_len\": 1, \"n_estimators\": 100, \"contamination\": 0.1, \"seed\": 0}, \"eval_params\": {}, \"created_at\": \"2026-12-03T10:29:00.694237+00:00\", \"spec\": {\"task\": \"anomaly_detection\", \"dataset_id\": \"tsb-dodgers\", \"algorithm_id\": \"registered-anomaly_detection-IForest\", \"preprocessor_id\": \"none\", \"params\": {\"win_len\": 1, \"n_estimators\": 100, \"contamination\": 0.1, \"seed\": 0}, \"preprocessor_params\": {}}, \"multiseries\": true, \"series\": [{\"name\": \"101-freeway-traffic.test.out\", \"artifact\": \"series/0000/model.zip\"}], \"artifacts\": {\"model\": null, \"preprocessor\": null}}}, \"preprocessor\": {\"id\": \"none\", \"name\": \"Identity / none\", \"task\": \"all\", \"module\": null, \"enabled\": true, \"curated\": true, \"params\": {}}, \"duration_ms\": 6535.3, \"log\": [\"Selected dataset: TSB-UAD Dodgers (1 series)\", \"Selected preprocessor: Identity / none\", \"Selected model: bench-detection-native-iforest-dodgers-auc (sktime backend, algorithm: registered-anomaly_detection-IForest, created: 2026-12-03T10:29:00.694237+00:00)\", \"Multi-series eval: 1 series, AUC-ROC=0.6403\", \"Finished in 6535.3 ms\"]}, \"error\": null}\n"
+}

@@ -1,0 +1,39 @@
+{
+  "id": "clustering-tsdbscan-coffee",
+  "task": "clustering",
+  "ran_at": "2026-12-03T10:46:27.168849+00:00",
+  "train_command": "libraryts train --algorithm registered-clustering-TimeSeriesDBSCAN --dataset coffee-cl --model-id bench-clustering-tsdbscan-coffee --param eps=1 --param fit_on=all --param leaf_size=30 --param min_samples=5",
+  "run_command": "libraryts run --model-id bench-clustering-tsdbscan-coffee --compact",
+  "python": "/opt/sktime-venv/bin/python",
+  "returncode": 0,
+  "duration_s": 24.21,
+  "values": {
+    "ARI": 0.14477409411488784,
+    "NMI": 0.260671109645095
+  },
+  "per_metric": {
+    "ARI": {
+      "gt": 0.144774,
+      "value": 0.14477409411488784,
+      "delta": 0.0,
+      "delta_rel": 1e-06,
+      "status": "reproduced"
+    },
+    "NMI": {
+      "gt": 0.260671,
+      "value": 0.260671109645095,
+      "delta": 0.0,
+      "delta_rel": 0.0,
+      "status": "reproduced"
+    }
+  },
+  "status": "reproduced",
+  "metrics": {
+    "ARI": 0.14477409411488784,
+    "NMI": 0.260671109645095,
+    "Clusters": 2,
+    "Largest Cluster": 46
+  },
+  "error": null,
+  "stdout_tail": "run_id\": \"e782e8c820f8\", \"spec\": {\"task\": \"clustering\", \"dataset_id\": \"coffee-cl\", \"algorithm_id\": \"sktime-trained:bench-clustering-tsdbscan-coffee\", \"preprocessor_id\": \"none\", \"params\": {}}, \"task\": \"clustering\", \"dataset\": {\"id\": \"coffee-cl\", \"name\": \"Coffee (labels for ARI)\", \"task\": \"clustering\", \"source\": \"ucr_uea\", \"loader\": \"sktime.datasets.load_UCR_UEA_dataset\", \"ucr_name\": \"Coffee\", \"enabled\": true, \"online\": true}, \"algorithm\": {\"id\": \"sktime-trained:bench-clustering-tsdbscan-coffee\", \"name\": \"TimeSeriesDBSCAN (trained: bench-clustering-tsdbscan-coffee)\", \"task\": \"clustering\", \"module\": \"sktime.clustering.dbscan.TimeSeriesDBSCAN\", \"curated\": false, \"trained\": true, \"backend\": \"sktime\", \"model_dir\": \"/chatts/Project/sktime/playground/models/bench-clustering-tsdbscan-coffee\", \"manifest\": {\"model_id\": \"bench-clustering-tsdbscan-coffee\", \"backend\": \"sktime\", \"task\": \"clustering\", \"algorithm_id\": \"registered-clustering-TimeSeriesDBSCAN\", \"algorithm_name\": \"TimeSeriesDBSCAN\", \"module\": \"sktime.clustering.dbscan.TimeSeriesDBSCAN\", \"params\": {\"eps\": 1, \"leaf_size\": 30, \"min_samples\": 5}, \"eval_params\": {\"fit_on\": \"all\"}, \"created_at\": \"2026-12-03T10:46:17.092182+00:00\", \"spec\": {\"task\": \"clustering\", \"dataset_id\": \"coffee-cl\", \"algorithm_id\": \"registered-clustering-TimeSeriesDBSCAN\", \"preprocessor_id\": \"none\", \"params\": {\"eps\": 1, \"fit_on\": \"all\", \"leaf_size\": 30, \"min_samples\": 5}, \"preprocessor_params\": {}}, \"artifacts\": {\"model\": \"model.zip\", \"preprocessor\": null}}}, \"preprocessor\": {\"id\": \"none\", \"name\": \"Identity / none\", \"task\": \"all\", \"module\": null, \"enabled\": true, \"curated\": true, \"params\": {}}, \"duration_ms\": 9128.0, \"log\": [\"Selected dataset: Coffee (labels for ARI)\", \"Selected preprocessor: Identity / none\", \"Selected model: bench-clustering-tsdbscan-coffee (sktime backend, algorithm: registered-clustering-TimeSeriesDBSCAN, created: 2026-12-03T10:46:17.092182+00:00)\", \"Loaded UCR/UEA Coffee train=28 test=28\", \"Finished in 9128.0 ms\"]}, \"error\": null}\n"
+}

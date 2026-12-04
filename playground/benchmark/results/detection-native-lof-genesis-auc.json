@@ -1,0 +1,32 @@
+{
+  "id": "detection-native-lof-genesis-auc",
+  "task": "anomaly_detection",
+  "ran_at": "2026-12-03T09:18:30.133760+00:00",
+  "train_command": "libraryts train --algorithm LOF --dataset tsb-genesis --model-id bench-detection-native-lof-genesis-auc --param contamination=0.1 --param n_neighbors=20",
+  "run_command": "libraryts run --model-id bench-detection-native-lof-genesis-auc --compact",
+  "python": "/opt/sktime-venv/bin/python",
+  "returncode": 0,
+  "duration_s": 35.01,
+  "values": {
+    "AUC-ROC": 0.5167
+  },
+  "per_metric": {
+    "AUC-ROC": {
+      "gt": 0.68,
+      "value": 0.5167,
+      "delta": -0.1633,
+      "delta_rel": 0.240217,
+      "status": "deviation"
+    }
+  },
+  "status": "deviation",
+  "metrics": {
+    "AUC-ROC": 0.5166522366522367,
+    "Precision": 0.004305703930030956,
+    "Recall": 0.10999999999999999,
+    "F1": 0.00828323194552906,
+    "Series": 6
+  },
+  "error": null,
+  "stdout_tail": "r\": {\"id\": \"none\", \"name\": \"Identity / none\", \"task\": \"all\", \"module\": null, \"enabled\": true, \"curated\": true, \"params\": {}}, \"duration_ms\": 16919.7, \"log\": [\"Selected dataset: TSB-UAD Genesis (6 series)\", \"Selected preprocessor: Identity / none\", \"Selected model: bench-detection-native-lof-genesis-auc (sktime backend, algorithm: registered-anomaly_detection-LOF, created: 2026-12-03T09:18:12.403370+00:00)\", \"Multi-series eval: 6 series, AUC-ROC=0.5167\", \"Finished in 16919.7 ms\"]}, \"error\": null}"
+}

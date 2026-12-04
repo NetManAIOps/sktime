@@ -338,6 +338,276 @@
       "spec_params": {},
       "train_command": "libraryts train --algorithm CNNRegressor --dataset covid-3month --model-id bench-regression-cnn-covid3month --param avg_pool_size=3 --param batch_size=16 --param kernel_size=7 --param n_conv_layers=2 --param n_epochs=2000 --param random_state=0",
       "run_command": "libraryts run --model-id bench-regression-cnn-covid3month --compact"
+    },
+    {
+      "id": "regression-ctsf-covid3month",
+      "algorithm": "ComposableTimeSeriesForestRegressor",
+      "algorithm_name": "ComposableTimeSeriesForest",
+      "dataset": "covid-3month",
+      "dataset_name": "Covid3Month (TSER archive)",
+      "window": "default split",
+      "metrics": {
+        "RMSE": 0.03979657
+      },
+      "settings": "TSER archive default train/test split (140/61); Time Series Forest regressor, 500 trees over random intervals with mean/std/slope summary features (paper configuration); RMSE on the default split = fold 0 of the official 30-resample results",
+      "source": {
+        "title": "Unsupervised Feature Based Algorithms for Time Series Extrinsic Regression (Guijo-Rubio, Middlehurst, Arcencio, Furtado Silva, Bagnall) — official results files",
+        "venue": "Data Mining and Knowledge Discovery 38, 2024 / tser-archive-expansion-2024",
+        "url": "https://github.com/time-series-machine-learning/tser-archive-expansion-2024/blob/main/results/figure_8/TSF_rmse.csv",
+        "locator": "results/figure_8/TSF_rmse.csv, row Covid3Month, fold 0 (default train/test split)"
+      },
+      "tolerance": {
+        "type": "relative",
+        "value": 0.25
+      },
+      "notes": "Paper runs aeon's TimeSeriesForestRegressor(n_estimators=500); libraryts runs sktime's ComposableTimeSeriesForestRegressor with the same 500-tree interval (mean/std/slope) design. Only the random interval draws differ; tolerance 25% relative covers that stochasticity.",
+      "spec_params": {
+        "n_estimators": 500,
+        "random_state": 7
+      },
+      "train_command": "libraryts train --algorithm ComposableTimeSeriesForestRegressor --dataset covid-3month --model-id bench-regression-ctsf-covid3month --param n_estimators=500 --param random_state=7 --param min_impurity_decrease=0 --param min_samples_leaf=1 --param min_samples_split=2 --param min_weight_fraction_leaf=0 --param verbose=0",
+      "run_command": "libraryts run --model-id bench-regression-ctsf-covid3month --compact"
+    },
+    {
+      "id": "regression-cntc-covid3month",
+      "algorithm": "registered-regression-CNTCRegressor",
+      "algorithm_name": "CNTCRegressor",
+      "dataset": "covid-3month",
+      "dataset_name": "Covid3Month (TSER archive)",
+      "window": "default split · 20 epochs",
+      "settings": "TSER archive default train/test split (140/61); CNTC deep regressor (Keras), n_epochs=20, batch_size=16, random_state=0 on raw Covid3Month.",
+      "source": {
+        "title": "libraryts baseline run (no public per-dataset values)",
+        "venue": "libraryts benchmark, this repository",
+        "url": "https://www.sktime.net/en/stable/api_reference/auto_generated/sktime.regression.deep_learning.cntc.CNTCRegressor.html",
+        "locator": "Measured 2026-12-03 via `libraryts train --algorithm registered-regression-CNTCRegressor --dataset covid-3month --model-id bench-regression-cntc-covid3month --param n_epochs=20 --param batch_size=16 --param random_state=0 --param dense_size=64 --param lstm_size=8 --param rnn_size=64` + `libraryts run --model-id bench-regression-cntc-covid3month --compact`; no public per-dataset RMSE exists for this dataset/protocol"
+      },
+      "tolerance": {
+        "type": "relative",
+        "value": 0.4
+      },
+      "notes": "CNTC deep regressor (Keras), n_epochs=20, batch_size=16, random_state=0 on raw Covid3Month. Groundtruth is a CPU-budgeted libraryts baseline run (20 epochs; stochastic training).",
+      "spec_params": {
+        "n_epochs": 20,
+        "batch_size": 16,
+        "random_state": 0
+      },
+      "train_command": "libraryts train --algorithm registered-regression-CNTCRegressor --dataset covid-3month --model-id bench-regression-cntc-covid3month --param n_epochs=20 --param batch_size=16 --param random_state=0 --param dense_size=64 --param lstm_size=8 --param rnn_size=64",
+      "run_command": "libraryts run --model-id bench-regression-cntc-covid3month --compact",
+      "metrics": {
+        "RMSE": 1.093541
+      }
+    },
+    {
+      "id": "regression-lstmfcn-covid3month",
+      "algorithm": "registered-regression-LSTMFCNRegressor",
+      "algorithm_name": "LSTMFCNRegressor",
+      "dataset": "covid-3month",
+      "dataset_name": "Covid3Month (TSER archive)",
+      "window": "default split · 20 epochs",
+      "settings": "TSER archive default train/test split (140/61); LSTM-FCN deep regressor (Keras), n_epochs=20, batch_size=16, random_state=0 on raw Covid3Month.",
+      "source": {
+        "title": "libraryts baseline run (no public per-dataset values)",
+        "venue": "libraryts benchmark, this repository",
+        "url": "https://www.sktime.net/en/stable/api_reference/auto_generated/sktime.regression.deep_learning.lstmfcn.LSTMFCNRegressor.html",
+        "locator": "Measured 2026-12-03 via `libraryts train --algorithm registered-regression-LSTMFCNRegressor --dataset covid-3month --model-id bench-regression-lstmfcn-covid3month --param n_epochs=20 --param batch_size=16 --param random_state=0 --param dropout=0.8 --param lstm_size=8 --param verbose=0` + `libraryts run --model-id bench-regression-lstmfcn-covid3month --compact`; no public per-dataset RMSE exists for this dataset/protocol"
+      },
+      "tolerance": {
+        "type": "relative",
+        "value": 0.4
+      },
+      "notes": "LSTM-FCN deep regressor (Keras), n_epochs=20, batch_size=16, random_state=0 on raw Covid3Month. Groundtruth is a CPU-budgeted libraryts baseline run (20 epochs; stochastic training).",
+      "spec_params": {
+        "n_epochs": 20,
+        "batch_size": 16,
+        "random_state": 0
+      },
+      "train_command": "libraryts train --algorithm registered-regression-LSTMFCNRegressor --dataset covid-3month --model-id bench-regression-lstmfcn-covid3month --param n_epochs=20 --param batch_size=16 --param random_state=0 --param dropout=0.8 --param lstm_size=8 --param verbose=0",
+      "run_command": "libraryts run --model-id bench-regression-lstmfcn-covid3month --compact",
+      "metrics": {
+        "RMSE": 0.099441
+      }
+    },
+    {
+      "id": "regression-macnn-covid3month",
+      "algorithm": "registered-regression-MACNNRegressor",
+      "algorithm_name": "MACNNRegressor",
+      "dataset": "covid-3month",
+      "dataset_name": "Covid3Month (TSER archive)",
+      "window": "default split · 20 epochs",
+      "settings": "TSER archive default train/test split (140/61); Multi-scale Attention CNN regressor (Keras), n_epochs=20, batch_size=16, random_state=0 on raw Covid3Month.",
+      "source": {
+        "title": "libraryts baseline run (no public per-dataset values)",
+        "venue": "libraryts benchmark, this repository",
+        "url": "https://www.sktime.net/en/stable/api_reference/auto_generated/sktime.regression.deep_learning.macnn.MACNNRegressor.html",
+        "locator": "Measured 2026-12-03 via `libraryts train --algorithm registered-regression-MACNNRegressor --dataset covid-3month --model-id bench-regression-macnn-covid3month --param n_epochs=20 --param batch_size=16 --param random_state=0 --param pool_size=3 --param reduction=16 --param repeats=2 --param strides=2` + `libraryts run --model-id bench-regression-macnn-covid3month --compact`; no public per-dataset RMSE exists for this dataset/protocol"
+      },
+      "tolerance": {
+        "type": "relative",
+        "value": 0.4
+      },
+      "notes": "Multi-scale Attention CNN regressor (Keras), n_epochs=20, batch_size=16, random_state=0 on raw Covid3Month. Groundtruth is a CPU-budgeted libraryts baseline run (20 epochs; stochastic training).",
+      "spec_params": {
+        "n_epochs": 20,
+        "batch_size": 16,
+        "random_state": 0
+      },
+      "train_command": "libraryts train --algorithm registered-regression-MACNNRegressor --dataset covid-3month --model-id bench-regression-macnn-covid3month --param n_epochs=20 --param batch_size=16 --param random_state=0 --param pool_size=3 --param reduction=16 --param repeats=2 --param strides=2",
+      "run_command": "libraryts run --model-id bench-regression-macnn-covid3month --compact",
+      "metrics": {
+        "RMSE": 0.048629
+      }
+    },
+    {
+      "id": "regression-mcdcnn-covid3month",
+      "algorithm": "registered-regression-MCDCNNRegressor",
+      "algorithm_name": "MCDCNNRegressor",
+      "dataset": "covid-3month",
+      "dataset_name": "Covid3Month (TSER archive)",
+      "window": "default split · 20 epochs",
+      "settings": "TSER archive default train/test split (140/61); MCDCNN deep regressor (Keras), n_epochs=20, batch_size=16, optimizer='adam', random_state=0. Note: default SGD(lr=0.01) diverges to NaN on unscaled Covid3Month (case counts ~1e6 vs ~0.04 targets); Adam produces finite predictions.",
+      "source": {
+        "title": "libraryts baseline run (no public per-dataset values)",
+        "venue": "libraryts benchmark, this repository",
+        "url": "https://www.sktime.net/en/stable/api_reference/auto_generated/sktime.regression.deep_learning.mcdcnn.MCDCNNRegressor.html",
+        "locator": "Measured 2026-12-03 via `libraryts train --algorithm registered-regression-MCDCNNRegressor --dataset covid-3month --model-id bench-regression-mcdcnn-covid3month --param n_epochs=20 --param batch_size=16 --param optimizer=adam --param random_state=0 --param dense_units=732 --param kernel_size=5 --param pool_size=2` + `libraryts run --model-id bench-regression-mcdcnn-covid3month --compact`; no public per-dataset RMSE exists for this dataset/protocol"
+      },
+      "tolerance": {
+        "type": "relative",
+        "value": 0.4
+      },
+      "notes": "MCDCNN deep regressor (Keras), n_epochs=20, batch_size=16, optimizer='adam', random_state=0. Note: default SGD(lr=0.01) diverges to NaN on unscaled Covid3Month (case counts ~1e6 vs ~0.04 targets); Adam produces finite predictions. Groundtruth is a CPU-budgeted libraryts baseline run (20 epochs; stochastic training).",
+      "spec_params": {
+        "n_epochs": 20,
+        "batch_size": 16,
+        "optimizer": "adam",
+        "random_state": 0
+      },
+      "train_command": "libraryts train --algorithm registered-regression-MCDCNNRegressor --dataset covid-3month --model-id bench-regression-mcdcnn-covid3month --param n_epochs=20 --param batch_size=16 --param optimizer=adam --param random_state=0 --param dense_units=732 --param kernel_size=5 --param pool_size=2",
+      "run_command": "libraryts run --model-id bench-regression-mcdcnn-covid3month --compact",
+      "metrics": {
+        "RMSE": 6.183835
+      }
+    },
+    {
+      "id": "regression-mlp-covid3month",
+      "algorithm": "registered-regression-MLPRegressor",
+      "algorithm_name": "MLPRegressor",
+      "dataset": "covid-3month",
+      "dataset_name": "Covid3Month (TSER archive)",
+      "window": "default split · 20 epochs",
+      "settings": "TSER archive default train/test split (140/61); MLP deep regressor (Keras), n_epochs=20, batch_size=16, random_state=0 on unscaled Covid3Month.",
+      "source": {
+        "title": "libraryts baseline run (no public per-dataset values)",
+        "venue": "libraryts benchmark, this repository",
+        "url": "https://www.sktime.net/en/stable/api_reference/auto_generated/sktime.regression.deep_learning.mlp.MLPRegressor.html",
+        "locator": "Measured 2026-12-03 via `libraryts train --algorithm registered-regression-MLPRegressor --dataset covid-3month --model-id bench-regression-mlp-covid3month --param n_epochs=20 --param batch_size=16 --param random_state=0` + `libraryts run --model-id bench-regression-mlp-covid3month --compact`; no public per-dataset RMSE exists for this dataset/protocol"
+      },
+      "tolerance": {
+        "type": "relative",
+        "value": 0.4
+      },
+      "notes": "MLP deep regressor (Keras), n_epochs=20, batch_size=16, random_state=0 on unscaled Covid3Month. Groundtruth is a CPU-budgeted libraryts baseline run (20 epochs; stochastic training).",
+      "spec_params": {
+        "n_epochs": 20,
+        "batch_size": 16,
+        "random_state": 0
+      },
+      "train_command": "libraryts train --algorithm registered-regression-MLPRegressor --dataset covid-3month --model-id bench-regression-mlp-covid3month --param n_epochs=20 --param batch_size=16 --param random_state=0",
+      "run_command": "libraryts run --model-id bench-regression-mlp-covid3month --compact",
+      "metrics": {
+        "RMSE": 32.691507
+      }
+    },
+    {
+      "id": "regression-simplernn-covid3month",
+      "algorithm": "registered-regression-SimpleRNNRegressor",
+      "algorithm_name": "SimpleRNNRegressor",
+      "dataset": "covid-3month",
+      "dataset_name": "Covid3Month (TSER archive)",
+      "window": "default split · 20 epochs",
+      "settings": "TSER archive default train/test split (140/61); SimpleRNN deep regressor (Keras), n_epochs=20, batch_size=16, random_state=0 on unscaled Covid3Month.",
+      "source": {
+        "title": "libraryts baseline run (no public per-dataset values)",
+        "venue": "libraryts benchmark, this repository",
+        "url": "https://www.sktime.net/en/stable/api_reference/auto_generated/sktime.regression.deep_learning.rnn.SimpleRNNRegressor.html",
+        "locator": "Measured 2026-12-03 via `libraryts train --algorithm registered-regression-SimpleRNNRegressor --dataset covid-3month --model-id bench-regression-simplernn-covid3month --param n_epochs=20 --param batch_size=16 --param random_state=0 --param dropout=0 --param units=6` + `libraryts run --model-id bench-regression-simplernn-covid3month --compact`; no public per-dataset RMSE exists for this dataset/protocol"
+      },
+      "tolerance": {
+        "type": "relative",
+        "value": 0.4
+      },
+      "notes": "SimpleRNN deep regressor (Keras), n_epochs=20, batch_size=16, random_state=0 on unscaled Covid3Month. Groundtruth is a CPU-budgeted libraryts baseline run (20 epochs; stochastic training).",
+      "spec_params": {
+        "n_epochs": 20,
+        "batch_size": 16,
+        "random_state": 0
+      },
+      "train_command": "libraryts train --algorithm registered-regression-SimpleRNNRegressor --dataset covid-3month --model-id bench-regression-simplernn-covid3month --param n_epochs=20 --param batch_size=16 --param random_state=0 --param dropout=0 --param units=6",
+      "run_command": "libraryts run --model-id bench-regression-simplernn-covid3month --compact",
+      "metrics": {
+        "RMSE": 89.907162
+      }
+    },
+    {
+      "id": "regression-simplernntorch-covid3month",
+      "algorithm": "registered-regression-SimpleRNNRegressorTorch",
+      "algorithm_name": "SimpleRNNRegressorTorch",
+      "dataset": "covid-3month",
+      "dataset_name": "Covid3Month (TSER archive)",
+      "window": "default split · 20 epochs",
+      "settings": "TSER archive default train/test split (140/61); SimpleRNNRegressorTorch (PyTorch), num_epochs=20, batch_size=16, random_state=0 on unscaled Covid3Month.",
+      "source": {
+        "title": "libraryts baseline run (no public per-dataset values)",
+        "venue": "libraryts benchmark, this repository",
+        "url": "https://www.sktime.net/en/stable/api_reference/auto_generated/sktime.regression.deep_learning.rnn.SimpleRNNRegressorTorch.html",
+        "locator": "Measured 2026-12-03 via `libraryts train --algorithm registered-regression-SimpleRNNRegressorTorch --dataset covid-3month --model-id bench-regression-simplernntorch-covid3month --param num_epochs=20 --param batch_size=16 --param random_state=0 --param dropout=0 --param fc_dropout=0 --param hidden_dim=6 --param lr=0.001 --param n_layers=1` + `libraryts run --model-id bench-regression-simplernntorch-covid3month --compact`; no public per-dataset RMSE exists for this dataset/protocol"
+      },
+      "tolerance": {
+        "type": "relative",
+        "value": 0.4
+      },
+      "notes": "SimpleRNNRegressorTorch (PyTorch), num_epochs=20, batch_size=16, random_state=0 on unscaled Covid3Month. Groundtruth is a CPU-budgeted libraryts baseline run (20 epochs; stochastic training).",
+      "spec_params": {
+        "num_epochs": 20,
+        "batch_size": 16,
+        "random_state": 0
+      },
+      "train_command": "libraryts train --algorithm registered-regression-SimpleRNNRegressorTorch --dataset covid-3month --model-id bench-regression-simplernntorch-covid3month --param num_epochs=20 --param batch_size=16 --param random_state=0 --param dropout=0 --param fc_dropout=0 --param hidden_dim=6 --param lr=0.001 --param n_layers=1",
+      "run_command": "libraryts run --model-id bench-regression-simplernntorch-covid3month --compact",
+      "metrics": {
+        "RMSE": 52.496292
+      }
+    },
+    {
+      "id": "regression-tapnet-covid3month",
+      "algorithm": "registered-regression-TapNetRegressor",
+      "algorithm_name": "TapNetRegressor",
+      "dataset": "covid-3month",
+      "dataset_name": "Covid3Month (TSER archive)",
+      "window": "default split · 20 epochs",
+      "settings": "TSER archive default train/test split (140/61); TapNet deep regressor (Keras), n_epochs=20, batch_size=16, random_state=0 on raw Covid3Month.",
+      "source": {
+        "title": "libraryts baseline run (no public per-dataset values)",
+        "venue": "libraryts benchmark, this repository",
+        "url": "https://www.sktime.net/en/stable/api_reference/auto_generated/sktime.regression.deep_learning.tapnet.TapNetRegressor.html",
+        "locator": "Measured 2026-12-03 via `libraryts train --algorithm registered-regression-TapNetRegressor --dataset covid-3month --model-id bench-regression-tapnet-covid3month --param n_epochs=20 --param batch_size=16 --param random_state=0 --param dilation=1 --param dropout=0.5 --param lstm_dropout=0.8` + `libraryts run --model-id bench-regression-tapnet-covid3month --compact`; no public per-dataset RMSE exists for this dataset/protocol"
+      },
+      "tolerance": {
+        "type": "relative",
+        "value": 0.4
+      },
+      "notes": "TapNet deep regressor (Keras), n_epochs=20, batch_size=16, random_state=0 on raw Covid3Month. Groundtruth is a CPU-budgeted libraryts baseline run (20 epochs; stochastic training).",
+      "spec_params": {
+        "n_epochs": 20,
+        "batch_size": 16,
+        "random_state": 0
+      },
+      "train_command": "libraryts train --algorithm registered-regression-TapNetRegressor --dataset covid-3month --model-id bench-regression-tapnet-covid3month --param n_epochs=20 --param batch_size=16 --param random_state=0 --param dilation=1 --param dropout=0.5 --param lstm_dropout=0.8",
+      "run_command": "libraryts run --model-id bench-regression-tapnet-covid3month --compact",
+      "metrics": {
+        "RMSE": 0.140703
+      }
     }
   ]
 }

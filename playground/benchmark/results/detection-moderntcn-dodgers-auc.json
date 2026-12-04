@@ -1,0 +1,32 @@
+{
+  "id": "detection-moderntcn-dodgers-auc",
+  "task": "anomaly_detection",
+  "ran_at": "2026-12-03T10:50:02.308841+00:00",
+  "train_command": "libraryts train --algorithm ModernTCN --dataset tsb-dodgers --model-id bench-detection-moderntcn-dodgers-auc --param epochs=2 --param batch_size=128 --param d_model=8 --param dropout=0.1 --param early_stop_delta=0 --param early_stop_patience=3 --param large_size=13 --param lr=0.0005 --param num_blocks=1 --param patch_size=4 --param patch_stride=2 --param seed=0 --param small_size=5 --param win_len=32",
+  "run_command": "libraryts run --model-id bench-detection-moderntcn-dodgers-auc --compact",
+  "python": "/opt/sktime-venv/bin/python",
+  "returncode": 0,
+  "duration_s": 31.23,
+  "values": {
+    "AUC-ROC": 0.39366526048018036
+  },
+  "per_metric": {
+    "AUC-ROC": {
+      "gt": 0.3937,
+      "value": 0.39366526048018036,
+      "delta": -3.5e-05,
+      "delta_rel": 8.8e-05,
+      "status": "reproduced"
+    }
+  },
+  "status": "reproduced",
+  "metrics": {
+    "AUC-ROC": 0.39366526048018036,
+    "Precision": 0.21428571428571427,
+    "Recall": 0.01924447612259444,
+    "F1": 0.03531720078482668,
+    "Series": 1
+  },
+  "error": null,
+  "stdout_tail": "s-auc\", \"name\": \"ModernTCN (trained: bench-detection-moderntcn-dodgers-auc)\", \"task\": \"anomaly_detection\", \"module\": \"sktime.detection.modern_tcn.ModernTCN\", \"curated\": false, \"trained\": true, \"backend\": \"sktime\", \"model_dir\": \"/chatts/Project/sktime/playground/models/bench-detection-moderntcn-dodgers-auc\", \"manifest\": {\"model_id\": \"bench-detection-moderntcn-dodgers-auc\", \"backend\": \"sktime\", \"task\": \"anomaly_detection\", \"algorithm_id\": \"registered-anomaly_detection-ModernTCN\", \"algorithm_name\": \"ModernTCN\", \"module\": \"sktime.detection.modern_tcn.ModernTCN\", \"params\": {\"epochs\": 2, \"batch_size\": 128, \"d_model\": 8, \"dropout\": 0.1, \"early_stop_delta\": 0, \"early_stop_patience\": 3, \"large_size\": 13, \"lr\": 0.0005, \"num_blocks\": 1, \"patch_size\": 4, \"patch_stride\": 2, \"seed\": 0, \"small_size\": 5, \"win_len\": 32}, \"eval_params\": {}, \"created_at\": \"2026-12-03T10:49:49.921923+00:00\", \"spec\": {\"task\": \"anomaly_detection\", \"dataset_id\": \"tsb-dodgers\", \"algorithm_id\": \"registered-anomaly_detection-ModernTCN\", \"preprocessor_id\": \"none\", \"params\": {\"epochs\": 2, \"batch_size\": 128, \"d_model\": 8, \"dropout\": 0.1, \"early_stop_delta\": 0, \"early_stop_patience\": 3, \"large_size\": 13, \"lr\": 0.0005, \"num_blocks\": 1, \"patch_size\": 4, \"patch_stride\": 2, \"seed\": 0, \"small_size\": 5, \"win_len\": 32}, \"preprocessor_params\": {}}, \"multiseries\": true, \"series\": [{\"name\": \"101-freeway-traffic.test.out\", \"artifact\": \"series/0000/model.zip\"}], \"artifacts\": {\"model\": null, \"preprocessor\": null}}}, \"preprocessor\": {\"id\": \"none\", \"name\": \"Identity / none\", \"task\": \"all\", \"module\": null, \"enabled\": true, \"curated\": true, \"params\": {}}, \"duration_ms\": 10585.5, \"log\": [\"Selected dataset: TSB-UAD Dodgers (1 series)\", \"Selected preprocessor: Identity / none\", \"Selected model: bench-detection-moderntcn-dodgers-auc (sktime backend, algorithm: registered-anomaly_detection-ModernTCN, created: 2026-12-03T10:49:49.921923+00:00)\", \"Multi-series eval: 1 series, AUC-ROC=0.3937\", \"Finished in 10585.5 ms\"]}, \"error\": null}\n"
+}

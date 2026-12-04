@@ -1,0 +1,32 @@
+{
+  "id": "detection-native-knn-dodgers-auc",
+  "task": "anomaly_detection",
+  "ran_at": "2026-12-03T10:11:39.046689+00:00",
+  "train_command": "libraryts train --algorithm KNN --dataset tsb-dodgers --model-id bench-detection-native-knn-dodgers-auc --param contamination=0.1 --param n_neighbors=5",
+  "run_command": "libraryts run --model-id bench-detection-native-knn-dodgers-auc --compact",
+  "python": "/opt/sktime-venv/bin/python",
+  "returncode": 0,
+  "duration_s": 20.66,
+  "values": {
+    "AUC-ROC": 0.49982138072698046
+  },
+  "per_metric": {
+    "AUC-ROC": {
+      "gt": 0.4998,
+      "value": 0.49982138072698046,
+      "delta": 2.1e-05,
+      "delta_rel": 4.3e-05,
+      "status": "reproduced"
+    }
+  },
+  "status": "reproduced",
+  "metrics": {
+    "AUC-ROC": 0.49982138072698046,
+    "Precision": 0.0,
+    "Recall": 0.0,
+    "F1": 0.0,
+    "Series": 1
+  },
+  "error": null,
+  "stdout_tail": " {\"task\": \"anomaly_detection\", \"dataset_id\": \"tsb-dodgers\", \"algorithm_id\": \"sktime-trained:bench-detection-native-knn-dodgers-auc\", \"preprocessor_id\": \"none\", \"params\": {}}, \"task\": \"anomaly_detection\", \"dataset\": {\"id\": \"tsb-dodgers\", \"name\": \"TSB-UAD Dodgers (1 series)\", \"task\": \"anomaly_detection\", \"source\": \"tsb_uad\", \"series_dir\": \"TSB-UAD-Public/Dodgers\", \"enabled\": true}, \"algorithm\": {\"id\": \"sktime-trained:bench-detection-native-knn-dodgers-auc\", \"name\": \"KNN (trained: bench-detection-native-knn-dodgers-auc)\", \"task\": \"anomaly_detection\", \"module\": \"sktime.detection.knn.KNN\", \"curated\": false, \"trained\": true, \"backend\": \"sktime\", \"model_dir\": \"/chatts/Project/sktime/playground/models/bench-detection-native-knn-dodgers-auc\", \"manifest\": {\"model_id\": \"bench-detection-native-knn-dodgers-auc\", \"backend\": \"sktime\", \"task\": \"anomaly_detection\", \"algorithm_id\": \"registered-anomaly_detection-KNN\", \"algorithm_name\": \"KNN\", \"module\": \"sktime.detection.knn.KNN\", \"params\": {\"contamination\": 0.1, \"n_neighbors\": 5}, \"eval_params\": {}, \"created_at\": \"2026-12-03T10:11:29.813080+00:00\", \"spec\": {\"task\": \"anomaly_detection\", \"dataset_id\": \"tsb-dodgers\", \"algorithm_id\": \"registered-anomaly_detection-KNN\", \"preprocessor_id\": \"none\", \"params\": {\"contamination\": 0.1, \"n_neighbors\": 5}, \"preprocessor_params\": {}}, \"multiseries\": true, \"series\": [{\"name\": \"101-freeway-traffic.test.out\", \"artifact\": \"series/0000/model.zip\"}], \"artifacts\": {\"model\": null, \"preprocessor\": null}}}, \"preprocessor\": {\"id\": \"none\", \"name\": \"Identity / none\", \"task\": \"all\", \"module\": null, \"enabled\": true, \"curated\": true, \"params\": {}}, \"duration_ms\": 8396.4, \"log\": [\"Selected dataset: TSB-UAD Dodgers (1 series)\", \"Selected preprocessor: Identity / none\", \"Selected model: bench-detection-native-knn-dodgers-auc (sktime backend, algorithm: registered-anomaly_detection-KNN, created: 2026-12-03T10:11:29.813080+00:00)\", \"Multi-series eval: 1 series, AUC-ROC=0.4998\", \"Finished in 8396.4 ms\"]}, \"error\": null}\n"
+}

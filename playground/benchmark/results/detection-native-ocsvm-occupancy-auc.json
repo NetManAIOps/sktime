@@ -1,0 +1,32 @@
+{
+  "id": "detection-native-ocsvm-occupancy-auc",
+  "task": "anomaly_detection",
+  "ran_at": "2026-12-03T09:28:50.554505+00:00",
+  "train_command": "libraryts train --algorithm OCSVM --dataset tsb-occupancy --model-id bench-detection-native-ocsvm-occupancy-auc --param contamination=0.1 --param nu=0.5",
+  "run_command": "libraryts run --model-id bench-detection-native-ocsvm-occupancy-auc --compact",
+  "python": "/opt/sktime-venv/bin/python",
+  "returncode": 0,
+  "duration_s": 50.56,
+  "values": {
+    "AUC-ROC": 0.7757
+  },
+  "per_metric": {
+    "AUC-ROC": {
+      "gt": 0.66,
+      "value": 0.7757,
+      "delta": 0.1157,
+      "delta_rel": 0.175363,
+      "status": "reproduced"
+    }
+  },
+  "status": "reproduced",
+  "metrics": {
+    "AUC-ROC": 0.775739522580469,
+    "Precision": 0.6800573364461455,
+    "Recall": 0.23419194701013818,
+    "F1": 0.34283898579666305,
+    "Series": 10
+  },
+  "error": null,
+  "stdout_tail": " \"none\", \"name\": \"Identity / none\", \"task\": \"all\", \"module\": null, \"enabled\": true, \"curated\": true, \"params\": {}}, \"duration_ms\": 20850.2, \"log\": [\"Selected dataset: TSB-UAD Occupancy (10 series)\", \"Selected preprocessor: Identity / none\", \"Selected model: bench-detection-native-ocsvm-occupancy-auc (sktime backend, algorithm: registered-anomaly_detection-OCSVM, created: 2026-12-03T09:28:26.826838+00:00)\", \"Multi-series eval: 10 series, AUC-ROC=0.7757\", \"Finished in 20850.2 ms\"]}, \"error\": null}"
+}

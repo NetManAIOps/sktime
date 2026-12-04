@@ -1,0 +1,46 @@
+{
+  "id": "forecasting-arar-lynx-12",
+  "task": "forecasting",
+  "ran_at": "2026-12-03T07:08:20.106305+00:00",
+  "train_command": "libraryts train --algorithm registered-forecasting-ARARForecaster --dataset lynx --model-id bench-forecasting-arar-lynx-12 --param horizon=12 --param context_window=36",
+  "run_command": "libraryts run --model-id bench-forecasting-arar-lynx-12 --compact",
+  "python": "/opt/sktime-venv/bin/python",
+  "returncode": 0,
+  "duration_s": 40.86,
+  "values": {
+    "MSE": 377307.9888687283,
+    "MAE": 477.5925264147081,
+    "MAPE": 0.29742589868774494
+  },
+  "per_metric": {
+    "MSE": {
+      "gt": 377307.9889,
+      "value": 377307.9888687283,
+      "delta": -3.1e-05,
+      "delta_rel": 0.0,
+      "status": "reproduced"
+    },
+    "MAE": {
+      "gt": 477.5925,
+      "value": 477.5925264147081,
+      "delta": 2.6e-05,
+      "delta_rel": 0.0,
+      "status": "reproduced"
+    },
+    "MAPE": {
+      "gt": 0.2974,
+      "value": 0.29742589868774494,
+      "delta": 2.6e-05,
+      "delta_rel": 8.7e-05,
+      "status": "reproduced"
+    }
+  },
+  "status": "reproduced",
+  "metrics": {
+    "MAE": 477.5925264147081,
+    "MSE": 377307.9888687283,
+    "MAPE": 0.29742589868774494
+  },
+  "error": null,
+  "stdout_tail": "PE\": 0.29742589868774494}, \"summary\": \"Forecasted 12 steps with ARARForecaster (trained: bench-forecasting-arar-lynx-12).\", \"run_id\": \"b2d55ae05036\", \"spec\": {\"task\": \"forecasting\", \"dataset_id\": \"lynx\", \"algorithm_id\": \"sktime-trained:bench-forecasting-arar-lynx-12\", \"preprocessor_id\": \"none\", \"params\": {}}, \"task\": \"forecasting\", \"dataset\": {\"id\": \"lynx\", \"name\": \"Lynx\", \"task\": \"forecasting\", \"source\": \"local\", \"loader\": \"sktime.datasets.load_lynx\", \"enabled\": true}, \"algorithm\": {\"id\": \"sktime-trained:bench-forecasting-arar-lynx-12\", \"name\": \"ARARForecaster (trained: bench-forecasting-arar-lynx-12)\", \"task\": \"forecasting\", \"module\": \"sktime.forecasting.arar._arar_forecaster.ARARForecaster\", \"curated\": false, \"trained\": true, \"backend\": \"sktime\", \"model_dir\": \"/chatts/Project/sktime/playground/models/bench-forecasting-arar-lynx-12\", \"manifest\": {\"model_id\": \"bench-forecasting-arar-lynx-12\", \"backend\": \"sktime\", \"task\": \"forecasting\", \"algorithm_id\": \"registered-forecasting-ARARForecaster\", \"algorithm_name\": \"ARARForecaster\", \"module\": \"sktime.forecasting.arar._arar_forecaster.ARARForecaster\", \"params\": {}, \"eval_params\": {\"horizon\": 12, \"context_window\": 36}, \"created_at\": \"2026-12-03T07:08:00.700752+00:00\", \"spec\": {\"task\": \"forecasting\", \"dataset_id\": \"lynx\", \"algorithm_id\": \"registered-forecasting-ARARForecaster\", \"preprocessor_id\": \"none\", \"params\": {\"horizon\": 12, \"context_window\": 36}, \"preprocessor_params\": {}}, \"artifacts\": {\"model\": \"model.zip\", \"preprocessor\": null}}}, \"preprocessor\": {\"id\": \"none\", \"name\": \"Identity / none\", \"task\": \"all\", \"module\": null, \"enabled\": true, \"curated\": true, \"params\": {}}, \"duration_ms\": 17190.4, \"log\": [\"Selected dataset: Lynx\", \"Selected preprocessor: Identity / none\", \"Selected model: bench-forecasting-arar-lynx-12 (sktime backend, algorithm: registered-forecasting-ARARForecaster, created: 2026-12-03T07:08:00.700752+00:00)\", \"Loaded local forecasting dataset Lynx (114 rows)\", \"Finished in 17190.4 ms\"]}, \"error\": null}\n"
+}

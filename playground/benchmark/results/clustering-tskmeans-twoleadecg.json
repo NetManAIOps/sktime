@@ -1,0 +1,39 @@
+{
+  "id": "clustering-tskmeans-twoleadecg",
+  "task": "clustering",
+  "ran_at": "2026-12-03T07:24:47.596278+00:00",
+  "train_command": "libraryts train --algorithm ts-kmeans --dataset twoleadecg-cl --model-id bench-clustering-tskmeans-twoleadecg --param n_clusters=2 --param random_state=42",
+  "run_command": "libraryts run --model-id bench-clustering-tskmeans-twoleadecg --compact",
+  "python": "/opt/sktime-venv/bin/python",
+  "returncode": 0,
+  "duration_s": 49.64,
+  "values": {
+    "ARI": 0.022210649177526028,
+    "NMI": 0.01670728882913145
+  },
+  "per_metric": {
+    "ARI": {
+      "gt": 0.000859,
+      "value": 0.022210649177526028,
+      "delta": 0.021352,
+      "delta_rel": 24.856402,
+      "status": "reproduced"
+    },
+    "NMI": {
+      "gt": 0.001495,
+      "value": 0.01670728882913145,
+      "delta": 0.015212,
+      "delta_rel": 10.175444,
+      "status": "reproduced"
+    }
+  },
+  "status": "reproduced",
+  "metrics": {
+    "ARI": 0.022210649177526028,
+    "NMI": 0.01670728882913145,
+    "Clusters": 2,
+    "Largest Cluster": 572
+  },
+  "error": null,
+  "stdout_tail": "es with TimeSeriesKMeans (trained: bench-clustering-tskmeans-twoleadecg).\", \"run_id\": \"3eaa8f1f4eef\", \"spec\": {\"task\": \"clustering\", \"dataset_id\": \"twoleadecg-cl\", \"algorithm_id\": \"sktime-trained:bench-clustering-tskmeans-twoleadecg\", \"preprocessor_id\": \"none\", \"params\": {}}, \"task\": \"clustering\", \"dataset\": {\"id\": \"twoleadecg-cl\", \"name\": \"TwoLeadECG (labels for ARI)\", \"task\": \"clustering\", \"source\": \"ucr_uea\", \"loader\": \"sktime.datasets.load_UCR_UEA_dataset\", \"ucr_name\": \"TwoLeadECG\", \"enabled\": true, \"online\": true}, \"algorithm\": {\"id\": \"sktime-trained:bench-clustering-tskmeans-twoleadecg\", \"name\": \"TimeSeriesKMeans (trained: bench-clustering-tskmeans-twoleadecg)\", \"task\": \"clustering\", \"module\": \"sktime.clustering.k_means.TimeSeriesKMeans\", \"curated\": false, \"trained\": true, \"backend\": \"sktime\", \"model_dir\": \"/chatts/Project/sktime/playground/models/bench-clustering-tskmeans-twoleadecg\", \"manifest\": {\"model_id\": \"bench-clustering-tskmeans-twoleadecg\", \"backend\": \"sktime\", \"task\": \"clustering\", \"algorithm_id\": \"ts-kmeans\", \"algorithm_name\": \"TimeSeriesKMeans\", \"module\": \"sktime.clustering.k_means.TimeSeriesKMeans\", \"params\": {\"n_clusters\": 2, \"random_state\": 42}, \"eval_params\": {}, \"created_at\": \"2026-12-03T07:24:28.352134+00:00\", \"spec\": {\"task\": \"clustering\", \"dataset_id\": \"twoleadecg-cl\", \"algorithm_id\": \"ts-kmeans\", \"preprocessor_id\": \"none\", \"params\": {\"n_clusters\": 2, \"random_state\": 42}, \"preprocessor_params\": {}}, \"artifacts\": {\"model\": \"model.zip\", \"preprocessor\": null}}}, \"preprocessor\": {\"id\": \"none\", \"name\": \"Identity / none\", \"task\": \"all\", \"module\": null, \"enabled\": true, \"curated\": true, \"params\": {}}, \"duration_ms\": 17400.4, \"log\": [\"Selected dataset: TwoLeadECG (labels for ARI)\", \"Selected preprocessor: Identity / none\", \"Selected model: bench-clustering-tskmeans-twoleadecg (sktime backend, algorithm: ts-kmeans, created: 2026-12-03T07:24:28.352134+00:00)\", \"Loaded UCR/UEA TwoLeadECG train=23 test=1139\", \"Finished in 17400.4 ms\"]}, \"error\": null}\n"
+}

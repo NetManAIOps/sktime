@@ -1,0 +1,46 @@
+{
+  "id": "forecasting-recursivetabular-airline-12",
+  "task": "forecasting",
+  "ran_at": "2026-12-03T10:33:03.278135+00:00",
+  "train_command": "libraryts train --algorithm registered-forecasting-RecursiveTabularRegressionForecaster --dataset airline --model-id bench-forecasting-recursivetabular-airline-12 --param horizon=12 --param estimator='{\"estimator\":{\"module\":\"sklearn.linear_model.Ridge\"}}' --param context_window=36 --param window_length=10",
+  "run_command": "libraryts run --model-id bench-forecasting-recursivetabular-airline-12 --compact",
+  "python": "/opt/sktime-venv/bin/python",
+  "returncode": 0,
+  "duration_s": 25.87,
+  "values": {
+    "MSE": 1798.7483807895526,
+    "MAE": 38.071862878268824,
+    "MAPE": 0.08239282576172198
+  },
+  "per_metric": {
+    "MSE": {
+      "gt": 1798.748381,
+      "value": 1798.7483807895526,
+      "delta": -0.0,
+      "delta_rel": 0.0,
+      "status": "reproduced"
+    },
+    "MAE": {
+      "gt": 38.071863,
+      "value": 38.071862878268824,
+      "delta": -0.0,
+      "delta_rel": 0.0,
+      "status": "reproduced"
+    },
+    "MAPE": {
+      "gt": 0.082393,
+      "value": 0.08239282576172198,
+      "delta": -0.0,
+      "delta_rel": 2e-06,
+      "status": "reproduced"
+    }
+  },
+  "status": "reproduced",
+  "metrics": {
+    "MAE": 38.071862878268824,
+    "MSE": 1798.7483807895526,
+    "MAPE": 0.08239282576172198
+  },
+  "error": null,
+  "stdout_tail": ": \"sktime.datasets.load_airline\", \"enabled\": true, \"default\": true}, \"algorithm\": {\"id\": \"sktime-trained:bench-forecasting-recursivetabular-airline-12\", \"name\": \"RecursiveTabularRegressionForecaster (trained: bench-forecasting-recursivetabular-airline-12)\", \"task\": \"forecasting\", \"module\": \"sktime.forecasting.compose._reduce.RecursiveTabularRegressionForecaster\", \"curated\": false, \"trained\": true, \"backend\": \"sktime\", \"model_dir\": \"/chatts/Project/sktime/playground/models/bench-forecasting-recursivetabular-airline-12\", \"manifest\": {\"model_id\": \"bench-forecasting-recursivetabular-airline-12\", \"backend\": \"sktime\", \"task\": \"forecasting\", \"algorithm_id\": \"registered-forecasting-RecursiveTabularRegressionForecaster\", \"algorithm_name\": \"RecursiveTabularRegressionForecaster\", \"module\": \"sktime.forecasting.compose._reduce.RecursiveTabularRegressionForecaster\", \"params\": {\"estimator\": {\"estimator\": {\"module\": \"sklearn.linear_model.Ridge\"}}, \"window_length\": 10}, \"eval_params\": {\"horizon\": 12, \"context_window\": 36}, \"created_at\": \"2026-12-03T10:32:51.612008+00:00\", \"spec\": {\"task\": \"forecasting\", \"dataset_id\": \"airline\", \"algorithm_id\": \"registered-forecasting-RecursiveTabularRegressionForecaster\", \"preprocessor_id\": \"none\", \"params\": {\"horizon\": 12, \"estimator\": {\"estimator\": {\"module\": \"sklearn.linear_model.Ridge\"}}, \"context_window\": 36, \"window_length\": 10}, \"preprocessor_params\": {}}, \"artifacts\": {\"model\": \"model.zip\", \"preprocessor\": null}}}, \"preprocessor\": {\"id\": \"none\", \"name\": \"Identity / none\", \"task\": \"all\", \"module\": null, \"enabled\": true, \"curated\": true, \"params\": {}}, \"duration_ms\": 10730.8, \"log\": [\"Selected dataset: Airline\", \"Selected preprocessor: Identity / none\", \"Selected model: bench-forecasting-recursivetabular-airline-12 (sktime backend, algorithm: registered-forecasting-RecursiveTabularRegressionForecaster, created: 2026-12-03T10:32:51.612008+00:00)\", \"Loaded local forecasting dataset Airline (144 rows)\", \"Finished in 10730.8 ms\"]}, \"error\": null}\n"
+}

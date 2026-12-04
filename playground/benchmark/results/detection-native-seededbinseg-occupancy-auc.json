@@ -1,0 +1,32 @@
+{
+  "id": "detection-native-seededbinseg-occupancy-auc",
+  "task": "anomaly_detection",
+  "ran_at": "2026-12-03T10:26:09.943374+00:00",
+  "train_command": "libraryts train --algorithm SeededBinarySegmentation --dataset tsb-occupancy --model-id bench-detection-native-seededbinseg-occupancy-auc",
+  "run_command": "libraryts run --model-id bench-detection-native-seededbinseg-occupancy-auc --compact",
+  "python": "/opt/sktime-venv/bin/python",
+  "returncode": 0,
+  "duration_s": 39.83,
+  "values": {
+    "AUC-ROC": 0.5225904229221376
+  },
+  "per_metric": {
+    "AUC-ROC": {
+      "gt": 0.5226,
+      "value": 0.5225904229221376,
+      "delta": -1e-05,
+      "delta_rel": 1.8e-05,
+      "status": "reproduced"
+    }
+  },
+  "status": "reproduced",
+  "metrics": {
+    "AUC-ROC": 0.5225904229221376,
+    "Precision": 0.40585102427410413,
+    "Recall": 0.06420353317320601,
+    "F1": 0.10622727551387727,
+    "Series": 10
+  },
+  "error": null,
+  "stdout_tail": "uc\", \"backend\": \"sktime\", \"task\": \"anomaly_detection\", \"algorithm_id\": \"registered-anomaly_detection-SeededBinarySegmentation\", \"algorithm_name\": \"SeededBinarySegmentation\", \"module\": \"skchange.change_detectors._seeded_binseg.SeededBinarySegmentation\", \"params\": {}, \"eval_params\": {}, \"created_at\": \"2026-12-03T10:25:45.922096+00:00\", \"spec\": {\"task\": \"anomaly_detection\", \"dataset_id\": \"tsb-occupancy\", \"algorithm_id\": \"registered-anomaly_detection-SeededBinarySegmentation\", \"preprocessor_id\": \"none\", \"params\": {}, \"preprocessor_params\": {}}, \"multiseries\": true, \"series\": [{\"name\": \"room-occupancy-0.test.csv@1.out\", \"artifact\": \"series/0000/model.zip\"}, {\"name\": \"room-occupancy-0.test.csv@2.out\", \"artifact\": \"series/0001/model.zip\"}, {\"name\": \"room-occupancy-0.test.csv@3.out\", \"artifact\": \"series/0002/model.zip\"}, {\"name\": \"room-occupancy-0.test.csv@4.out\", \"artifact\": \"series/0003/model.zip\"}, {\"name\": \"room-occupancy-0.test.csv@5.out\", \"artifact\": \"series/0004/model.zip\"}, {\"name\": \"room-occupancy-1.test.csv@3.out\", \"artifact\": \"series/0005/model.zip\"}, {\"name\": \"room-occupancy-1.test.csv@4.out\", \"artifact\": \"series/0006/model.zip\"}, {\"name\": \"room-occupancy.train.csv@3.out\", \"artifact\": \"series/0007/model.zip\"}, {\"name\": \"room-occupancy.train.csv@4.out\", \"artifact\": \"series/0008/model.zip\"}, {\"name\": \"room-occupancy.train.csv@5.out\", \"artifact\": \"series/0009/model.zip\"}], \"artifacts\": {\"model\": null, \"preprocessor\": null}}}, \"preprocessor\": {\"id\": \"none\", \"name\": \"Identity / none\", \"task\": \"all\", \"module\": null, \"enabled\": true, \"curated\": true, \"params\": {}}, \"duration_ms\": 22954.7, \"log\": [\"Selected dataset: TSB-UAD Occupancy (10 series)\", \"Selected preprocessor: Identity / none\", \"Selected model: bench-detection-native-seededbinseg-occupancy-auc (sktime backend, algorithm: registered-anomaly_detection-SeededBinarySegmentation, created: 2026-12-03T10:25:45.922096+00:00)\", \"Multi-series eval: 10 series, AUC-ROC=0.5226\", \"Finished in 22954.7 ms\"]}, \"error\": null}\n"
+}

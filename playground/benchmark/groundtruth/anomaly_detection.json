@@ -1490,6 +1490,1338 @@
       "spec_params": {},
       "train_command": "libraryts train --algorithm PyODECODDetector --dataset tsb-genesis --model-id bench-detection-ecod-genesis-auc --param contamination=0.1",
       "run_command": "libraryts run --model-id bench-detection-ecod-genesis-auc --compact"
+    },
+    {
+      "id": "detection-native-hbos-dodgers-auc",
+      "algorithm": "HBOS",
+      "algorithm_name": "HBOS",
+      "dataset": "tsb-dodgers",
+      "dataset_name": "Dodgers (TSB-UAD, 1 series)",
+      "window": "per-series · dataset average",
+      "metrics": {
+        "AUC-ROC": 0.3
+      },
+      "settings": "Unsupervised fit per series; detector applied point-wise to raw 1-D values; point-wise AUC-ROC averaged over Dodgers (TSB-UAD, 1 series)",
+      "source": {
+        "title": "TSB-UAD: An End-to-End Benchmark Suite for Univariate Time-Series Anomaly Detection (Paparrizos et al.)",
+        "venue": "PVLDB 15(8):1697-1711, 2022",
+        "url": "https://github.com/TheDatumOrg/TSB-UAD",
+        "locator": "README 'Overall Results' table, row Dodgers, column HBOS (AUC 0.3, F 0.00)"
+      },
+      "tolerance": {
+        "type": "absolute",
+        "value": 0.15
+      },
+      "notes": "Native sktime.detection.hbos.HBOS (PyOD-backed). Groundtruth is TSB-UAD's windowed HBOS column (FFT-length sliding-window embedding, min-max score normalization), whereas libraryts runs the detector point-wise on raw 1-D values (no window embedding). The per-series dataset average protocol matches TSB-UAD.",
+      "spec_params": {},
+      "train_command": "libraryts train --algorithm HBOS --dataset tsb-dodgers --model-id bench-detection-native-hbos-dodgers-auc --param contamination=0.1 --param n_bins=10",
+      "run_command": "libraryts run --model-id bench-detection-native-hbos-dodgers-auc --compact"
+    },
+    {
+      "id": "detection-native-hbos-genesis-auc",
+      "algorithm": "HBOS",
+      "algorithm_name": "HBOS",
+      "dataset": "tsb-genesis",
+      "dataset_name": "Genesis (TSB-UAD, 6 series)",
+      "window": "per-series · dataset average",
+      "metrics": {
+        "AUC-ROC": 0.59
+      },
+      "settings": "Unsupervised fit per series; detector applied point-wise to raw 1-D values; point-wise AUC-ROC averaged over Genesis (TSB-UAD, 6 series)",
+      "source": {
+        "title": "TSB-UAD: An End-to-End Benchmark Suite for Univariate Time-Series Anomaly Detection (Paparrizos et al.)",
+        "venue": "PVLDB 15(8):1697-1711, 2022",
+        "url": "https://github.com/TheDatumOrg/TSB-UAD",
+        "locator": "README 'Overall Results' table, row Genesis, column HBOS (AUC 0.59, F 0.00)"
+      },
+      "tolerance": {
+        "type": "absolute",
+        "value": 0.15
+      },
+      "notes": "Native sktime.detection.hbos.HBOS (PyOD-backed). Groundtruth is TSB-UAD's windowed HBOS column (FFT-length sliding-window embedding, min-max score normalization), whereas libraryts runs the detector point-wise on raw 1-D values (no window embedding). The per-series dataset average protocol matches TSB-UAD.",
+      "spec_params": {},
+      "train_command": "libraryts train --algorithm HBOS --dataset tsb-genesis --model-id bench-detection-native-hbos-genesis-auc --param contamination=0.1 --param n_bins=10",
+      "run_command": "libraryts run --model-id bench-detection-native-hbos-genesis-auc --compact"
+    },
+    {
+      "id": "detection-native-hbos-occupancy-auc",
+      "algorithm": "HBOS",
+      "algorithm_name": "HBOS",
+      "dataset": "tsb-occupancy",
+      "dataset_name": "Occupancy (TSB-UAD, 10 series)",
+      "window": "per-series · dataset average",
+      "metrics": {
+        "AUC-ROC": 0.89
+      },
+      "settings": "Unsupervised fit per series; detector applied point-wise to raw 1-D values; point-wise AUC-ROC averaged over Occupancy (TSB-UAD, 10 series)",
+      "source": {
+        "title": "TSB-UAD: An End-to-End Benchmark Suite for Univariate Time-Series Anomaly Detection (Paparrizos et al.)",
+        "venue": "PVLDB 15(8):1697-1711, 2022",
+        "url": "https://github.com/TheDatumOrg/TSB-UAD",
+        "locator": "README 'Overall Results' table, row Occupancy, column HBOS (AUC 0.89, F 0.02)"
+      },
+      "tolerance": {
+        "type": "absolute",
+        "value": 0.15
+      },
+      "notes": "Native sktime.detection.hbos.HBOS (PyOD-backed). Groundtruth is TSB-UAD's windowed HBOS column (FFT-length sliding-window embedding, min-max score normalization), whereas libraryts runs the detector point-wise on raw 1-D values (no window embedding). The per-series dataset average protocol matches TSB-UAD.",
+      "spec_params": {},
+      "train_command": "libraryts train --algorithm HBOS --dataset tsb-occupancy --model-id bench-detection-native-hbos-occupancy-auc --param contamination=0.1 --param n_bins=10",
+      "run_command": "libraryts run --model-id bench-detection-native-hbos-occupancy-auc --compact"
+    },
+    {
+      "id": "detection-native-hbos-mgab-auc",
+      "algorithm": "HBOS",
+      "algorithm_name": "HBOS",
+      "dataset": "tsb-mgab",
+      "dataset_name": "MGAB (TSB-UAD, 10 series)",
+      "window": "per-series · dataset average",
+      "metrics": {
+        "AUC-ROC": 0.54
+      },
+      "settings": "Unsupervised fit per series; detector applied point-wise to raw 1-D values; point-wise AUC-ROC averaged over MGAB (TSB-UAD, 10 series)",
+      "source": {
+        "title": "TSB-UAD: An End-to-End Benchmark Suite for Univariate Time-Series Anomaly Detection (Paparrizos et al.)",
+        "venue": "PVLDB 15(8):1697-1711, 2022",
+        "url": "https://github.com/TheDatumOrg/TSB-UAD",
+        "locator": "README 'Overall Results' table, row MGAB, column HBOS (AUC 0.54, F 0.00)"
+      },
+      "tolerance": {
+        "type": "absolute",
+        "value": 0.15
+      },
+      "notes": "Native sktime.detection.hbos.HBOS (PyOD-backed). Groundtruth is TSB-UAD's windowed HBOS column (FFT-length sliding-window embedding, min-max score normalization), whereas libraryts runs the detector point-wise on raw 1-D values (no window embedding). The per-series dataset average protocol matches TSB-UAD.",
+      "spec_params": {},
+      "train_command": "libraryts train --algorithm HBOS --dataset tsb-mgab --model-id bench-detection-native-hbos-mgab-auc --param contamination=0.1 --param n_bins=10",
+      "run_command": "libraryts run --model-id bench-detection-native-hbos-mgab-auc --compact"
+    },
+    {
+      "id": "detection-native-hbos-nab-auc",
+      "algorithm": "HBOS",
+      "algorithm_name": "HBOS",
+      "dataset": "tsb-nab",
+      "dataset_name": "NAB (TSB-UAD, 58 series)",
+      "window": "per-series · dataset average",
+      "metrics": {
+        "AUC-ROC": 0.68
+      },
+      "settings": "Unsupervised fit per series; detector applied point-wise to raw 1-D values; point-wise AUC-ROC averaged over NAB (TSB-UAD, 58 series)",
+      "source": {
+        "title": "TSB-UAD: An End-to-End Benchmark Suite for Univariate Time-Series Anomaly Detection (Paparrizos et al.)",
+        "venue": "PVLDB 15(8):1697-1711, 2022",
+        "url": "https://github.com/TheDatumOrg/TSB-UAD",
+        "locator": "README 'Overall Results' table, row NAB, column HBOS (AUC 0.68, F 0.11)"
+      },
+      "tolerance": {
+        "type": "absolute",
+        "value": 0.15
+      },
+      "notes": "Native sktime.detection.hbos.HBOS (PyOD-backed). Groundtruth is TSB-UAD's windowed HBOS column (FFT-length sliding-window embedding, min-max score normalization), whereas libraryts runs the detector point-wise on raw 1-D values (no window embedding). The per-series dataset average protocol matches TSB-UAD.",
+      "spec_params": {},
+      "train_command": "libraryts train --algorithm HBOS --dataset tsb-nab --model-id bench-detection-native-hbos-nab-auc --param contamination=0.1 --param n_bins=10",
+      "run_command": "libraryts run --model-id bench-detection-native-hbos-nab-auc --compact"
+    },
+    {
+      "id": "detection-native-hbos-yahoo-auc",
+      "algorithm": "HBOS",
+      "algorithm_name": "HBOS",
+      "dataset": "tsb-yahoo",
+      "dataset_name": "YAHOO (TSB-UAD, 367 series)",
+      "window": "per-series · dataset average",
+      "metrics": {
+        "AUC-ROC": 0.57
+      },
+      "settings": "Unsupervised fit per series; detector applied point-wise to raw 1-D values; point-wise AUC-ROC averaged over YAHOO (TSB-UAD, 367 series)",
+      "source": {
+        "title": "TSB-UAD: An End-to-End Benchmark Suite for Univariate Time-Series Anomaly Detection (Paparrizos et al.)",
+        "venue": "PVLDB 15(8):1697-1711, 2022",
+        "url": "https://github.com/TheDatumOrg/TSB-UAD",
+        "locator": "README 'Overall Results' table, row YAHOO, column HBOS (AUC 0.57, F 0.07)"
+      },
+      "tolerance": {
+        "type": "absolute",
+        "value": 0.15
+      },
+      "notes": "Native sktime.detection.hbos.HBOS (PyOD-backed). Groundtruth is TSB-UAD's windowed HBOS column (FFT-length sliding-window embedding, min-max score normalization), whereas libraryts runs the detector point-wise on raw 1-D values (no window embedding). The per-series dataset average protocol matches TSB-UAD.",
+      "spec_params": {},
+      "train_command": "libraryts train --algorithm HBOS --dataset tsb-yahoo --model-id bench-detection-native-hbos-yahoo-auc --param contamination=0.1 --param n_bins=10",
+      "run_command": "libraryts run --model-id bench-detection-native-hbos-yahoo-auc --compact"
+    },
+    {
+      "id": "detection-native-lof-dodgers-auc",
+      "algorithm": "LOF",
+      "algorithm_name": "LOF",
+      "dataset": "tsb-dodgers",
+      "dataset_name": "Dodgers (TSB-UAD, 1 series)",
+      "window": "per-series · dataset average",
+      "metrics": {
+        "AUC-ROC": 0.54
+      },
+      "settings": "Unsupervised fit per series; detector applied point-wise to raw 1-D values; point-wise AUC-ROC averaged over Dodgers (TSB-UAD, 1 series)",
+      "source": {
+        "title": "TSB-UAD: An End-to-End Benchmark Suite for Univariate Time-Series Anomaly Detection (Paparrizos et al.)",
+        "venue": "PVLDB 15(8):1697-1711, 2022",
+        "url": "https://github.com/TheDatumOrg/TSB-UAD",
+        "locator": "README 'Overall Results' table, row Dodgers, column LOF (AUC 0.54, F 0.10)"
+      },
+      "tolerance": {
+        "type": "absolute",
+        "value": 0.15
+      },
+      "notes": "Native sktime.detection.lof.LOF (PyOD-backed). Groundtruth is TSB-UAD's windowed LOF column (FFT-length sliding-window embedding, min-max score normalization), whereas libraryts runs the detector point-wise on raw 1-D values (no window embedding). The per-series dataset average protocol matches TSB-UAD.",
+      "spec_params": {},
+      "train_command": "libraryts train --algorithm LOF --dataset tsb-dodgers --model-id bench-detection-native-lof-dodgers-auc --param contamination=0.1 --param n_neighbors=20",
+      "run_command": "libraryts run --model-id bench-detection-native-lof-dodgers-auc --compact"
+    },
+    {
+      "id": "detection-native-lof-genesis-auc",
+      "algorithm": "LOF",
+      "algorithm_name": "LOF",
+      "dataset": "tsb-genesis",
+      "dataset_name": "Genesis (TSB-UAD, 6 series)",
+      "window": "per-series · dataset average",
+      "metrics": {
+        "AUC-ROC": 0.68
+      },
+      "settings": "Unsupervised fit per series; detector applied point-wise to raw 1-D values; point-wise AUC-ROC averaged over Genesis (TSB-UAD, 6 series)",
+      "source": {
+        "title": "TSB-UAD: An End-to-End Benchmark Suite for Univariate Time-Series Anomaly Detection (Paparrizos et al.)",
+        "venue": "PVLDB 15(8):1697-1711, 2022",
+        "url": "https://github.com/TheDatumOrg/TSB-UAD",
+        "locator": "README 'Overall Results' table, row Genesis, column LOF (AUC 0.68, F 0.00)"
+      },
+      "tolerance": {
+        "type": "absolute",
+        "value": 0.15
+      },
+      "notes": "Native sktime.detection.lof.LOF (PyOD-backed). Groundtruth is TSB-UAD's windowed LOF column (FFT-length sliding-window embedding, min-max score normalization), whereas libraryts runs the detector point-wise on raw 1-D values (no window embedding). The per-series dataset average protocol matches TSB-UAD.",
+      "spec_params": {},
+      "train_command": "libraryts train --algorithm LOF --dataset tsb-genesis --model-id bench-detection-native-lof-genesis-auc --param contamination=0.1 --param n_neighbors=20",
+      "run_command": "libraryts run --model-id bench-detection-native-lof-genesis-auc --compact"
+    },
+    {
+      "id": "detection-native-lof-occupancy-auc",
+      "algorithm": "LOF",
+      "algorithm_name": "LOF",
+      "dataset": "tsb-occupancy",
+      "dataset_name": "Occupancy (TSB-UAD, 10 series)",
+      "window": "per-series · dataset average",
+      "metrics": {
+        "AUC-ROC": 0.53
+      },
+      "settings": "Unsupervised fit per series; detector applied point-wise to raw 1-D values; point-wise AUC-ROC averaged over Occupancy (TSB-UAD, 10 series)",
+      "source": {
+        "title": "TSB-UAD: An End-to-End Benchmark Suite for Univariate Time-Series Anomaly Detection (Paparrizos et al.)",
+        "venue": "PVLDB 15(8):1697-1711, 2022",
+        "url": "https://github.com/TheDatumOrg/TSB-UAD",
+        "locator": "README 'Overall Results' table, row Occupancy, column LOF (AUC 0.53, F 0.04)"
+      },
+      "tolerance": {
+        "type": "absolute",
+        "value": 0.15
+      },
+      "notes": "Native sktime.detection.lof.LOF (PyOD-backed). Groundtruth is TSB-UAD's windowed LOF column (FFT-length sliding-window embedding, min-max score normalization), whereas libraryts runs the detector point-wise on raw 1-D values (no window embedding). The per-series dataset average protocol matches TSB-UAD.",
+      "spec_params": {},
+      "train_command": "libraryts train --algorithm LOF --dataset tsb-occupancy --model-id bench-detection-native-lof-occupancy-auc --param contamination=0.1 --param n_neighbors=20",
+      "run_command": "libraryts run --model-id bench-detection-native-lof-occupancy-auc --compact"
+    },
+    {
+      "id": "detection-native-lof-mgab-auc",
+      "algorithm": "LOF",
+      "algorithm_name": "LOF",
+      "dataset": "tsb-mgab",
+      "dataset_name": "MGAB (TSB-UAD, 10 series)",
+      "window": "per-series · dataset average",
+      "metrics": {
+        "AUC-ROC": 0.96
+      },
+      "settings": "Unsupervised fit per series; detector applied point-wise to raw 1-D values; point-wise AUC-ROC averaged over MGAB (TSB-UAD, 10 series)",
+      "source": {
+        "title": "TSB-UAD: An End-to-End Benchmark Suite for Univariate Time-Series Anomaly Detection (Paparrizos et al.)",
+        "venue": "PVLDB 15(8):1697-1711, 2022",
+        "url": "https://github.com/TheDatumOrg/TSB-UAD",
+        "locator": "README 'Overall Results' table, row MGAB, column LOF (AUC 0.96, F 0.62)"
+      },
+      "tolerance": {
+        "type": "absolute",
+        "value": 0.15
+      },
+      "notes": "Native sktime.detection.lof.LOF (PyOD-backed). Groundtruth is TSB-UAD's windowed LOF column (FFT-length sliding-window embedding, min-max score normalization), whereas libraryts runs the detector point-wise on raw 1-D values (no window embedding). The per-series dataset average protocol matches TSB-UAD.",
+      "spec_params": {},
+      "train_command": "libraryts train --algorithm LOF --dataset tsb-mgab --model-id bench-detection-native-lof-mgab-auc --param contamination=0.1 --param n_neighbors=20",
+      "run_command": "libraryts run --model-id bench-detection-native-lof-mgab-auc --compact"
+    },
+    {
+      "id": "detection-native-lof-nab-auc",
+      "algorithm": "LOF",
+      "algorithm_name": "LOF",
+      "dataset": "tsb-nab",
+      "dataset_name": "NAB (TSB-UAD, 58 series)",
+      "window": "per-series · dataset average",
+      "metrics": {
+        "AUC-ROC": 0.48
+      },
+      "settings": "Unsupervised fit per series; detector applied point-wise to raw 1-D values; point-wise AUC-ROC averaged over NAB (TSB-UAD, 58 series)",
+      "source": {
+        "title": "TSB-UAD: An End-to-End Benchmark Suite for Univariate Time-Series Anomaly Detection (Paparrizos et al.)",
+        "venue": "PVLDB 15(8):1697-1711, 2022",
+        "url": "https://github.com/TheDatumOrg/TSB-UAD",
+        "locator": "README 'Overall Results' table, row NAB, column LOF (AUC 0.48, F 0.07)"
+      },
+      "tolerance": {
+        "type": "absolute",
+        "value": 0.15
+      },
+      "notes": "Native sktime.detection.lof.LOF (PyOD-backed). Groundtruth is TSB-UAD's windowed LOF column (FFT-length sliding-window embedding, min-max score normalization), whereas libraryts runs the detector point-wise on raw 1-D values (no window embedding). The per-series dataset average protocol matches TSB-UAD.",
+      "spec_params": {},
+      "train_command": "libraryts train --algorithm LOF --dataset tsb-nab --model-id bench-detection-native-lof-nab-auc --param contamination=0.1 --param n_neighbors=20",
+      "run_command": "libraryts run --model-id bench-detection-native-lof-nab-auc --compact"
+    },
+    {
+      "id": "detection-native-lof-yahoo-auc",
+      "algorithm": "LOF",
+      "algorithm_name": "LOF",
+      "dataset": "tsb-yahoo",
+      "dataset_name": "YAHOO (TSB-UAD, 367 series)",
+      "window": "per-series · dataset average",
+      "metrics": {
+        "AUC-ROC": 0.86
+      },
+      "settings": "Unsupervised fit per series; detector applied point-wise to raw 1-D values; point-wise AUC-ROC averaged over YAHOO (TSB-UAD, 367 series)",
+      "source": {
+        "title": "TSB-UAD: An End-to-End Benchmark Suite for Univariate Time-Series Anomaly Detection (Paparrizos et al.)",
+        "venue": "PVLDB 15(8):1697-1711, 2022",
+        "url": "https://github.com/TheDatumOrg/TSB-UAD",
+        "locator": "README 'Overall Results' table, row YAHOO, column LOF (AUC 0.86, F 0.11)"
+      },
+      "tolerance": {
+        "type": "absolute",
+        "value": 0.15
+      },
+      "notes": "Native sktime.detection.lof.LOF (PyOD-backed). Groundtruth is TSB-UAD's windowed LOF column (FFT-length sliding-window embedding, min-max score normalization), whereas libraryts runs the detector point-wise on raw 1-D values (no window embedding). The per-series dataset average protocol matches TSB-UAD.",
+      "spec_params": {},
+      "train_command": "libraryts train --algorithm LOF --dataset tsb-yahoo --model-id bench-detection-native-lof-yahoo-auc --param contamination=0.1 --param n_neighbors=20",
+      "run_command": "libraryts run --model-id bench-detection-native-lof-yahoo-auc --compact"
+    },
+    {
+      "id": "detection-native-ocsvm-genesis-auc",
+      "algorithm": "OCSVM",
+      "algorithm_name": "OCSVM",
+      "dataset": "tsb-genesis",
+      "dataset_name": "Genesis (TSB-UAD, 6 series)",
+      "window": "per-series · dataset average",
+      "metrics": {
+        "AUC-ROC": 0.7
+      },
+      "settings": "Unsupervised fit per series; detector applied point-wise to raw 1-D values; point-wise AUC-ROC averaged over Genesis (TSB-UAD, 6 series)",
+      "source": {
+        "title": "TSB-UAD: An End-to-End Benchmark Suite for Univariate Time-Series Anomaly Detection (Paparrizos et al.)",
+        "venue": "PVLDB 15(8):1697-1711, 2022",
+        "url": "https://github.com/TheDatumOrg/TSB-UAD",
+        "locator": "README 'Overall Results' table, row Genesis, column OCSVM (AUC 0.7, F 0.03)"
+      },
+      "tolerance": {
+        "type": "absolute",
+        "value": 0.15
+      },
+      "notes": "Native sktime.detection.ocsvm.OCSVM (PyOD-backed). Groundtruth is TSB-UAD's windowed OCSVM column (FFT-length sliding-window embedding, min-max score normalization), whereas libraryts runs the detector point-wise on raw 1-D values (no window embedding). The per-series dataset average protocol matches TSB-UAD.",
+      "spec_params": {},
+      "train_command": "libraryts train --algorithm OCSVM --dataset tsb-genesis --model-id bench-detection-native-ocsvm-genesis-auc --param contamination=0.1 --param nu=0.5",
+      "run_command": "libraryts run --model-id bench-detection-native-ocsvm-genesis-auc --compact"
+    },
+    {
+      "id": "detection-native-ocsvm-occupancy-auc",
+      "algorithm": "OCSVM",
+      "algorithm_name": "OCSVM",
+      "dataset": "tsb-occupancy",
+      "dataset_name": "Occupancy (TSB-UAD, 10 series)",
+      "window": "per-series · dataset average",
+      "metrics": {
+        "AUC-ROC": 0.66
+      },
+      "settings": "Unsupervised fit per series; detector applied point-wise to raw 1-D values; point-wise AUC-ROC averaged over Occupancy (TSB-UAD, 10 series)",
+      "source": {
+        "title": "TSB-UAD: An End-to-End Benchmark Suite for Univariate Time-Series Anomaly Detection (Paparrizos et al.)",
+        "venue": "PVLDB 15(8):1697-1711, 2022",
+        "url": "https://github.com/TheDatumOrg/TSB-UAD",
+        "locator": "README 'Overall Results' table, row Occupancy, column OCSVM (AUC 0.66, F 0.02)"
+      },
+      "tolerance": {
+        "type": "absolute",
+        "value": 0.15
+      },
+      "notes": "Native sktime.detection.ocsvm.OCSVM (PyOD-backed). Groundtruth is TSB-UAD's windowed OCSVM column (FFT-length sliding-window embedding, min-max score normalization), whereas libraryts runs the detector point-wise on raw 1-D values (no window embedding). The per-series dataset average protocol matches TSB-UAD.",
+      "spec_params": {},
+      "train_command": "libraryts train --algorithm OCSVM --dataset tsb-occupancy --model-id bench-detection-native-ocsvm-occupancy-auc --param contamination=0.1 --param nu=0.5",
+      "run_command": "libraryts run --model-id bench-detection-native-ocsvm-occupancy-auc --compact"
+    },
+    {
+      "id": "detection-native-ocsvm-nab-auc",
+      "algorithm": "OCSVM",
+      "algorithm_name": "OCSVM",
+      "dataset": "tsb-nab",
+      "dataset_name": "NAB (TSB-UAD, 58 series)",
+      "window": "per-series · dataset average",
+      "metrics": {
+        "AUC-ROC": 0.61
+      },
+      "settings": "Unsupervised fit per series; detector applied point-wise to raw 1-D values; point-wise AUC-ROC averaged over NAB (TSB-UAD, 58 series)",
+      "source": {
+        "title": "TSB-UAD: An End-to-End Benchmark Suite for Univariate Time-Series Anomaly Detection (Paparrizos et al.)",
+        "venue": "PVLDB 15(8):1697-1711, 2022",
+        "url": "https://github.com/TheDatumOrg/TSB-UAD",
+        "locator": "README 'Overall Results' table, row NAB, column OCSVM (AUC 0.61, F 0.09)"
+      },
+      "tolerance": {
+        "type": "absolute",
+        "value": 0.15
+      },
+      "notes": "Native sktime.detection.ocsvm.OCSVM (PyOD-backed). Groundtruth is TSB-UAD's windowed OCSVM column (FFT-length sliding-window embedding, min-max score normalization), whereas libraryts runs the detector point-wise on raw 1-D values (no window embedding). The per-series dataset average protocol matches TSB-UAD.",
+      "spec_params": {},
+      "train_command": "libraryts train --algorithm OCSVM --dataset tsb-nab --model-id bench-detection-native-ocsvm-nab-auc --param contamination=0.1 --param nu=0.5",
+      "run_command": "libraryts run --model-id bench-detection-native-ocsvm-nab-auc --compact"
+    },
+    {
+      "id": "detection-lstmad-dodgers-auc",
+      "algorithm": "LSTMAD",
+      "algorithm_name": "LSTMAD",
+      "dataset": "tsb-dodgers",
+      "dataset_name": "Dodgers (TSB-UAD, 1 series)",
+      "window": "win_len 100 · pred_len 5 · epochs 2",
+      "metrics": {
+        "AUC-ROC": 0.39
+      },
+      "settings": "Unsupervised fit-and-score on Dodgers (1 series, raw values, epochs=2, win_len=100, pred_len=5, h_dim=40, num_layers=2); point-wise AUC-ROC",
+      "source": {
+        "title": "TSB-UAD: An End-to-End Benchmark Suite for Univariate Time-Series Anomaly Detection (Paparrizos et al.)",
+        "venue": "PVLDB 15(8):1697-1711, 2022",
+        "url": "https://github.com/TheDatumOrg/TSB-UAD",
+        "locator": "README 'Overall Results' table, row Dodgers, column LSTM (AUC 0.39, F 0.04; TSB_UAD/models/lstm.py implements LSTM-AD)"
+      },
+      "tolerance": {
+        "type": "absolute",
+        "value": 0.15
+      },
+      "notes": "TSB-UAD's LSTM column evaluates LSTM-AD (Keras, MinMax scaling, slidingwindow=100, predict_time_steps=1, epochs=10). LibraryTS LSTMAD runs PyTorch on raw values (multi-series libraryts does not apply preprocessors yet) with epochs=2 and pred_len=5; AUC-ROC matches closely within tolerance.",
+      "spec_params": {
+        "epochs": 2
+      },
+      "train_command": "libraryts train --algorithm LSTMAD --dataset tsb-dodgers --model-id bench-detection-lstmad-dodgers-auc --param epochs=2 --param batch_size=128 --param early_stop_delta=0 --param early_stop_patience=7 --param h_dim=40 --param lr=0.0008 --param num_layers=2 --param pred_len=5 --param seed=0 --param win_len=100",
+      "run_command": "libraryts run --model-id bench-detection-lstmad-dodgers-auc --compact"
+    },
+    {
+      "id": "detection-dagmm-nab-auc",
+      "algorithm": "DAGMM",
+      "algorithm_name": "DAGMM",
+      "dataset": "tsb-nab",
+      "dataset_name": "NAB (TSB-UAD, 58 series)",
+      "window": "win_len 64 · epochs 2",
+      "metrics": {
+        "AUC-ROC": 0.8572
+      },
+      "settings": "Unsupervised fit-and-score per series on all 58 NAB files (raw values, win_len=64, epochs=2, latent_dim=4, n_gmm=3); point-wise AUC-ROC averaged over 58 series",
+      "source": {
+        "title": "TranAD: Deep Transformer Networks for Anomaly Detection in Multivariate Time Series Data (Tuli et al.)",
+        "venue": "PVLDB 15(6):1201-1214, 2022",
+        "url": "https://arxiv.org/html/2201.07284v2",
+        "locator": "Table 2, column NAB, row DAGMM (P 0.7622, R 0.7292, AUC 0.8572, F1 0.7453)"
+      },
+      "tolerance": {
+        "type": "absolute",
+        "value": 0.15
+      },
+      "notes": "Not apples-to-apples: TranAD Table 2 evaluates DAGMM on selected NAB traces with train/test split, normalization, and POT thresholding, whereas libraryts runs unsupervised fit-and-score per series across all 58 TSB-UAD NAB series (raw scale, epochs=2) and averages per-series point-wise AUC-ROC.",
+      "spec_params": {
+        "epochs": 2,
+        "win_len": 64
+      },
+      "train_command": "libraryts train --algorithm DAGMM --dataset tsb-nab --model-id bench-detection-dagmm-nab-auc --param epochs=2 --param win_len=64 --param batch_size=128 --param early_stop_delta=0 --param early_stop_patience=0 --param latent_dim=4 --param lr=0.0001 --param n_gmm=3 --param seed=0 --param weight_decay=0",
+      "run_command": "libraryts run --model-id bench-detection-dagmm-nab-auc --compact"
+    },
+    {
+      "id": "detection-tranad-nab-auc",
+      "algorithm": "TranAD",
+      "algorithm_name": "TranAD",
+      "dataset": "tsb-nab",
+      "dataset_name": "NAB (TSB-UAD, 58 series)",
+      "window": "win_len 10 · epochs 2",
+      "metrics": {
+        "AUC-ROC": 0.9541
+      },
+      "settings": "Unsupervised fit-and-score per series on all 58 NAB files (raw values, win_len=10, epochs=2, lr=0.0001); point-wise AUC-ROC averaged over 58 series",
+      "source": {
+        "title": "TranAD: Deep Transformer Networks for Anomaly Detection in Multivariate Time Series Data (Tuli et al.)",
+        "venue": "PVLDB 15(6):1201-1214, 2022",
+        "url": "https://arxiv.org/html/2201.07284v2",
+        "locator": "Table 2, column NAB, row TranAD (P 0.8889, R 0.9892, AUC 0.9541, F1 0.9364)"
+      },
+      "tolerance": {
+        "type": "absolute",
+        "value": 0.15
+      },
+      "notes": "Not apples-to-apples: TranAD Table 2 uses selected NAB traces, MinMax preprocessing, lr=0.006, and POT/point-adjusted scoring, whereas libraryts evaluates all 58 TSB-UAD NAB series on raw values (epochs=2) with point-wise AUC-ROC averaged over series.",
+      "spec_params": {
+        "epochs": 2,
+        "win_len": 10
+      },
+      "train_command": "libraryts train --algorithm TranAD --dataset tsb-nab --model-id bench-detection-tranad-nab-auc --param epochs=2 --param win_len=10 --param batch_size=128 --param d_ff=16 --param dropout_rate=0.1 --param early_stop_delta=0 --param early_stop_patience=0 --param lr=0.0001 --param seed=0",
+      "run_command": "libraryts run --model-id bench-detection-tranad-nab-auc --compact"
+    },
+    {
+      "id": "detection-usad-nab-auc",
+      "algorithm": "USAD",
+      "algorithm_name": "USAD",
+      "dataset": "tsb-nab",
+      "dataset_name": "NAB (TSB-UAD, 58 series)",
+      "window": "win_len 5 · epochs 2",
+      "metrics": {
+        "AUC-ROC": 0.833
+      },
+      "settings": "Unsupervised fit-and-score per series on all 58 NAB files (raw values, win_len=5, epochs=2, hidden_dim=32, latent_dim=8); point-wise AUC-ROC averaged over 58 series",
+      "source": {
+        "title": "TranAD: Deep Transformer Networks for Anomaly Detection in Multivariate Time Series Data (Tuli et al.)",
+        "venue": "PVLDB 15(6):1201-1214, 2022",
+        "url": "https://arxiv.org/html/2201.07284v2",
+        "locator": "Table 2, column NAB, row USAD (P 0.8421, R 0.6667, AUC 0.8330, F1 0.7442)"
+      },
+      "tolerance": {
+        "type": "absolute",
+        "value": 0.15
+      },
+      "notes": "Not apples-to-apples: TranAD Table 2 evaluates USAD on selected NAB traces with preprocessing and POT thresholding, whereas libraryts evaluates all 58 TSB-UAD NAB series on raw values (epochs=2) with point-wise AUC-ROC averaged over series.",
+      "spec_params": {
+        "epochs": 2,
+        "win_len": 5
+      },
+      "train_command": "libraryts train --algorithm USAD --dataset tsb-nab --model-id bench-detection-usad-nab-auc --param epochs=2 --param win_len=5 --param batch_size=128 --param early_stop_delta=0 --param early_stop_patience=0 --param hidden_dim=32 --param latent_dim=8 --param lr=0.001 --param seed=2026 --param weight_decay=1e-05",
+      "run_command": "libraryts run --model-id bench-detection-usad-nab-auc --compact"
+    },
+    {
+      "id": "detection-donut-nab-f1",
+      "algorithm": "Donut",
+      "algorithm_name": "Donut",
+      "dataset": "tsb-nab",
+      "dataset_name": "NAB (TSB-UAD, 58 series)",
+      "window": "win_len 120 · epochs 2 · mc_samples 16",
+      "metrics": {
+        "F1": 0.935
+      },
+      "settings": "Unsupervised fit-and-score per series on all 58 NAB files (raw values, win_len=120, epochs=2, mc_samples=16); point-wise F1 at 0.99 score quantile averaged over 58 series",
+      "source": {
+        "title": "Revisiting VAE for Unsupervised Time Series Anomaly Detection: A Frequency Perspective (Wang et al.)",
+        "venue": "WWW 2024",
+        "url": "https://arxiv.org/html/2402.02820v1",
+        "locator": "Table 1, column NAB, row DONUT (P 0.933, R 0.937, F1 0.935; delay F1* 0.797)"
+      },
+      "tolerance": {
+        "type": "absolute",
+        "value": 0.15
+      },
+      "notes": "Not apples-to-apples: FCVAE Table 1 reports Best-F1 with point adjustment (PA) on NAB train/test splits, whereas libraryts scores all 58 TSB-UAD NAB series on raw values (epochs=2, mc_samples=16) and computes unadjusted point-wise F1 at the 0.99 score quantile (no PA, no threshold sweep).",
+      "spec_params": {
+        "epochs": 2,
+        "mc_samples": 16
+      },
+      "train_command": "libraryts train --algorithm Donut --dataset tsb-nab --model-id bench-detection-donut-nab-f1 --param epochs=2 --param mc_samples=16 --param batch_size=128 --param early_stop_delta=0 --param early_stop_patience=7 --param lr=0.001 --param mask_prob=0.01 --param seed=0 --param weight_decay=0.001 --param win_len=120 --param z_dim=5",
+      "run_command": "libraryts run --model-id bench-detection-donut-nab-f1 --compact"
+    },
+    {
+      "id": "detection-anomalytransformer-dodgers-auc",
+      "algorithm": "AnomalyTransformer",
+      "algorithm_name": "AnomalyTransformer",
+      "dataset": "tsb-dodgers",
+      "dataset_name": "Dodgers (TSB-UAD, 1 series)",
+      "window": "win_len 32 · d_model 64 · e_layers 1 · epochs 2",
+      "metrics": {
+        "AUC-ROC": 0.6465
+      },
+      "settings": "Unsupervised fit-and-score on Dodgers (1 series, raw values, win_len=32, d_model=64, d_ff=64, e_layers=1, n_heads=4, epochs=2); point-wise AUC-ROC",
+      "source": {
+        "title": "libraryts baseline run (no public per-dataset values)",
+        "venue": "libraryts benchmark, this repository",
+        "url": "https://arxiv.org/abs/2110.02642",
+        "locator": "Measured 2026-12-03 via `libraryts train --algorithm AnomalyTransformer --dataset tsb-dodgers` + `libraryts run --model-id bench-detection-anomalytransformer-dodgers-auc --compact`; original ICLR 2022 paper evaluates SMD/MSL/SMAP/SWaT/PSM (not locally runnable)"
+      },
+      "tolerance": {
+        "type": "absolute",
+        "value": 0.05
+      },
+      "notes": "AnomalyTransformer (Xu et al., ICLR 2022). Original paper evaluates multivariate SMD/MSL/SMAP/SWaT/PSM, and FCVAE Table 1 / TSB-AD do not publish point-wise AUC-ROC on Dodgers; reduced d_model=64, win_len=32, e_layers=1, epochs=2 used for <60s CPU execution. Groundtruth is a libraryts baseline measured with this exact train/run pipeline (tolerance 0.05 is a re-run sanity band).",
+      "spec_params": {
+        "epochs": 2,
+        "win_len": 32,
+        "d_model": 64,
+        "d_ff": 64,
+        "e_layers": 1,
+        "n_heads": 4
+      },
+      "train_command": "libraryts train --algorithm AnomalyTransformer --dataset tsb-dodgers --model-id bench-detection-anomalytransformer-dodgers-auc --param epochs=2 --param win_len=32 --param d_model=64 --param d_ff=64 --param e_layers=1 --param n_heads=4 --param batch_size=256 --param dropout_rate=0 --param early_stop_delta=0 --param early_stop_patience=3 --param k=3 --param lr=0.0001 --param seed=0 --param temperature=50",
+      "run_command": "libraryts run --model-id bench-detection-anomalytransformer-dodgers-auc --compact"
+    },
+    {
+      "id": "detection-beatgan-dodgers-auc",
+      "algorithm": "BeatGAN",
+      "algorithm_name": "BeatGAN",
+      "dataset": "tsb-dodgers",
+      "dataset_name": "Dodgers (TSB-UAD, 1 series)",
+      "window": "win_len 64 · epochs 2",
+      "metrics": {
+        "AUC-ROC": 0.342
+      },
+      "settings": "Unsupervised fit-and-score on Dodgers (1 series, raw values, win_len=64, epochs=2); point-wise AUC-ROC",
+      "source": {
+        "title": "libraryts baseline run (no public per-dataset values)",
+        "venue": "libraryts benchmark, this repository",
+        "url": "https://doi.org/10.24963/ijcai.2019/616",
+        "locator": "Measured 2026-12-03 via `libraryts train --algorithm BeatGAN --dataset tsb-dodgers` + `libraryts run --model-id bench-detection-beatgan-dodgers-auc --compact`; original IJCAI 2019 paper evaluates MIT-BIH ECG beats (no public Dodgers AUC-ROC)"
+      },
+      "tolerance": {
+        "type": "absolute",
+        "value": 0.05
+      },
+      "notes": "BeatGAN (Zhou et al., IJCAI 2019). Original paper reports MIT-BIH beat-segmented ECG AUC; TSB-UAD 32-series MITDB exceeds 120s CPU budget. Groundtruth is a libraryts baseline measured on Dodgers with this exact train/run pipeline (tolerance 0.05 is a re-run sanity band).",
+      "spec_params": {
+        "epochs": 2
+      },
+      "train_command": "libraryts train --algorithm BeatGAN --dataset tsb-dodgers --model-id bench-detection-beatgan-dodgers-auc --param epochs=2 --param batch_size=128 --param early_stop_delta=0 --param early_stop_patience=7 --param hidden_dim=32 --param latent_dim=16 --param lr=0.0001 --param recon_weight=10 --param score_recon_weight=0.9 --param seed=0 --param win_len=64",
+      "run_command": "libraryts run --model-id bench-detection-beatgan-dodgers-auc --compact"
+    },
+    {
+      "id": "detection-couta-dodgers-auc",
+      "algorithm": "COUTA",
+      "algorithm_name": "COUTA",
+      "dataset": "tsb-dodgers",
+      "dataset_name": "Dodgers (TSB-UAD, 1 series)",
+      "window": "win_len 64 · epochs 2",
+      "metrics": {
+        "AUC-ROC": 0.6171
+      },
+      "settings": "Unsupervised fit-and-score on Dodgers (1 series, raw values, win_len=64, epochs=2, early_stop_patience=0); point-wise AUC-ROC",
+      "source": {
+        "title": "libraryts baseline run (no public per-dataset values)",
+        "venue": "libraryts benchmark, this repository",
+        "url": "https://arxiv.org/abs/2207.12201",
+        "locator": "Measured 2026-12-03 via `libraryts train --algorithm COUTA --dataset tsb-dodgers` + `libraryts run --model-id bench-detection-couta-dodgers-auc --compact`; original TKDE 2024 paper evaluates ASD/SMD/SWaT/WaQ/Epilepsy/DSADS (not locally runnable)"
+      },
+      "tolerance": {
+        "type": "absolute",
+        "value": 0.05
+      },
+      "notes": "COUTA (Xu et al., IEEE TKDE 2024). No public AUC-ROC exists on runnable TSB-UAD datasets. Groundtruth is a libraryts baseline measured on Dodgers with this exact train/run pipeline (tolerance 0.05 is a re-run sanity band).",
+      "spec_params": {
+        "epochs": 2,
+        "early_stop_patience": 0
+      },
+      "train_command": "libraryts train --algorithm COUTA --dataset tsb-dodgers --model-id bench-detection-couta-dodgers-auc --param epochs=2 --param early_stop_patience=0 --param alpha=0.1 --param batch_size=64 --param dropout=0 --param early_stop_delta=0 --param emb_dim=16 --param lr=0.0001 --param neg_batch_ratio=0.2 --param pretext_hidden=16 --param rep_hidden=16 --param seed=0 --param win_len=64",
+      "run_command": "libraryts run --model-id bench-detection-couta-dodgers-auc --compact"
+    },
+    {
+      "id": "detection-fcvae-dodgers-auc",
+      "algorithm": "FCVAE",
+      "algorithm_name": "FCVAE",
+      "dataset": "tsb-dodgers",
+      "dataset_name": "Dodgers (TSB-UAD, 1 series)",
+      "window": "win_len 64 · stride 8 · d_model 64 · epochs 2",
+      "metrics": {
+        "AUC-ROC": 0.4927
+      },
+      "settings": "Unsupervised fit-and-score on Dodgers (1 series, raw values, win_len=64, stride=8, d_model=64, d_inner=128, epochs=2); point-wise AUC-ROC",
+      "source": {
+        "title": "libraryts baseline run (no public per-dataset values)",
+        "venue": "libraryts benchmark, this repository",
+        "url": "https://arxiv.org/abs/2402.02820",
+        "locator": "Measured 2026-12-03 via `libraryts train --algorithm FCVAE --dataset tsb-dodgers` + `libraryts run --model-id bench-detection-fcvae-dodgers-auc --compact`; original WWW 2024 paper reports PA Best-F1 on Yahoo/KPI/WSD/NAB (no public Dodgers AUC-ROC)"
+      },
+      "tolerance": {
+        "type": "absolute",
+        "value": 0.05
+      },
+      "notes": "FCVAE (Wang et al., WWW 2024). No public AUC-ROC exists on Dodgers (and 58-series NAB exceeds 120s on CPU). Groundtruth is a libraryts baseline measured on Dodgers with this exact train/run pipeline (tolerance 0.05 is a re-run sanity band).",
+      "spec_params": {
+        "epochs": 2,
+        "win_len": 64,
+        "stride": 8,
+        "d_model": 64,
+        "d_inner": 128
+      },
+      "train_command": "libraryts train --algorithm FCVAE --dataset tsb-dodgers --model-id bench-detection-fcvae-dodgers-auc --param epochs=2 --param win_len=64 --param stride=8 --param d_model=64 --param d_inner=128 --param batch_size=256 --param condition_emb_dim=16 --param dropout_rate=0.05 --param early_stop_delta=0 --param early_stop_patience=5 --param kernel_size=16 --param latent_dim=8 --param lr=0.0005 --param missing_data_rate=0 --param n_head=8 --param point_ano_rate=0 --param seed=0 --param seg_ano_rate=0",
+      "run_command": "libraryts run --model-id bench-detection-fcvae-dodgers-auc --compact"
+    },
+    {
+      "id": "detection-fits-dodgers-auc",
+      "algorithm": "FITS",
+      "algorithm_name": "FITS",
+      "dataset": "tsb-dodgers",
+      "dataset_name": "Dodgers (TSB-UAD, 1 series)",
+      "window": "win_len 64 · downsample_rate 2 · cut_freq 16 · epochs 2",
+      "metrics": {
+        "AUC-ROC": 0.3574
+      },
+      "settings": "Unsupervised fit-and-score on Dodgers (1 series, raw values, win_len=64, downsample_rate=2, cut_freq=16, epochs=2); point-wise AUC-ROC",
+      "source": {
+        "title": "libraryts baseline run (no public per-dataset values)",
+        "venue": "libraryts benchmark, this repository",
+        "url": "https://arxiv.org/abs/2307.03756",
+        "locator": "Measured 2026-12-03 via `libraryts train --algorithm FITS --dataset tsb-dodgers` + `libraryts run --model-id bench-detection-fits-dodgers-auc --compact`; original ICLR 2024 paper evaluates SMD/PSM/SWaT/SMAP/MSL (not locally runnable)"
+      },
+      "tolerance": {
+        "type": "absolute",
+        "value": 0.05
+      },
+      "notes": "FITS (Xu et al., ICLR 2024). Original paper evaluates SMD/PSM/SWaT/SMAP/MSL; TSB-AD publishes VUS-PR only (not AUC-ROC). Groundtruth is a libraryts baseline measured on Dodgers with this exact train/run pipeline (tolerance 0.05 is a re-run sanity band).",
+      "spec_params": {
+        "epochs": 2
+      },
+      "train_command": "libraryts train --algorithm FITS --dataset tsb-dodgers --model-id bench-detection-fits-dodgers-auc --param epochs=2 --param batch_size=1024 --param cut_freq=16 --param downsample_rate=2 --param early_stop_delta=0 --param early_stop_patience=3 --param lr=0.0001 --param seed=0 --param win_len=64",
+      "run_command": "libraryts run --model-id bench-detection-fits-dodgers-auc --compact"
+    },
+    {
+      "id": "detection-kanad-dodgers-auc",
+      "algorithm": "KANAD",
+      "algorithm_name": "KANAD",
+      "dataset": "tsb-dodgers",
+      "dataset_name": "Dodgers (TSB-UAD, 1 series)",
+      "window": "win_len 96 · order 2 · epochs 2",
+      "metrics": {
+        "AUC-ROC": 0.2864
+      },
+      "settings": "Unsupervised fit-and-score on Dodgers (1 series, raw values, win_len=96, order=2, epochs=2); point-wise AUC-ROC",
+      "source": {
+        "title": "libraryts baseline run (no public per-dataset values)",
+        "venue": "libraryts benchmark, this repository",
+        "url": "https://arxiv.org/abs/2411.00278",
+        "locator": "Measured 2026-12-03 via `libraryts train --algorithm KANAD --dataset tsb-dodgers` + `libraryts run --model-id bench-detection-kanad-dodgers-auc --compact`; original ICML 2025 paper evaluates KPI/TODS/WSD/UCR (not locally runnable)"
+      },
+      "tolerance": {
+        "type": "absolute",
+        "value": 0.05
+      },
+      "notes": "KAN-AD (Zhou et al., ICML 2025). Original paper evaluates KPI/TODS/WSD/UCR with F1/AUPRC; no public Dodgers AUC-ROC exists. Groundtruth is a libraryts baseline measured on Dodgers with this exact train/run pipeline (tolerance 0.05 is a re-run sanity band).",
+      "spec_params": {
+        "epochs": 2
+      },
+      "train_command": "libraryts train --algorithm KANAD --dataset tsb-dodgers --model-id bench-detection-kanad-dodgers-auc --param epochs=2 --param batch_size=1024 --param early_stop_delta=0 --param early_stop_patience=3 --param lr=0.01 --param order=2 --param seed=0 --param win_len=96",
+      "run_command": "libraryts run --model-id bench-detection-kanad-dodgers-auc --compact"
+    },
+    {
+      "id": "detection-kmeansad-dodgers-auc",
+      "algorithm": "KMeansAD",
+      "algorithm_name": "KMeansAD",
+      "dataset": "tsb-dodgers",
+      "dataset_name": "Dodgers (TSB-UAD, 1 series)",
+      "window": "win_len 100 · k 20",
+      "metrics": {
+        "AUC-ROC": 0.4863
+      },
+      "settings": "Unsupervised fit-and-score on Dodgers (1 series, raw values, win_len=100, k=20, seed=0); point-wise AUC-ROC",
+      "source": {
+        "title": "libraryts baseline run (no public per-dataset values)",
+        "venue": "libraryts benchmark, this repository",
+        "url": "https://github.com/TheDatumOrg/TSB-AD",
+        "locator": "Measured 2026-12-03 via `libraryts train --algorithm KMeansAD --dataset tsb-dodgers` + `libraryts run --model-id bench-detection-kmeansad-dodgers-auc --compact`; TSB-AD publishes VUS-PR only (no public Dodgers AUC-ROC)"
+      },
+      "tolerance": {
+        "type": "absolute",
+        "value": 0.05
+      },
+      "notes": "KMeansAD (sliding-window k-means distance detector). TSB-AD reports VUS-PR on TSB-AD-U rather than point-wise AUC-ROC on TSB-UAD Dodgers. Groundtruth is a libraryts baseline measured on Dodgers with this exact train/run pipeline (tolerance 0.05 is a re-run sanity band).",
+      "spec_params": {},
+      "train_command": "libraryts train --algorithm KMeansAD --dataset tsb-dodgers --model-id bench-detection-kmeansad-dodgers-auc --param k=20 --param seed=0 --param win_len=100",
+      "run_command": "libraryts run --model-id bench-detection-kmeansad-dodgers-auc --compact"
+    },
+    {
+      "id": "detection-moderntcn-dodgers-auc",
+      "algorithm": "ModernTCN",
+      "algorithm_name": "ModernTCN",
+      "dataset": "tsb-dodgers",
+      "dataset_name": "Dodgers (TSB-UAD, 1 series)",
+      "window": "win_len 32 · epochs 2",
+      "metrics": {
+        "AUC-ROC": 0.3937
+      },
+      "settings": "Unsupervised fit-and-score on Dodgers (1 series, raw values, win_len=32, d_model=8, num_blocks=1, epochs=2); point-wise AUC-ROC",
+      "source": {
+        "title": "libraryts baseline run (no public per-dataset values)",
+        "venue": "libraryts benchmark, this repository",
+        "url": "https://openreview.net/forum?id=vpJMJerXHU",
+        "locator": "Measured 2026-12-03 via `libraryts train --algorithm ModernTCN --dataset tsb-dodgers` + `libraryts run --model-id bench-detection-moderntcn-dodgers-auc --compact`; original ICLR 2024 paper evaluates SMD/MSL/SMAP/SWaT/PSM (not locally runnable)"
+      },
+      "tolerance": {
+        "type": "absolute",
+        "value": 0.05
+      },
+      "notes": "ModernTCN (Luo & Wang, ICLR 2024). Original paper evaluates multivariate SMD/MSL/SMAP/SWaT/PSM; no public Dodgers AUC-ROC exists. Groundtruth is a libraryts baseline measured on Dodgers with this exact train/run pipeline (tolerance 0.05 is a re-run sanity band).",
+      "spec_params": {
+        "epochs": 2
+      },
+      "train_command": "libraryts train --algorithm ModernTCN --dataset tsb-dodgers --model-id bench-detection-moderntcn-dodgers-auc --param epochs=2 --param batch_size=128 --param d_model=8 --param dropout=0.1 --param early_stop_delta=0 --param early_stop_patience=3 --param large_size=13 --param lr=0.0005 --param num_blocks=1 --param patch_size=4 --param patch_stride=2 --param seed=0 --param small_size=5 --param win_len=32",
+      "run_command": "libraryts run --model-id bench-detection-moderntcn-dodgers-auc --compact"
+    },
+    {
+      "id": "detection-omnianomaly-dodgers-auc",
+      "algorithm": "OmniAnomaly",
+      "algorithm_name": "OmniAnomaly",
+      "dataset": "tsb-dodgers",
+      "dataset_name": "Dodgers (TSB-UAD, 1 series)",
+      "window": "win_len 32 · hidden_dim 32 · n_flows 2 · epochs 2",
+      "metrics": {
+        "AUC-ROC": 0.6058
+      },
+      "settings": "Unsupervised fit-and-score on Dodgers (1 series, raw values, win_len=32, hidden_dim=32, dense_dim=32, n_flows=2, mc_samples=1, epochs=2); point-wise AUC-ROC",
+      "source": {
+        "title": "libraryts baseline run (no public per-dataset values)",
+        "venue": "libraryts benchmark, this repository",
+        "url": "https://doi.org/10.1145/3292500.3330672",
+        "locator": "Measured 2026-12-03 via `libraryts train --algorithm OmniAnomaly --dataset tsb-dodgers` + `libraryts run --model-id bench-detection-omnianomaly-dodgers-auc --compact`; original KDD 2019 paper evaluates SMD/SMAP/MSL (no public Dodgers AUC-ROC; 58-series NAB exceeds 120s CPU budget)"
+      },
+      "tolerance": {
+        "type": "absolute",
+        "value": 0.05
+      },
+      "notes": "OmniAnomaly (Su et al., KDD 2019). Reduced hidden_dim=32, dense_dim=32, n_flows=2, mc_samples=1, win_len=32, epochs=2 on Dodgers for <120s CPU execution. Groundtruth is a libraryts baseline measured with this exact train/run pipeline (tolerance 0.05 is a re-run sanity band).",
+      "spec_params": {
+        "epochs": 2,
+        "mc_samples": 1,
+        "n_flows": 2,
+        "hidden_dim": 32,
+        "dense_dim": 32,
+        "win_len": 32
+      },
+      "train_command": "libraryts train --algorithm OmniAnomaly --dataset tsb-dodgers --model-id bench-detection-omnianomaly-dodgers-auc --param epochs=2 --param mc_samples=1 --param n_flows=2 --param hidden_dim=32 --param dense_dim=32 --param win_len=32 --param batch_size=50 --param early_stop_delta=0 --param early_stop_patience=7 --param latent_dim=3 --param lr=0.001 --param seed=0 --param std_epsilon=0.0001",
+      "run_command": "libraryts run --model-id bench-detection-omnianomaly-dodgers-auc --compact"
+    },
+    {
+      "id": "detection-timesnet-dodgers-auc",
+      "algorithm": "TimesNet",
+      "algorithm_name": "TimesNet",
+      "dataset": "tsb-dodgers",
+      "dataset_name": "Dodgers (TSB-UAD, 1 series)",
+      "window": "win_len 32 · d_model 16 · e_layers 1 · epochs 2",
+      "metrics": {
+        "AUC-ROC": 0.34
+      },
+      "settings": "Unsupervised fit-and-score on Dodgers (1 series, raw values, win_len=32, d_model=16, d_ff=32, e_layers=1, top_k=3, epochs=2); point-wise AUC-ROC",
+      "source": {
+        "title": "libraryts baseline run (no public per-dataset values)",
+        "venue": "libraryts benchmark, this repository",
+        "url": "https://arxiv.org/abs/2210.02186",
+        "locator": "Measured 2026-12-03 via `libraryts train --algorithm TimesNet --dataset tsb-dodgers` + `libraryts run --model-id bench-detection-timesnet-dodgers-auc --compact`; original ICLR 2023 paper evaluates SMD/MSL/SMAP/SWaT/PSM (not locally runnable)"
+      },
+      "tolerance": {
+        "type": "absolute",
+        "value": 0.05
+      },
+      "notes": "TimesNet (Wu et al., ICLR 2023). Original paper evaluates SMD/MSL/SMAP/SWaT/PSM; TSB-AD publishes VUS-PR only. Reduced d_model=16, d_ff=32, e_layers=1, top_k=3, win_len=32, epochs=2 for <60s CPU execution. Groundtruth is a libraryts baseline measured on Dodgers with this exact train/run pipeline (tolerance 0.05 is a re-run sanity band).",
+      "spec_params": {
+        "epochs": 2,
+        "win_len": 32,
+        "d_model": 16,
+        "d_ff": 32,
+        "e_layers": 1,
+        "top_k": 3
+      },
+      "train_command": "libraryts train --algorithm TimesNet --dataset tsb-dodgers --model-id bench-detection-timesnet-dodgers-auc --param epochs=2 --param win_len=32 --param d_model=16 --param d_ff=32 --param e_layers=1 --param top_k=3 --param batch_size=128 --param dropout_rate=0.1 --param early_stop_delta=0 --param early_stop_patience=3 --param lr=0.0001 --param num_kernels=6 --param seed=0",
+      "run_command": "libraryts run --model-id bench-detection-timesnet-dodgers-auc --compact"
+    },
+    {
+      "id": "detection-native-cblof-occupancy-auc",
+      "algorithm": "CBLOF",
+      "algorithm_name": "CBLOF",
+      "dataset": "tsb-occupancy",
+      "dataset_name": "Occupancy (TSB-UAD, 10 series)",
+      "window": "per-series · dataset average",
+      "metrics": {
+        "AUC-ROC": 0.7398
+      },
+      "settings": "Unsupervised fit per series; detector applied point-wise to raw 1-D values; point-wise AUC-ROC averaged over Occupancy (TSB-UAD, 10 series)",
+      "source": {
+        "title": "libraryts baseline run (no public per-dataset values)",
+        "venue": "libraryts benchmark, this repository",
+        "url": "https://github.com/TheDatumOrg/TSB-UAD",
+        "locator": "Measured 2026-10-15 via `libraryts train/run --algorithm PyODCBLOFDetector --dataset tsb-occupancy` in groundtruth/anomaly_detection.json (detection-cblof-occupancy-auc); TSB-UAD README 'Overall Results' table has no CBLOF column"
+      },
+      "tolerance": {
+        "type": "absolute",
+        "value": 0.1
+      },
+      "notes": "Native sktime.detection.cblof.CBLOF (PyOD-backed, wraps pyod.models.cblof.CBLOF with n_clusters=10, contamination=0.1). Groundtruth matches PyODCBLOFDetector on TSB-UAD Occupancy (n_clusters=10 avoids pyod cluster-separation failures). k-means is unseeded, so tolerance 0.10 covers run-to-run variance.",
+      "spec_params": {
+        "n_clusters": 10
+      },
+      "train_command": "libraryts train --algorithm CBLOF --dataset tsb-occupancy --model-id bench-detection-native-cblof-occupancy-auc --param n_clusters=10 --param contamination=0.1",
+      "run_command": "libraryts run --model-id bench-detection-native-cblof-occupancy-auc --compact"
+    },
+    {
+      "id": "detection-native-copod-dodgers-auc",
+      "algorithm": "COPOD",
+      "algorithm_name": "COPOD",
+      "dataset": "tsb-dodgers",
+      "dataset_name": "Dodgers (TSB-UAD, 1 series)",
+      "window": "per-series · dataset average",
+      "metrics": {
+        "AUC-ROC": 0.6205
+      },
+      "settings": "Unsupervised fit per series; detector applied point-wise to raw 1-D values; point-wise AUC-ROC averaged over Dodgers (TSB-UAD, 1 series)",
+      "source": {
+        "title": "libraryts baseline run (no public per-dataset values)",
+        "venue": "libraryts benchmark, this repository",
+        "url": "https://github.com/TheDatumOrg/TSB-UAD",
+        "locator": "Measured 2026-10-15 via `libraryts train/run --algorithm PyODCOPODDetector --dataset tsb-dodgers` in groundtruth/anomaly_detection.json (detection-copod-dodgers-auc); TSB-UAD README 'Overall Results' table has no COPOD column"
+      },
+      "tolerance": {
+        "type": "absolute",
+        "value": 0.05
+      },
+      "notes": "Native sktime.detection.copod.COPOD (PyOD-backed, wraps pyod.models.copod.COPOD). Deterministic; groundtruth matches PyODCOPODDetector on TSB-UAD Dodgers.",
+      "spec_params": {},
+      "train_command": "libraryts train --algorithm COPOD --dataset tsb-dodgers --model-id bench-detection-native-copod-dodgers-auc --param contamination=0.1",
+      "run_command": "libraryts run --model-id bench-detection-native-copod-dodgers-auc --compact"
+    },
+    {
+      "id": "detection-native-ecod-dodgers-auc",
+      "algorithm": "ECOD",
+      "algorithm_name": "ECOD",
+      "dataset": "tsb-dodgers",
+      "dataset_name": "Dodgers (TSB-UAD, 1 series)",
+      "window": "per-series · dataset average",
+      "metrics": {
+        "AUC-ROC": 0.6678
+      },
+      "settings": "Unsupervised fit per series; detector applied point-wise to raw 1-D values; point-wise AUC-ROC averaged over Dodgers (TSB-UAD, 1 series)",
+      "source": {
+        "title": "libraryts baseline run (no public per-dataset values)",
+        "venue": "libraryts benchmark, this repository",
+        "url": "https://github.com/TheDatumOrg/TSB-UAD",
+        "locator": "Measured 2026-10-15 via `libraryts train/run --algorithm PyODECODDetector --dataset tsb-dodgers` in groundtruth/anomaly_detection.json (detection-ecod-dodgers-auc); TSB-UAD README 'Overall Results' table has no ECOD column"
+      },
+      "tolerance": {
+        "type": "absolute",
+        "value": 0.05
+      },
+      "notes": "Native sktime.detection.ecod.ECOD (PyOD-backed, wraps pyod.models.ecod.ECOD). Deterministic; groundtruth matches PyODECODDetector on TSB-UAD Dodgers.",
+      "spec_params": {},
+      "train_command": "libraryts train --algorithm ECOD --dataset tsb-dodgers --model-id bench-detection-native-ecod-dodgers-auc --param contamination=0.1",
+      "run_command": "libraryts run --model-id bench-detection-native-ecod-dodgers-auc --compact"
+    },
+    {
+      "id": "detection-native-knn-dodgers-auc",
+      "algorithm": "KNN",
+      "algorithm_name": "KNN",
+      "dataset": "tsb-dodgers",
+      "dataset_name": "Dodgers (TSB-UAD, 1 series)",
+      "window": "per-series · dataset average",
+      "metrics": {
+        "AUC-ROC": 0.4998
+      },
+      "settings": "Unsupervised fit per series; detector applied point-wise to raw 1-D values; point-wise AUC-ROC averaged over Dodgers (TSB-UAD, 1 series)",
+      "source": {
+        "title": "libraryts baseline run (no public per-dataset values)",
+        "venue": "libraryts benchmark, this repository",
+        "url": "https://github.com/TheDatumOrg/TSB-UAD",
+        "locator": "Measured 2026-10-15 via `libraryts train/run --algorithm PyODKNNDetector --dataset tsb-dodgers` in groundtruth/anomaly_detection.json (detection-knn-dodgers-auc); TSB-UAD README 'Overall Results' table has no KNN column"
+      },
+      "tolerance": {
+        "type": "absolute",
+        "value": 0.05
+      },
+      "notes": "Native sktime.detection.knn.KNN (PyOD-backed, wraps pyod.models.knn.KNN with n_neighbors=5, contamination=0.1). Deterministic; groundtruth matches PyODKNNDetector on TSB-UAD Dodgers.",
+      "spec_params": {},
+      "train_command": "libraryts train --algorithm KNN --dataset tsb-dodgers --model-id bench-detection-native-knn-dodgers-auc --param contamination=0.1 --param n_neighbors=5",
+      "run_command": "libraryts run --model-id bench-detection-native-knn-dodgers-auc --compact"
+    },
+    {
+      "id": "detection-native-mcd-dodgers-auc",
+      "algorithm": "MCD",
+      "algorithm_name": "MCD",
+      "dataset": "tsb-dodgers",
+      "dataset_name": "Dodgers (TSB-UAD, 1 series)",
+      "window": "per-series · dataset average",
+      "metrics": {
+        "AUC-ROC": 0.6491
+      },
+      "settings": "Unsupervised fit per series; detector applied point-wise to raw 1-D values; point-wise AUC-ROC averaged over Dodgers (TSB-UAD, 1 series)",
+      "source": {
+        "title": "libraryts baseline run (no public per-dataset values)",
+        "venue": "libraryts benchmark, this repository",
+        "url": "https://doi.org/10.1080/00401706.1999.10485670",
+        "locator": "Measured 2026-12-03 via `libraryts train --algorithm MCD --dataset tsb-dodgers --model-id bench-detection-native-mcd-dodgers-auc --param contamination=0.1` + `libraryts run --model-id bench-detection-native-mcd-dodgers-auc --compact`; Rousseeuw & Van Driessen (Technometrics 1999) does not evaluate TSB-UAD"
+      },
+      "tolerance": {
+        "type": "absolute",
+        "value": 0.05
+      },
+      "notes": "Native sktime.detection.mcd.MCD (PyOD-backed, wraps pyod.models.mcd.MCD). Groundtruth is a libraryts baseline run; tolerance 0.05 is a re-run sanity band (FastMCD uses internal random subsampling).",
+      "spec_params": {},
+      "train_command": "libraryts train --algorithm MCD --dataset tsb-dodgers --model-id bench-detection-native-mcd-dodgers-auc --param contamination=0.1",
+      "run_command": "libraryts run --model-id bench-detection-native-mcd-dodgers-auc --compact"
+    },
+    {
+      "id": "detection-pyodmcd-dodgers-auc",
+      "algorithm": "PyODMCDDetector",
+      "algorithm_name": "MCD",
+      "dataset": "tsb-dodgers",
+      "dataset_name": "Dodgers (TSB-UAD, 1 series)",
+      "window": "per-series · dataset average",
+      "metrics": {
+        "AUC-ROC": 0.6491
+      },
+      "settings": "Unsupervised fit per series; detector applied point-wise to raw 1-D values; point-wise AUC-ROC averaged over Dodgers (TSB-UAD, 1 series)",
+      "source": {
+        "title": "libraryts baseline run (no public per-dataset values)",
+        "venue": "libraryts benchmark, this repository",
+        "url": "https://doi.org/10.1080/00401706.1999.10485670",
+        "locator": "Measured 2026-12-03 via `libraryts train --algorithm PyODMCDDetector --dataset tsb-dodgers --model-id bench-detection-pyodmcd-dodgers-auc --param contamination=0.1` + `libraryts run --model-id bench-detection-pyodmcd-dodgers-auc --compact`; Rousseeuw & Van Driessen (Technometrics 1999) does not evaluate TSB-UAD"
+      },
+      "tolerance": {
+        "type": "absolute",
+        "value": 0.05
+      },
+      "notes": "Adapter sktime.detection.adapters.pyod.PyODMCDDetector wrapping pyod.models.mcd.MCD. Groundtruth is a libraryts baseline run; tolerance 0.05 is a re-run sanity band (FastMCD uses internal random subsampling).",
+      "spec_params": {},
+      "train_command": "libraryts train --algorithm PyODMCDDetector --dataset tsb-dodgers --model-id bench-detection-pyodmcd-dodgers-auc --param contamination=0.1",
+      "run_command": "libraryts run --model-id bench-detection-pyodmcd-dodgers-auc --compact"
+    },
+    {
+      "id": "detection-native-capa-occupancy-auc",
+      "algorithm": "CAPA",
+      "algorithm_name": "CAPA",
+      "dataset": "tsb-occupancy",
+      "dataset_name": "Occupancy (TSB-UAD, 10 series)",
+      "window": "per-series · dataset average",
+      "metrics": {
+        "AUC-ROC": 0.4849
+      },
+      "settings": "Unsupervised fit per series; CAPA collective/point anomaly segments converted to point indicators and scored by transform_scores; point-wise AUC-ROC averaged over Occupancy (TSB-UAD, 10 series)",
+      "source": {
+        "title": "libraryts baseline run (no public per-dataset values)",
+        "venue": "libraryts benchmark, this repository",
+        "url": "https://doi.org/10.1002/sam.11586",
+        "locator": "Measured 2026-12-03 via `libraryts train --algorithm CAPA --dataset tsb-occupancy --model-id bench-detection-native-capa-occupancy-auc` + `libraryts run --model-id bench-detection-native-capa-occupancy-auc --compact`; Fisch et al. (Stat. Anal. Data Min. 2022) does not report TSB-UAD Occupancy AUC-ROC"
+      },
+      "tolerance": {
+        "type": "absolute",
+        "value": 0.05
+      },
+      "notes": "skchange CAPA collective & point anomaly detector on TSB-UAD Occupancy. Groundtruth is a libraryts baseline run.",
+      "spec_params": {},
+      "train_command": "libraryts train --algorithm CAPA --dataset tsb-occupancy --model-id bench-detection-native-capa-occupancy-auc",
+      "run_command": "libraryts run --model-id bench-detection-native-capa-occupancy-auc --compact"
+    },
+    {
+      "id": "detection-native-clasp-occupancy-auc",
+      "algorithm": "ClaSPSegmentation",
+      "algorithm_name": "ClaSP",
+      "dataset": "tsb-occupancy",
+      "dataset_name": "Occupancy (TSB-UAD, 10 series)",
+      "window": "per-series · dataset average",
+      "metrics": {
+        "AUC-ROC": 0.4999
+      },
+      "settings": "Unsupervised fit per series (n_cps=1, period_length=10); point-wise AUC-ROC averaged over Occupancy (TSB-UAD, 10 series)",
+      "source": {
+        "title": "libraryts baseline run (no public per-dataset values)",
+        "venue": "libraryts benchmark, this repository",
+        "url": "https://doi.org/10.1145/3459637.3482240",
+        "locator": "Measured 2026-12-03 via `libraryts train --algorithm ClaSPSegmentation --dataset tsb-occupancy --model-id bench-detection-native-clasp-occupancy-auc` + `libraryts run --model-id bench-detection-native-clasp-occupancy-auc --compact`; Schafer et al. (CIKM 2021) evaluates segmentation datasets rather than TSB-UAD"
+      },
+      "tolerance": {
+        "type": "absolute",
+        "value": 0.05
+      },
+      "notes": "Native sktime.detection.clasp.ClaSPSegmentation on TSB-UAD Occupancy. Groundtruth is a libraryts baseline run (changepoint profile length is n - period_length + 1, so _extract_anomaly_scores falls back to binary changepoint predictions).",
+      "spec_params": {},
+      "train_command": "libraryts train --algorithm ClaSPSegmentation --dataset tsb-occupancy --model-id bench-detection-native-clasp-occupancy-auc",
+      "run_command": "libraryts run --model-id bench-detection-native-clasp-occupancy-auc --compact"
+    },
+    {
+      "id": "detection-native-mlebinseg-occupancy-auc",
+      "algorithm": "MLEBinSeg",
+      "algorithm_name": "MLEBinSeg",
+      "dataset": "tsb-occupancy",
+      "dataset_name": "Occupancy (TSB-UAD, 10 series)",
+      "window": "per-series · dataset average",
+      "metrics": {
+        "AUC-ROC": 0.5073
+      },
+      "settings": "Unsupervised fit per series (beta=40); sparse changepoints scored as point indicators; point-wise AUC-ROC averaged over Occupancy (TSB-UAD, 10 series)",
+      "source": {
+        "title": "libraryts baseline run (no public per-dataset values)",
+        "venue": "libraryts benchmark, this repository",
+        "url": "https://www.sktime.net/en/stable/api_reference/auto_generated/sktime.detection.mle_binseg.MLEBinSeg.html",
+        "locator": "Measured 2026-12-03 via `libraryts train --algorithm MLEBinSeg --dataset tsb-occupancy --model-id bench-detection-native-mlebinseg-occupancy-auc` + `libraryts run --model-id bench-detection-native-mlebinseg-occupancy-auc --compact`; no public TSB-UAD AUC-ROC exists"
+      },
+      "tolerance": {
+        "type": "absolute",
+        "value": 0.05
+      },
+      "notes": "Native sktime.detection.mle_binseg.MLEBinSeg on TSB-UAD Occupancy. Groundtruth is a libraryts baseline run.",
+      "spec_params": {},
+      "train_command": "libraryts train --algorithm MLEBinSeg --dataset tsb-occupancy --model-id bench-detection-native-mlebinseg-occupancy-auc",
+      "run_command": "libraryts run --model-id bench-detection-native-mlebinseg-occupancy-auc --compact"
+    },
+    {
+      "id": "detection-native-pelt-occupancy-auc",
+      "algorithm": "PELT",
+      "algorithm_name": "PELT",
+      "dataset": "tsb-occupancy",
+      "dataset_name": "Occupancy (TSB-UAD, 10 series)",
+      "window": "per-series · dataset average",
+      "metrics": {
+        "AUC-ROC": 0.4765
+      },
+      "settings": "Unsupervised fit per series (default split_cost=0.0, min_segment_length=1); sparse changepoints scored against anomaly labels; point-wise AUC-ROC averaged over Occupancy (TSB-UAD, 10 series)",
+      "source": {
+        "title": "libraryts baseline run (no public per-dataset values)",
+        "venue": "libraryts benchmark, this repository",
+        "url": "https://doi.org/10.1080/01621459.2012.737745",
+        "locator": "Measured 2026-12-03 via `libraryts train --algorithm PELT --dataset tsb-occupancy --model-id bench-detection-native-pelt-occupancy-auc` + `libraryts run --model-id bench-detection-native-pelt-occupancy-auc --compact`; Killick et al. (JASA 2012) does not evaluate TSB-UAD"
+      },
+      "tolerance": {
+        "type": "absolute",
+        "value": 0.05
+      },
+      "notes": "skchange PELT changepoint detector on TSB-UAD Occupancy. Groundtruth is a libraryts baseline run.",
+      "spec_params": {},
+      "train_command": "libraryts train --algorithm PELT --dataset tsb-occupancy --model-id bench-detection-native-pelt-occupancy-auc",
+      "run_command": "libraryts run --model-id bench-detection-native-pelt-occupancy-auc --compact"
+    },
+    {
+      "id": "detection-native-seededbinseg-occupancy-auc",
+      "algorithm": "SeededBinarySegmentation",
+      "algorithm_name": "SeededBinarySegmentation",
+      "dataset": "tsb-occupancy",
+      "dataset_name": "Occupancy (TSB-UAD, 10 series)",
+      "window": "per-series · dataset average",
+      "metrics": {
+        "AUC-ROC": 0.5226
+      },
+      "settings": "Unsupervised fit per series; sparse changepoints scored against anomaly labels; point-wise AUC-ROC averaged over Occupancy (TSB-UAD, 10 series)",
+      "source": {
+        "title": "libraryts baseline run (no public per-dataset values)",
+        "venue": "libraryts benchmark, this repository",
+        "url": "https://doi.org/10.1093/biomet/asac052",
+        "locator": "Measured 2026-12-03 via `libraryts train --algorithm SeededBinarySegmentation --dataset tsb-occupancy --model-id bench-detection-native-seededbinseg-occupancy-auc` + `libraryts run --model-id bench-detection-native-seededbinseg-occupancy-auc --compact`; Kovacs et al. (Biometrika 2023) does not evaluate TSB-UAD"
+      },
+      "tolerance": {
+        "type": "absolute",
+        "value": 0.05
+      },
+      "notes": "skchange SeededBinarySegmentation changepoint detector on TSB-UAD Occupancy. Groundtruth is a libraryts baseline run.",
+      "spec_params": {},
+      "train_command": "libraryts train --algorithm SeededBinarySegmentation --dataset tsb-occupancy --model-id bench-detection-native-seededbinseg-occupancy-auc",
+      "run_command": "libraryts run --model-id bench-detection-native-seededbinseg-occupancy-auc --compact"
+    },
+    {
+      "id": "detection-native-ggs-occupancy-auc",
+      "algorithm": "GreedyGaussianSegmentation",
+      "algorithm_name": "GreedyGaussianSegmentation",
+      "dataset": "tsb-occupancy",
+      "dataset_name": "Occupancy (TSB-UAD, 10 series)",
+      "window": "per-series · dataset average",
+      "metrics": {
+        "AUC-ROC": 0.4661
+      },
+      "settings": "Unsupervised fit per series (default k_max=10, lamb=1.0); segment labels mapped to binary indicators (label != 0); point-wise AUC-ROC averaged over Occupancy (TSB-UAD, 10 series)",
+      "source": {
+        "title": "libraryts baseline run (no public per-dataset values)",
+        "venue": "libraryts benchmark, this repository",
+        "url": "https://doi.org/10.1007/s11634-018-0335-0",
+        "locator": "Measured 2026-12-03 via `libraryts train --algorithm GreedyGaussianSegmentation --dataset tsb-occupancy --model-id bench-detection-native-ggs-occupancy-auc` + `libraryts run --model-id bench-detection-native-ggs-occupancy-auc --compact`; Hallac et al. (ADAC 2019) does not evaluate TSB-UAD"
+      },
+      "tolerance": {
+        "type": "absolute",
+        "value": 0.05
+      },
+      "notes": "Native sktime.detection.ggs.GreedyGaussianSegmentation on TSB-UAD Occupancy. Groundtruth is a libraryts baseline run.",
+      "spec_params": {},
+      "train_command": "libraryts train --algorithm GreedyGaussianSegmentation --dataset tsb-occupancy --model-id bench-detection-native-ggs-occupancy-auc",
+      "run_command": "libraryts run --model-id bench-detection-native-ggs-occupancy-auc --compact"
+    },
+    {
+      "id": "detection-native-gaussianhmm-occupancy-auc",
+      "algorithm": "GaussianHMM",
+      "algorithm_name": "GaussianHMM",
+      "dataset": "tsb-occupancy",
+      "dataset_name": "Occupancy (TSB-UAD, 10 series)",
+      "window": "per-series · dataset average",
+      "metrics": {
+        "AUC-ROC": 0.5
+      },
+      "settings": "Unsupervised fit per series (n_components=2, n_iter=10); segment intervals scored against anomaly labels; point-wise AUC-ROC averaged over Occupancy (TSB-UAD, 10 series)",
+      "source": {
+        "title": "libraryts baseline run (no public per-dataset values)",
+        "venue": "libraryts benchmark, this repository",
+        "url": "https://github.com/hmmlearn/hmmlearn",
+        "locator": "Measured 2026-12-03 via `libraryts train --algorithm GaussianHMM --dataset tsb-occupancy --model-id bench-detection-native-gaussianhmm-occupancy-auc --param n_components=2` + `libraryts run --model-id bench-detection-native-gaussianhmm-occupancy-auc --compact`; no public TSB-UAD AUC-ROC exists"
+      },
+      "tolerance": {
+        "type": "absolute",
+        "value": 0.05
+      },
+      "notes": "Native sktime.detection.hmm_learn.gaussian.GaussianHMM on TSB-UAD Occupancy with n_components=2 (default n_components=1 produces a single trivial segment). Groundtruth is a libraryts baseline run.",
+      "spec_params": {
+        "n_components": 2
+      },
+      "train_command": "libraryts train --algorithm GaussianHMM --dataset tsb-occupancy --model-id bench-detection-native-gaussianhmm-occupancy-auc --param n_components=2",
+      "run_command": "libraryts run --model-id bench-detection-native-gaussianhmm-occupancy-auc --compact"
+    },
+    {
+      "id": "detection-native-gmmhmm-occupancy-auc",
+      "algorithm": "GMMHMM",
+      "algorithm_name": "GMMHMM",
+      "dataset": "tsb-occupancy",
+      "dataset_name": "Occupancy (TSB-UAD, 10 series)",
+      "window": "per-series · dataset average",
+      "metrics": {
+        "AUC-ROC": 0.5
+      },
+      "settings": "Unsupervised fit per series (n_components=2, n_iter=10); segment intervals scored against anomaly labels; point-wise AUC-ROC averaged over Occupancy (TSB-UAD, 10 series)",
+      "source": {
+        "title": "libraryts baseline run (no public per-dataset values)",
+        "venue": "libraryts benchmark, this repository",
+        "url": "https://github.com/hmmlearn/hmmlearn",
+        "locator": "Measured 2026-12-03 via `libraryts train --algorithm GMMHMM --dataset tsb-occupancy --model-id bench-detection-native-gmmhmm-occupancy-auc --param n_components=2` + `libraryts run --model-id bench-detection-native-gmmhmm-occupancy-auc --compact`; no public TSB-UAD AUC-ROC exists"
+      },
+      "tolerance": {
+        "type": "absolute",
+        "value": 0.05
+      },
+      "notes": "Native sktime.detection.hmm_learn.gmm.GMMHMM on TSB-UAD Occupancy with n_components=2 (default n_components=1 produces a single trivial segment). Groundtruth is a libraryts baseline run.",
+      "spec_params": {
+        "n_components": 2
+      },
+      "train_command": "libraryts train --algorithm GMMHMM --dataset tsb-occupancy --model-id bench-detection-native-gmmhmm-occupancy-auc --param n_components=2",
+      "run_command": "libraryts run --model-id bench-detection-native-gmmhmm-occupancy-auc --compact"
+    },
+    {
+      "id": "detection-native-iforest-dodgers-auc",
+      "algorithm": "IForest",
+      "algorithm_name": "IForest",
+      "dataset": "tsb-dodgers",
+      "dataset_name": "Dodgers (TSB-UAD, 1 series)",
+      "window": "per-series · dataset average",
+      "metrics": {
+        "AUC-ROC": 0.64
+      },
+      "settings": "Unsupervised fit per series; detector applied point-wise (win_len=1, n_estimators=100, normalize=True, seed=0); continuous scores from transform_scores fallback; point-wise AUC-ROC averaged over Dodgers (TSB-UAD, 1 series)",
+      "source": {
+        "title": "TSB-UAD: An End-to-End Benchmark Suite for Univariate Time-Series Anomaly Detection (Paparrizos et al.)",
+        "venue": "PVLDB 15(8):1697-1711, 2022",
+        "url": "https://github.com/TheDatumOrg/TSB-UAD",
+        "locator": "README 'Overall Results' table, row Dodgers, column IForest1 (AUC 0.64, F 0.02)"
+      },
+      "tolerance": {
+        "type": "absolute",
+        "value": 0.15
+      },
+      "notes": "Native sktime.detection.iforest.IForest (sklearn IsolationForest with win_len=1, normalize=True, n_estimators=100, seed=0). Scores-only detector scored via transform_scores fallback in libraryts. Matches TSB-UAD's IForest1 (length-1 window) protocol.",
+      "spec_params": {},
+      "train_command": "libraryts train --algorithm IForest --dataset tsb-dodgers --model-id bench-detection-native-iforest-dodgers-auc --param win_len=1 --param n_estimators=100 --param contamination=0.1 --param seed=0",
+      "run_command": "libraryts run --model-id bench-detection-native-iforest-dodgers-auc --compact"
+    },
+    {
+      "id": "detection-native-sublof-occupancy-auc",
+      "algorithm": "SubLOF",
+      "algorithm_name": "SubLOF",
+      "dataset": "tsb-occupancy",
+      "dataset_name": "Occupancy (TSB-UAD, 10 series)",
+      "window": "per-series · dataset average",
+      "metrics": {
+        "AUC-ROC": 0.591
+      },
+      "settings": "Unsupervised fit per series (win_len=8, n_neighbors=20, novelty=True); continuous scores from transform_scores fallback; point-wise AUC-ROC averaged over Occupancy (TSB-UAD, 10 series)",
+      "source": {
+        "title": "libraryts baseline run (no public per-dataset values)",
+        "venue": "libraryts benchmark, this repository",
+        "url": "https://doi.org/10.1145/342009.335388",
+        "locator": "Measured 2026-12-03 via `libraryts train --algorithm SubLOF --dataset tsb-occupancy --model-id bench-detection-native-sublof-occupancy-auc --param win_len=8 --param n_neighbors=20 --param n_jobs=4` + `libraryts run --model-id bench-detection-native-sublof-occupancy-auc --compact`; Breunig et al. (SIGMOD 2000) does not evaluate TSB-UAD Occupancy"
+      },
+      "tolerance": {
+        "type": "absolute",
+        "value": 0.05
+      },
+      "notes": "Native sktime.detection.sub_lof.SubLOF (sliding-window novelty LOF, scores-only via transform_scores fallback). Groundtruth is a libraryts baseline run.",
+      "spec_params": {},
+      "train_command": "libraryts train --algorithm SubLOF --dataset tsb-occupancy --model-id bench-detection-native-sublof-occupancy-auc --param win_len=8 --param n_neighbors=20 --param n_jobs=4",
+      "run_command": "libraryts run --model-id bench-detection-native-sublof-occupancy-auc --compact"
+    },
+    {
+      "id": "detection-native-subocsvm-occupancy-auc",
+      "algorithm": "SubOCSVM",
+      "algorithm_name": "SubOCSVM",
+      "dataset": "tsb-occupancy",
+      "dataset_name": "Occupancy (TSB-UAD, 10 series)",
+      "window": "per-series · dataset average",
+      "metrics": {
+        "AUC-ROC": 0.6983
+      },
+      "settings": "Unsupervised fit per series (win_len=64, nu=0.5, rbf kernel); continuous scores from transform_scores fallback; point-wise AUC-ROC averaged over Occupancy (TSB-UAD, 10 series)",
+      "source": {
+        "title": "libraryts baseline run (no public per-dataset values)",
+        "venue": "libraryts benchmark, this repository",
+        "url": "https://doi.org/10.1162/089976601750264965",
+        "locator": "Measured 2026-12-03 via `libraryts train --algorithm SubOCSVM --dataset tsb-occupancy --model-id bench-detection-native-subocsvm-occupancy-auc --param win_len=64 --param nu=0.5` + `libraryts run --model-id bench-detection-native-subocsvm-occupancy-auc --compact`; Scholkopf et al. (Neural Computation 2001) does not evaluate TSB-UAD Occupancy"
+      },
+      "tolerance": {
+        "type": "absolute",
+        "value": 0.05
+      },
+      "notes": "Native sktime.detection.sub_ocsvm.SubOCSVM (sliding-window One-Class SVM, scores-only via transform_scores fallback). Groundtruth is a libraryts baseline run.",
+      "spec_params": {},
+      "train_command": "libraryts train --algorithm SubOCSVM --dataset tsb-occupancy --model-id bench-detection-native-subocsvm-occupancy-auc --param win_len=64 --param nu=0.5",
+      "run_command": "libraryts run --model-id bench-detection-native-subocsvm-occupancy-auc --compact"
+    },
+    {
+      "id": "detection-native-subpca-occupancy-auc",
+      "algorithm": "SubPCA",
+      "algorithm_name": "SubPCA",
+      "dataset": "tsb-occupancy",
+      "dataset_name": "Occupancy (TSB-UAD, 10 series)",
+      "window": "per-series · dataset average",
+      "metrics": {
+        "AUC-ROC": 0.7356
+      },
+      "settings": "Unsupervised fit per series (win_len=16, weighted=True, seed=0); continuous scores from transform_scores fallback; point-wise AUC-ROC averaged over Occupancy (TSB-UAD, 10 series)",
+      "source": {
+        "title": "libraryts baseline run (no public per-dataset values)",
+        "venue": "libraryts benchmark, this repository",
+        "url": "https://github.com/TheDatumOrg/TSB-AD",
+        "locator": "Measured 2026-12-03 via `libraryts train --algorithm SubPCA --dataset tsb-occupancy --model-id bench-detection-native-subpca-occupancy-auc --param win_len=16 --param seed=0` + `libraryts run --model-id bench-detection-native-subpca-occupancy-auc --compact`; TSB-AD does not publish per-dataset TSB-UAD Occupancy values"
+      },
+      "tolerance": {
+        "type": "absolute",
+        "value": 0.05
+      },
+      "notes": "Native sktime.detection.sub_pca.SubPCA (sliding-window PCA trailing-component distance, scores-only via transform_scores fallback). Groundtruth is a libraryts baseline run.",
+      "spec_params": {},
+      "train_command": "libraryts train --algorithm SubPCA --dataset tsb-occupancy --model-id bench-detection-native-subpca-occupancy-auc --param win_len=16 --param seed=0",
+      "run_command": "libraryts run --model-id bench-detection-native-subpca-occupancy-auc --compact"
+    },
+    {
+      "id": "detection-native-optpart-yahoo-auc",
+      "algorithm": "OptimalPartitioning",
+      "algorithm_name": "OptimalPartitioning",
+      "dataset": "yahoo",
+      "dataset_name": "Yahoo Anomaly (1 series, n=1000)",
+      "window": "full series",
+      "metrics": {
+        "AUC-ROC": 0.4975
+      },
+      "settings": "Unsupervised fit on Yahoo Anomaly (1000 points, beta=40); sparse changepoints scored against point anomaly labels with --metric auc_roc",
+      "source": {
+        "title": "libraryts baseline run (no public per-dataset values)",
+        "venue": "libraryts benchmark, this repository",
+        "url": "https://doi.org/10.1109/LSP.2004.840864",
+        "locator": "Measured 2026-12-03 via `libraryts train --algorithm OptimalPartitioning --dataset yahoo --model-id bench-detection-native-optpart-yahoo-auc` + `libraryts run --model-id bench-detection-native-optpart-yahoo-auc --metric auc_roc --compact`; Jackson et al. (IEEE SPL 2005) does not evaluate this series"
+      },
+      "tolerance": {
+        "type": "absolute",
+        "value": 0.05
+      },
+      "notes": "Native sktime.detection.optimal_partitioning.OptimalPartitioning on Yahoo Anomaly (n=1000; O(n^2) DP exceeds 120s on longer TSB-UAD multi-series datasets). Groundtruth is a libraryts baseline run.",
+      "spec_params": {},
+      "train_command": "libraryts train --algorithm OptimalPartitioning --dataset yahoo --model-id bench-detection-native-optpart-yahoo-auc",
+      "run_command": "libraryts run --model-id bench-detection-native-optpart-yahoo-auc --metric auc_roc --compact"
     }
   ]
 }

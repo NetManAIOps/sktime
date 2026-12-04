@@ -1,0 +1,46 @@
+{
+  "id": "forecasting-sf-garch-exchange-12",
+  "task": "forecasting",
+  "ran_at": "2026-12-03T06:58:39.065655+00:00",
+  "train_command": "libraryts train --algorithm registered-forecasting-StatsForecastGARCH --dataset hf-exchange --model-id bench-forecasting-sf-garch-exchange-12 --param horizon=12 --param p=1 --param q=1 --param context_window=36",
+  "run_command": "libraryts run --model-id bench-forecasting-sf-garch-exchange-12 --compact",
+  "python": "/opt/sktime-venv/bin/python",
+  "returncode": 0,
+  "duration_s": 208.3,
+  "values": {
+    "MSE": 1.2461354499109698,
+    "MAE": 0.9156550185668748,
+    "MAPE": 41.8247685676077
+  },
+  "per_metric": {
+    "MSE": {
+      "gt": 1.2461,
+      "value": 1.2461354499109698,
+      "delta": 3.5e-05,
+      "delta_rel": 2.8e-05,
+      "status": "reproduced"
+    },
+    "MAE": {
+      "gt": 0.9157,
+      "value": 0.9156550185668748,
+      "delta": -4.5e-05,
+      "delta_rel": 4.9e-05,
+      "status": "reproduced"
+    },
+    "MAPE": {
+      "gt": 41.8248,
+      "value": 41.8247685676077,
+      "delta": -3.1e-05,
+      "delta_rel": 1e-06,
+      "status": "reproduced"
+    }
+  },
+  "status": "reproduced",
+  "metrics": {
+    "MAE": 0.9156550185668748,
+    "MSE": 1.2461354499109698,
+    "MAPE": 41.8247685676077
+  },
+  "error": null,
+  "stdout_tail": "nge-12\", \"preprocessor_id\": \"none\", \"params\": {}}, \"task\": \"forecasting\", \"dataset\": {\"id\": \"hf-exchange\", \"name\": \"THU-ANM Exchange\", \"task\": \"forecasting\", \"source\": \"huggingface\", \"hf_dataset\": \"Skyoung13/THU-ANM-DATASET\", \"hf_config\": \"Exchange\", \"enabled\": true, \"online\": true}, \"algorithm\": {\"id\": \"sktime-trained:bench-forecasting-sf-garch-exchange-12\", \"name\": \"StatsForecastGARCH (trained: bench-forecasting-sf-garch-exchange-12)\", \"task\": \"forecasting\", \"module\": \"sktime.forecasting.arch._statsforecast_arch.StatsForecastGARCH\", \"curated\": false, \"trained\": true, \"backend\": \"sktime\", \"model_dir\": \"/chatts/Project/sktime/playground/models/bench-forecasting-sf-garch-exchange-12\", \"manifest\": {\"model_id\": \"bench-forecasting-sf-garch-exchange-12\", \"backend\": \"sktime\", \"task\": \"forecasting\", \"algorithm_id\": \"registered-forecasting-StatsForecastGARCH\", \"algorithm_name\": \"StatsForecastGARCH\", \"module\": \"sktime.forecasting.arch._statsforecast_arch.StatsForecastGARCH\", \"params\": {\"p\": 1, \"q\": 1}, \"eval_params\": {\"horizon\": 12, \"context_window\": 36}, \"created_at\": \"2026-12-03T06:56:59.234695+00:00\", \"spec\": {\"task\": \"forecasting\", \"dataset_id\": \"hf-exchange\", \"algorithm_id\": \"registered-forecasting-StatsForecastGARCH\", \"preprocessor_id\": \"none\", \"params\": {\"horizon\": 12, \"p\": 1, \"q\": 1, \"context_window\": 36}, \"preprocessor_params\": {}}, \"artifacts\": {\"model\": \"model.zip\", \"preprocessor\": null}}}, \"preprocessor\": {\"id\": \"none\", \"name\": \"Identity / none\", \"task\": \"all\", \"module\": null, \"enabled\": true, \"curated\": true, \"params\": {}}, \"duration_ms\": 97150.5, \"log\": [\"Selected dataset: THU-ANM Exchange\", \"Selected preprocessor: Identity / none\", \"Selected model: bench-forecasting-sf-garch-exchange-12 (sktime backend, algorithm: registered-forecasting-StatsForecastGARCH, created: 2026-12-03T06:56:59.234695+00:00)\", \"Loaded Hugging Face config Exchange (7588 rows)\", \"Normalized time index to RangeIndex for reproducible forecasting\", \"Finished in 97150.5 ms\"]}, \"error\": null}\n"
+}

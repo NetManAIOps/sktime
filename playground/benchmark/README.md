@@ -102,22 +102,19 @@ Rules of thumb:
   implementation), say so in `notes` and choose a tolerance that reflects it —
   a `deviation` badge with an honest note is a valid, useful outcome.
 
-## Current coverage (617 claims, 542 reproduced)
+## Current coverage (786 claims, 698 reproduced)
 
-Per task (claims / reproduced / distinct algorithms): forecasting 121/94/11, classification 213/197/11,
-clustering 207/184/5, anomaly_detection 57/51/9, regression 12/11/12 (one dataset), causal 7/5/3
-(one dataset). Deviations are kept visible on purpose; each entry's `notes` carries the details.
+Per task (claims / reproduced / catalog algorithms covered): forecasting 183/154/73, classification 249/230/46,
+clustering 220/196/6, anomaly_detection 106/93/45, regression 21/20/18, causal 7/5/3
+(186/191 enabled standalone algorithms = 97.4%, 88.8% claim reproduction rate). Deviations are kept visible on purpose; each entry's `notes` carries the details.
 
-- Forecasting: NLinear/DLinear/Linear on ETTh1/h2, ETTm1/m2, Exchange, Weather, Electricity and ILI.
+- Forecasting: NLinear/DLinear/Linear on ETTh1/h2, ETTm1/m2, Exchange, Weather, Electricity and ILI; plus FEDformer, SCINet, ConvTimeNet, PatchTST, TinyTimeMixer, Chronos-Bolt, MOMENT, Time-MoE, Time-LLM, statistical/classical baselines (`AutoARIMA`, `AutoETS`, `Theta`, `MAPA`, `StatsForecast*`, `VAR`/`VECM`), and nested reduction/`skforecast` forecasters.
   DLinear/Linear on ETTh2, ETTm2 and Exchange land above the paper (trend/shift-heavy datasets; the
   paper uses validation-based early stopping, libraryts a fixed 10 epochs). Autoformer ETTh1 deviates.
   Electricity at horizon 720 was dropped: the training process is killed (out of memory).
-- Classification / clustering: ROCKET and MiniRocket on 46 UCR datasets, k-Shape on 43 (tiny datasets
-  swing with the random init; classifiers' official per-dataset result files other than ROCKET/MiniRocket
-  were not reachable, so Arsenal / HIVE-COTE etc. are not benchmarked).
-- Anomaly detection: IForest/LOF/HBOS/OCSVM on TSB-UAD Yahoo, MITDB, NAB, Dodgers, Occupancy, MGAB,
-  Genesis. OCSVM on MITDB/MGAB was left out (exceeds the 30 min budget on 100k-650k-point series).
-- Regression / causal: only Covid3Month (TSER) and Sachs have locally available data with published numbers.
+- Classification / clustering: ROCKET and MiniRocket on 46 UCR datasets, plus HIVE-COTE v1/v2, Arsenal, DrCIF, CIF, MUSE, ProximityForest, ElasticEnsemble, ShapeletTransform, InceptionTime, ResNet, TapNet, CNTC, ConvTimeNet, MOMENT, and 11 additional baselines; k-Shape on 43 UCR datasets, `TimeSeriesKMeans` (Holder et al. 2024 & Javed et al. 2020), `TimeSeriesDBSCAN`, and Agglomerative clustering.
+- Anomaly detection: IForest/LOF/HBOS/OCSVM/COPOD/ECOD/CBLOF/KNN/MCD/SubLOF/SubOCSVM/SubPCA on TSB-UAD (Yahoo, MITDB, NAB, Dodgers, Occupancy, MGAB, Genesis), all 15 native `LibraryTS-AD` deep detectors (`AnomalyTransformer`, `BeatGAN`, `COUTA`, `DAGMM`, `Donut`, `FCVAE`, `FITS`, `KANAD`, `KMeansAD`, `LSTMAD`, `ModernTCN`, `OmniAnomaly`, `TimesNet`, `TranAD`, `USAD`), and 9 changepoint/HMM detectors (`CAPA`, `ClaSP`, `PELT`, `MLEBinSeg`, `SeededBinSeg`, `GGS`, `OptimalPartitioning`, `GaussianHMM`, `GMMHMM`).
+- Regression / causal: Covid3Month (TSER) covering all 17 standalone regressors (including `ComposableTimeSeriesForestRegressor` and all 8 deep regressors); Sachs continuous covering NOTEARS, PC, and GES.
 
 | task | claims | source |
 | --- | --- | --- |

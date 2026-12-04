@@ -1,0 +1,29 @@
+{
+  "id": "classification-momentfm-italypowerdemand",
+  "task": "classification",
+  "ran_at": "2026-12-03T08:48:45.109495+00:00",
+  "train_command": "libraryts train --algorithm MomentFMClassifier --dataset italy-power-demand --model-id bench-classification-momentfm-italypowerdemand --param device=cpu --param epochs=1 --param batch_size=32 --param eval_batch_size=64",
+  "run_command": "libraryts run --model-id bench-classification-momentfm-italypowerdemand --compact",
+  "python": "/opt/sktime-venv/bin/python",
+  "returncode": 0,
+  "duration_s": 77.6,
+  "values": {
+    "Accuracy": 0.49951409135082603
+  },
+  "per_metric": {
+    "Accuracy": {
+      "gt": 0.911,
+      "value": 0.49951409135082603,
+      "delta": -0.411486,
+      "delta_rel": 0.451686,
+      "status": "deviation"
+    }
+  },
+  "status": "deviation",
+  "metrics": {
+    "Accuracy": 0.49951409135082603,
+    "Macro F1": 0.33483494979898254
+  },
+  "error": null,
+  "stdout_tail": "cessor_id\": \"none\", \"params\": {}}, \"task\": \"classification\", \"dataset\": {\"id\": \"italy-power-demand\", \"name\": \"ItalyPowerDemand\", \"task\": \"classification\", \"source\": \"local\", \"loader\": \"sktime.datasets.load_italy_power_demand\", \"enabled\": true}, \"algorithm\": {\"id\": \"sktime-trained:bench-classification-momentfm-italypowerdemand\", \"name\": \"MomentFMClassifier (trained: bench-classification-momentfm-italypowerdemand)\", \"task\": \"classification\", \"module\": \"sktime.classification.foundation_models.momentfm.MomentFMClassifier\", \"curated\": false, \"trained\": true, \"backend\": \"sktime\", \"model_dir\": \"/chatts/Project/sktime/playground/models/bench-classification-momentfm-italypowerdemand\", \"manifest\": {\"model_id\": \"bench-classification-momentfm-italypowerdemand\", \"backend\": \"sktime\", \"task\": \"classification\", \"algorithm_id\": \"registered-classification-MomentFMClassifier\", \"algorithm_name\": \"MomentFMClassifier\", \"module\": \"sktime.classification.foundation_models.momentfm.MomentFMClassifier\", \"params\": {\"device\": \"cpu\", \"epochs\": 1, \"batch_size\": 32, \"eval_batch_size\": 64}, \"eval_params\": {}, \"created_at\": \"2026-12-03T08:46:34.469640+00:00\", \"spec\": {\"task\": \"classification\", \"dataset_id\": \"italy-power-demand\", \"algorithm_id\": \"registered-classification-MomentFMClassifier\", \"preprocessor_id\": \"none\", \"params\": {\"device\": \"cpu\", \"epochs\": 1, \"batch_size\": 32, \"eval_batch_size\": 64}, \"preprocessor_params\": {}}, \"artifacts\": {\"model\": \"model.zip\", \"preprocessor\": null}}}, \"preprocessor\": {\"id\": \"none\", \"name\": \"Identity / none\", \"task\": \"all\", \"module\": null, \"enabled\": true, \"curated\": true, \"params\": {}}, \"duration_ms\": 76351.7, \"log\": [\"Selected dataset: ItalyPowerDemand\", \"Selected preprocessor: Identity / none\", \"Selected model: bench-classification-momentfm-italypowerdemand (sktime backend, algorithm: registered-classification-MomentFMClassifier, created: 2026-12-03T08:46:34.469640+00:00)\", \"Loaded ItalyPowerDemand train=67 test=1029\", \"Finished in 76351.7 ms\"]}, \"error\": null}\n"
+}

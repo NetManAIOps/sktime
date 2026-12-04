@@ -1,0 +1,29 @@
+{
+  "id": "classification-gru-italypowerdemand",
+  "task": "classification",
+  "ran_at": "2026-12-03T10:48:34.570897+00:00",
+  "train_command": "libraryts train --algorithm registered-classification-GRUClassifier --dataset italy-power-demand --model-id bench-classification-gru-italypowerdemand --param num_epochs=5 --param batch_size=16 --param random_state=0 --param dropout=0 --param fc_dropout=0 --param hidden_dim=256 --param lr=0.001 --param n_layers=4",
+  "run_command": "libraryts run --model-id bench-classification-gru-italypowerdemand --compact",
+  "python": "/opt/sktime-venv/bin/python",
+  "returncode": 0,
+  "duration_s": 32.83,
+  "values": {
+    "Accuracy": 0.6987366375121478
+  },
+  "per_metric": {
+    "Accuracy": {
+      "gt": 0.698737,
+      "value": 0.6987366375121478,
+      "delta": -0.0,
+      "delta_rel": 1e-06,
+      "status": "reproduced"
+    }
+  },
+  "status": "reproduced",
+  "metrics": {
+    "Accuracy": 0.6987366375121478,
+    "Macro F1": 0.6984629636631754
+  },
+  "error": null,
+  "stdout_tail": "classification\", \"dataset\": {\"id\": \"italy-power-demand\", \"name\": \"ItalyPowerDemand\", \"task\": \"classification\", \"source\": \"local\", \"loader\": \"sktime.datasets.load_italy_power_demand\", \"enabled\": true}, \"algorithm\": {\"id\": \"sktime-trained:bench-classification-gru-italypowerdemand\", \"name\": \"GRUClassifier (trained: bench-classification-gru-italypowerdemand)\", \"task\": \"classification\", \"module\": \"sktime.classification.deep_learning.gru.GRUClassifier\", \"curated\": false, \"trained\": true, \"backend\": \"sktime\", \"model_dir\": \"/chatts/Project/sktime/playground/models/bench-classification-gru-italypowerdemand\", \"manifest\": {\"model_id\": \"bench-classification-gru-italypowerdemand\", \"backend\": \"sktime\", \"task\": \"classification\", \"algorithm_id\": \"registered-classification-GRUClassifier\", \"algorithm_name\": \"GRUClassifier\", \"module\": \"sktime.classification.deep_learning.gru.GRUClassifier\", \"params\": {\"num_epochs\": 5, \"batch_size\": 16, \"random_state\": 0, \"dropout\": 0, \"fc_dropout\": 0, \"hidden_dim\": 256, \"lr\": 0.001, \"n_layers\": 4}, \"eval_params\": {}, \"created_at\": \"2026-12-03T10:48:19.211821+00:00\", \"spec\": {\"task\": \"classification\", \"dataset_id\": \"italy-power-demand\", \"algorithm_id\": \"registered-classification-GRUClassifier\", \"preprocessor_id\": \"none\", \"params\": {\"num_epochs\": 5, \"batch_size\": 16, \"random_state\": 0, \"dropout\": 0, \"fc_dropout\": 0, \"hidden_dim\": 256, \"lr\": 0.001, \"n_layers\": 4}, \"preprocessor_params\": {}}, \"artifacts\": {\"model\": \"model.zip\", \"preprocessor\": null}}}, \"preprocessor\": {\"id\": \"none\", \"name\": \"Identity / none\", \"task\": \"all\", \"module\": null, \"enabled\": true, \"curated\": true, \"params\": {}}, \"duration_ms\": 13592.9, \"log\": [\"Selected dataset: ItalyPowerDemand\", \"Selected preprocessor: Identity / none\", \"Selected model: bench-classification-gru-italypowerdemand (sktime backend, algorithm: registered-classification-GRUClassifier, created: 2026-12-03T10:48:19.211821+00:00)\", \"Loaded ItalyPowerDemand train=67 test=1029\", \"Finished in 13592.9 ms\"]}, \"error\": null}\n"
+}

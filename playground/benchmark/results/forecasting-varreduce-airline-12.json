@@ -1,0 +1,46 @@
+{
+  "id": "forecasting-varreduce-airline-12",
+  "task": "forecasting",
+  "ran_at": "2026-12-03T06:59:46.599044+00:00",
+  "train_command": "libraryts train --algorithm registered-forecasting-VARReduce --dataset airline --model-id bench-forecasting-varreduce-airline-12 --param horizon=12 --param context_window=36 --param lags=1",
+  "run_command": "libraryts run --model-id bench-forecasting-varreduce-airline-12 --compact",
+  "python": "/opt/sktime-venv/bin/python",
+  "returncode": 0,
+  "duration_s": 32.97,
+  "values": {
+    "MSE": 14909.135232406667,
+    "MAE": 95.09392700168591,
+    "MAPE": 0.1810860941558634
+  },
+  "per_metric": {
+    "MSE": {
+      "gt": 14909.1352,
+      "value": 14909.135232406667,
+      "delta": 3.2e-05,
+      "delta_rel": 0.0,
+      "status": "reproduced"
+    },
+    "MAE": {
+      "gt": 95.0939,
+      "value": 95.09392700168591,
+      "delta": 2.7e-05,
+      "delta_rel": 0.0,
+      "status": "reproduced"
+    },
+    "MAPE": {
+      "gt": 0.1811,
+      "value": 0.1810860941558634,
+      "delta": -1.4e-05,
+      "delta_rel": 7.7e-05,
+      "status": "reproduced"
+    }
+  },
+  "status": "reproduced",
+  "metrics": {
+    "MAE": 95.09392700168591,
+    "MSE": 14909.135232406667,
+    "MAPE": 0.1810860941558634
+  },
+  "error": null,
+  "stdout_tail": " steps with VARReduce (trained: bench-forecasting-varreduce-airline-12).\", \"run_id\": \"c5d4dda9c9aa\", \"spec\": {\"task\": \"forecasting\", \"dataset_id\": \"airline\", \"algorithm_id\": \"sktime-trained:bench-forecasting-varreduce-airline-12\", \"preprocessor_id\": \"none\", \"params\": {}}, \"task\": \"forecasting\", \"dataset\": {\"id\": \"airline\", \"name\": \"Airline\", \"task\": \"forecasting\", \"source\": \"local\", \"loader\": \"sktime.datasets.load_airline\", \"enabled\": true, \"default\": true}, \"algorithm\": {\"id\": \"sktime-trained:bench-forecasting-varreduce-airline-12\", \"name\": \"VARReduce (trained: bench-forecasting-varreduce-airline-12)\", \"task\": \"forecasting\", \"module\": \"sktime.forecasting.var_reduce.VARReduce\", \"curated\": false, \"trained\": true, \"backend\": \"sktime\", \"model_dir\": \"/chatts/Project/sktime/playground/models/bench-forecasting-varreduce-airline-12\", \"manifest\": {\"model_id\": \"bench-forecasting-varreduce-airline-12\", \"backend\": \"sktime\", \"task\": \"forecasting\", \"algorithm_id\": \"registered-forecasting-VARReduce\", \"algorithm_name\": \"VARReduce\", \"module\": \"sktime.forecasting.var_reduce.VARReduce\", \"params\": {\"lags\": 1}, \"eval_params\": {\"horizon\": 12, \"context_window\": 36}, \"created_at\": \"2026-12-03T06:59:31.599823+00:00\", \"spec\": {\"task\": \"forecasting\", \"dataset_id\": \"airline\", \"algorithm_id\": \"registered-forecasting-VARReduce\", \"preprocessor_id\": \"none\", \"params\": {\"horizon\": 12, \"context_window\": 36, \"lags\": 1}, \"preprocessor_params\": {}}, \"artifacts\": {\"model\": \"model.zip\", \"preprocessor\": null}}}, \"preprocessor\": {\"id\": \"none\", \"name\": \"Identity / none\", \"task\": \"all\", \"module\": null, \"enabled\": true, \"curated\": true, \"params\": {}}, \"duration_ms\": 12586.1, \"log\": [\"Selected dataset: Airline\", \"Selected preprocessor: Identity / none\", \"Selected model: bench-forecasting-varreduce-airline-12 (sktime backend, algorithm: registered-forecasting-VARReduce, created: 2026-12-03T06:59:31.599823+00:00)\", \"Loaded local forecasting dataset Airline (144 rows)\", \"Finished in 12586.1 ms\"]}, \"error\": null}\n"
+}

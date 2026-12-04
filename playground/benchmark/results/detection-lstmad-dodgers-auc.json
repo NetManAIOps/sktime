@@ -1,0 +1,32 @@
+{
+  "id": "detection-lstmad-dodgers-auc",
+  "task": "anomaly_detection",
+  "ran_at": "2026-12-03T10:37:57.167534+00:00",
+  "train_command": "libraryts train --algorithm LSTMAD --dataset tsb-dodgers --model-id bench-detection-lstmad-dodgers-auc --param epochs=2 --param batch_size=128 --param early_stop_delta=0 --param early_stop_patience=7 --param h_dim=40 --param lr=0.0008 --param num_layers=2 --param pred_len=5 --param seed=0 --param win_len=100",
+  "run_command": "libraryts run --model-id bench-detection-lstmad-dodgers-auc --compact",
+  "python": "/opt/sktime-venv/bin/python",
+  "returncode": 0,
+  "duration_s": 64.52,
+  "values": {
+    "AUC-ROC": 0.327618047064969
+  },
+  "per_metric": {
+    "AUC-ROC": {
+      "gt": 0.39,
+      "value": 0.327618047064969,
+      "delta": -0.062382,
+      "delta_rel": 0.159954,
+      "status": "reproduced"
+    }
+  },
+  "status": "reproduced",
+  "metrics": {
+    "AUC-ROC": 0.327618047064969,
+    "Precision": 0.07142857142857142,
+    "Recall": 0.006414825374198147,
+    "F1": 0.011772400261608897,
+    "Series": 1
+  },
+  "error": null,
+  "stdout_tail": "series)\", \"task\": \"anomaly_detection\", \"source\": \"tsb_uad\", \"series_dir\": \"TSB-UAD-Public/Dodgers\", \"enabled\": true}, \"algorithm\": {\"id\": \"sktime-trained:bench-detection-lstmad-dodgers-auc\", \"name\": \"LSTMAD (trained: bench-detection-lstmad-dodgers-auc)\", \"task\": \"anomaly_detection\", \"module\": \"sktime.detection.lstm_ad.LSTMAD\", \"curated\": false, \"trained\": true, \"backend\": \"sktime\", \"model_dir\": \"/chatts/Project/sktime/playground/models/bench-detection-lstmad-dodgers-auc\", \"manifest\": {\"model_id\": \"bench-detection-lstmad-dodgers-auc\", \"backend\": \"sktime\", \"task\": \"anomaly_detection\", \"algorithm_id\": \"registered-anomaly_detection-LSTMAD\", \"algorithm_name\": \"LSTMAD\", \"module\": \"sktime.detection.lstm_ad.LSTMAD\", \"params\": {\"epochs\": 2, \"batch_size\": 128, \"early_stop_delta\": 0, \"early_stop_patience\": 7, \"h_dim\": 40, \"lr\": 0.0008, \"num_layers\": 2, \"pred_len\": 5, \"seed\": 0, \"win_len\": 100}, \"eval_params\": {}, \"created_at\": \"2026-12-03T10:37:40.007612+00:00\", \"spec\": {\"task\": \"anomaly_detection\", \"dataset_id\": \"tsb-dodgers\", \"algorithm_id\": \"registered-anomaly_detection-LSTMAD\", \"preprocessor_id\": \"none\", \"params\": {\"epochs\": 2, \"batch_size\": 128, \"early_stop_delta\": 0, \"early_stop_patience\": 7, \"h_dim\": 40, \"lr\": 0.0008, \"num_layers\": 2, \"pred_len\": 5, \"seed\": 0, \"win_len\": 100}, \"preprocessor_params\": {}}, \"multiseries\": true, \"series\": [{\"name\": \"101-freeway-traffic.test.out\", \"artifact\": \"series/0000/model.zip\"}], \"artifacts\": {\"model\": null, \"preprocessor\": null}}}, \"preprocessor\": {\"id\": \"none\", \"name\": \"Identity / none\", \"task\": \"all\", \"module\": null, \"enabled\": true, \"curated\": true, \"params\": {}}, \"duration_ms\": 15437.6, \"log\": [\"Selected dataset: TSB-UAD Dodgers (1 series)\", \"Selected preprocessor: Identity / none\", \"Selected model: bench-detection-lstmad-dodgers-auc (sktime backend, algorithm: registered-anomaly_detection-LSTMAD, created: 2026-12-03T10:37:40.007612+00:00)\", \"Multi-series eval: 1 series, AUC-ROC=0.3276\", \"Finished in 15437.6 ms\"]}, \"error\": null}\n"
+}

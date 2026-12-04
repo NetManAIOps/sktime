@@ -1,0 +1,29 @@
+{
+  "id": "classification-drcif-ucrcoffee",
+  "task": "classification",
+  "ran_at": "2026-12-03T08:48:44.148363+00:00",
+  "train_command": "libraryts train --algorithm DrCIF --dataset ucr-coffee --model-id bench-classification-drcif-ucrcoffee --param random_state=0 --param n_jobs=32",
+  "run_command": "libraryts run --model-id bench-classification-drcif-ucrcoffee --compact",
+  "python": "/opt/sktime-venv/bin/python",
+  "returncode": 0,
+  "duration_s": 47.16,
+  "values": {
+    "Accuracy": 1.0
+  },
+  "per_metric": {
+    "Accuracy": {
+      "gt": 1.0,
+      "value": 1.0,
+      "delta": 0.0,
+      "delta_rel": 0.0,
+      "status": "reproduced"
+    }
+  },
+  "status": "reproduced",
+  "metrics": {
+    "Accuracy": 1.0,
+    "Macro F1": 1.0
+  },
+  "error": null,
+  "stdout_tail": "ined: bench-classification-drcif-ucrcoffee).\", \"run_id\": \"79e0acefc05e\", \"spec\": {\"task\": \"classification\", \"dataset_id\": \"ucr-coffee\", \"algorithm_id\": \"sktime-trained:bench-classification-drcif-ucrcoffee\", \"preprocessor_id\": \"none\", \"params\": {}}, \"task\": \"classification\", \"dataset\": {\"id\": \"ucr-coffee\", \"name\": \"UCR/UEA Coffee\", \"task\": \"classification\", \"source\": \"ucr_uea\", \"loader\": \"sktime.datasets.load_UCR_UEA_dataset\", \"ucr_name\": \"Coffee\", \"enabled\": true, \"online\": true}, \"algorithm\": {\"id\": \"sktime-trained:bench-classification-drcif-ucrcoffee\", \"name\": \"DrCIF (trained: bench-classification-drcif-ucrcoffee)\", \"task\": \"classification\", \"module\": \"sktime.classification.interval_based._drcif.DrCIF\", \"curated\": false, \"trained\": true, \"backend\": \"sktime\", \"model_dir\": \"/chatts/Project/sktime/playground/models/bench-classification-drcif-ucrcoffee\", \"manifest\": {\"model_id\": \"bench-classification-drcif-ucrcoffee\", \"backend\": \"sktime\", \"task\": \"classification\", \"algorithm_id\": \"registered-classification-DrCIF\", \"algorithm_name\": \"DrCIF\", \"module\": \"sktime.classification.interval_based._drcif.DrCIF\", \"params\": {\"random_state\": 0, \"n_jobs\": 32}, \"eval_params\": {}, \"created_at\": \"2026-12-03T07:47:14.297182+00:00\", \"spec\": {\"task\": \"classification\", \"dataset_id\": \"ucr-coffee\", \"algorithm_id\": \"registered-classification-DrCIF\", \"preprocessor_id\": \"none\", \"params\": {\"random_state\": 0, \"n_jobs\": 32}, \"preprocessor_params\": {}}, \"artifacts\": {\"model\": \"model.zip\", \"preprocessor\": null}}}, \"preprocessor\": {\"id\": \"none\", \"name\": \"Identity / none\", \"task\": \"all\", \"module\": null, \"enabled\": true, \"curated\": true, \"params\": {}}, \"duration_ms\": 45334.1, \"log\": [\"Selected dataset: UCR/UEA Coffee\", \"Selected preprocessor: Identity / none\", \"Selected model: bench-classification-drcif-ucrcoffee (sktime backend, algorithm: registered-classification-DrCIF, created: 2026-12-03T07:47:14.297182+00:00)\", \"Loaded UCR/UEA Coffee train=28 test=28\", \"Finished in 45334.1 ms\"]}, \"error\": null}\n"
+}

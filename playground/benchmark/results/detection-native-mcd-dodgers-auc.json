@@ -1,0 +1,32 @@
+{
+  "id": "detection-native-mcd-dodgers-auc",
+  "task": "anomaly_detection",
+  "ran_at": "2026-12-03T10:11:57.432515+00:00",
+  "train_command": "libraryts train --algorithm MCD --dataset tsb-dodgers --model-id bench-detection-native-mcd-dodgers-auc --param contamination=0.1",
+  "run_command": "libraryts run --model-id bench-detection-native-mcd-dodgers-auc --compact",
+  "python": "/opt/sktime-venv/bin/python",
+  "returncode": 0,
+  "duration_s": 18.32,
+  "values": {
+    "AUC-ROC": 0.6491364902369546
+  },
+  "per_metric": {
+    "AUC-ROC": {
+      "gt": 0.6491,
+      "value": 0.6491364902369546,
+      "delta": 3.6e-05,
+      "delta_rel": 5.6e-05,
+      "status": "reproduced"
+    }
+  },
+  "status": "reproduced",
+  "metrics": {
+    "AUC-ROC": 0.6491364902369546,
+    "Precision": 0.051747616886064454,
+    "Recall": 0.040627227369921595,
+    "F1": 0.04551806747853863,
+    "Series": 1
+  },
+  "error": null,
+  "stdout_tail": "\", \"run_id\": \"ebaecf356471\", \"spec\": {\"task\": \"anomaly_detection\", \"dataset_id\": \"tsb-dodgers\", \"algorithm_id\": \"sktime-trained:bench-detection-native-mcd-dodgers-auc\", \"preprocessor_id\": \"none\", \"params\": {}}, \"task\": \"anomaly_detection\", \"dataset\": {\"id\": \"tsb-dodgers\", \"name\": \"TSB-UAD Dodgers (1 series)\", \"task\": \"anomaly_detection\", \"source\": \"tsb_uad\", \"series_dir\": \"TSB-UAD-Public/Dodgers\", \"enabled\": true}, \"algorithm\": {\"id\": \"sktime-trained:bench-detection-native-mcd-dodgers-auc\", \"name\": \"MCD (trained: bench-detection-native-mcd-dodgers-auc)\", \"task\": \"anomaly_detection\", \"module\": \"sktime.detection.mcd.MCD\", \"curated\": false, \"trained\": true, \"backend\": \"sktime\", \"model_dir\": \"/chatts/Project/sktime/playground/models/bench-detection-native-mcd-dodgers-auc\", \"manifest\": {\"model_id\": \"bench-detection-native-mcd-dodgers-auc\", \"backend\": \"sktime\", \"task\": \"anomaly_detection\", \"algorithm_id\": \"registered-anomaly_detection-MCD\", \"algorithm_name\": \"MCD\", \"module\": \"sktime.detection.mcd.MCD\", \"params\": {\"contamination\": 0.1}, \"eval_params\": {}, \"created_at\": \"2026-12-03T10:11:49.895078+00:00\", \"spec\": {\"task\": \"anomaly_detection\", \"dataset_id\": \"tsb-dodgers\", \"algorithm_id\": \"registered-anomaly_detection-MCD\", \"preprocessor_id\": \"none\", \"params\": {\"contamination\": 0.1}, \"preprocessor_params\": {}}, \"multiseries\": true, \"series\": [{\"name\": \"101-freeway-traffic.test.out\", \"artifact\": \"series/0000/model.zip\"}], \"artifacts\": {\"model\": null, \"preprocessor\": null}}}, \"preprocessor\": {\"id\": \"none\", \"name\": \"Identity / none\", \"task\": \"all\", \"module\": null, \"enabled\": true, \"curated\": true, \"params\": {}}, \"duration_ms\": 6719.2, \"log\": [\"Selected dataset: TSB-UAD Dodgers (1 series)\", \"Selected preprocessor: Identity / none\", \"Selected model: bench-detection-native-mcd-dodgers-auc (sktime backend, algorithm: registered-anomaly_detection-MCD, created: 2026-12-03T10:11:49.895078+00:00)\", \"Multi-series eval: 1 series, AUC-ROC=0.6491\", \"Finished in 6719.2 ms\"]}, \"error\": null}\n"
+}

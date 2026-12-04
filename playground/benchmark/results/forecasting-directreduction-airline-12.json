@@ -1,0 +1,46 @@
+{
+  "id": "forecasting-directreduction-airline-12",
+  "task": "forecasting",
+  "ran_at": "2026-12-03T10:41:42.419239+00:00",
+  "train_command": "libraryts train --algorithm registered-forecasting-DirectReductionForecaster --dataset airline --model-id bench-forecasting-directreduction-airline-12 --param horizon=12 --param estimator='{\"estimator\":{\"module\":\"sklearn.linear_model.Ridge\"}}' --param context_window=36 --param window_length=10",
+  "run_command": "libraryts run --model-id bench-forecasting-directreduction-airline-12 --compact",
+  "python": "/opt/sktime-venv/bin/python",
+  "returncode": 0,
+  "duration_s": 44.32,
+  "values": {
+    "MSE": 576.8365146508659,
+    "MAE": 19.753667207239676,
+    "MAPE": 0.04447919348926726
+  },
+  "per_metric": {
+    "MSE": {
+      "gt": 576.836515,
+      "value": 576.8365146508659,
+      "delta": -0.0,
+      "delta_rel": 0.0,
+      "status": "reproduced"
+    },
+    "MAE": {
+      "gt": 19.753667,
+      "value": 19.753667207239676,
+      "delta": 0.0,
+      "delta_rel": 0.0,
+      "status": "reproduced"
+    },
+    "MAPE": {
+      "gt": 0.044479,
+      "value": 0.04447919348926726,
+      "delta": 0.0,
+      "delta_rel": 4e-06,
+      "status": "reproduced"
+    }
+  },
+  "status": "reproduced",
+  "metrics": {
+    "MAE": 19.753667207239676,
+    "MSE": 576.8365146508659,
+    "MAPE": 0.04447919348926726
+  },
+  "error": null,
+  "stdout_tail": ": \"airline\", \"name\": \"Airline\", \"task\": \"forecasting\", \"source\": \"local\", \"loader\": \"sktime.datasets.load_airline\", \"enabled\": true, \"default\": true}, \"algorithm\": {\"id\": \"sktime-trained:bench-forecasting-directreduction-airline-12\", \"name\": \"DirectReductionForecaster (trained: bench-forecasting-directreduction-airline-12)\", \"task\": \"forecasting\", \"module\": \"sktime.forecasting.compose._reduce.DirectReductionForecaster\", \"curated\": false, \"trained\": true, \"backend\": \"sktime\", \"model_dir\": \"/chatts/Project/sktime/playground/models/bench-forecasting-directreduction-airline-12\", \"manifest\": {\"model_id\": \"bench-forecasting-directreduction-airline-12\", \"backend\": \"sktime\", \"task\": \"forecasting\", \"algorithm_id\": \"registered-forecasting-DirectReductionForecaster\", \"algorithm_name\": \"DirectReductionForecaster\", \"module\": \"sktime.forecasting.compose._reduce.DirectReductionForecaster\", \"params\": {\"estimator\": {\"estimator\": {\"module\": \"sklearn.linear_model.Ridge\"}}, \"window_length\": 10}, \"eval_params\": {\"horizon\": 12, \"context_window\": 36}, \"created_at\": \"2026-12-03T10:41:23.063731+00:00\", \"spec\": {\"task\": \"forecasting\", \"dataset_id\": \"airline\", \"algorithm_id\": \"registered-forecasting-DirectReductionForecaster\", \"preprocessor_id\": \"none\", \"params\": {\"horizon\": 12, \"estimator\": {\"estimator\": {\"module\": \"sklearn.linear_model.Ridge\"}}, \"context_window\": 36, \"window_length\": 10}, \"preprocessor_params\": {}}, \"artifacts\": {\"model\": \"model.zip\", \"preprocessor\": null}}}, \"preprocessor\": {\"id\": \"none\", \"name\": \"Identity / none\", \"task\": \"all\", \"module\": null, \"enabled\": true, \"curated\": true, \"params\": {}}, \"duration_ms\": 18256.7, \"log\": [\"Selected dataset: Airline\", \"Selected preprocessor: Identity / none\", \"Selected model: bench-forecasting-directreduction-airline-12 (sktime backend, algorithm: registered-forecasting-DirectReductionForecaster, created: 2026-12-03T10:41:23.063731+00:00)\", \"Loaded local forecasting dataset Airline (144 rows)\", \"Finished in 18256.7 ms\"]}, \"error\": null}\n"
+}

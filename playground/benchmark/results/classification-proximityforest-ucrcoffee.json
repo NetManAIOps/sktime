@@ -1,0 +1,29 @@
+{
+  "id": "classification-proximityforest-ucrcoffee",
+  "task": "classification",
+  "ran_at": "2026-12-03T08:48:44.269347+00:00",
+  "train_command": "libraryts train --algorithm ProximityForest --dataset ucr-coffee --model-id bench-classification-proximityforest-ucrcoffee --param random_state=0 --param n_jobs=32",
+  "run_command": "libraryts run --model-id bench-classification-proximityforest-ucrcoffee --compact",
+  "python": "/opt/sktime-venv/bin/python",
+  "returncode": 0,
+  "duration_s": 78.39,
+  "values": {
+    "Accuracy": 1.0
+  },
+  "per_metric": {
+    "Accuracy": {
+      "gt": 1.0,
+      "value": 1.0,
+      "delta": 0.0,
+      "delta_rel": 0.0,
+      "status": "reproduced"
+    }
+  },
+  "status": "reproduced",
+  "metrics": {
+    "Accuracy": 1.0,
+    "Macro F1": 1.0
+  },
+  "error": null,
+  "stdout_tail": "\"sktime-trained:bench-classification-proximityforest-ucrcoffee\", \"preprocessor_id\": \"none\", \"params\": {}}, \"task\": \"classification\", \"dataset\": {\"id\": \"ucr-coffee\", \"name\": \"UCR/UEA Coffee\", \"task\": \"classification\", \"source\": \"ucr_uea\", \"loader\": \"sktime.datasets.load_UCR_UEA_dataset\", \"ucr_name\": \"Coffee\", \"enabled\": true, \"online\": true}, \"algorithm\": {\"id\": \"sktime-trained:bench-classification-proximityforest-ucrcoffee\", \"name\": \"ProximityForest (trained: bench-classification-proximityforest-ucrcoffee)\", \"task\": \"classification\", \"module\": \"sktime.classification.distance_based._proximity_forest.ProximityForest\", \"curated\": false, \"trained\": true, \"backend\": \"sktime\", \"model_dir\": \"/chatts/Project/sktime/playground/models/bench-classification-proximityforest-ucrcoffee\", \"manifest\": {\"model_id\": \"bench-classification-proximityforest-ucrcoffee\", \"backend\": \"sktime\", \"task\": \"classification\", \"algorithm_id\": \"registered-classification-ProximityForest\", \"algorithm_name\": \"ProximityForest\", \"module\": \"sktime.classification.distance_based._proximity_forest.ProximityForest\", \"params\": {\"random_state\": 0, \"n_jobs\": 32}, \"eval_params\": {}, \"created_at\": \"2026-12-03T07:59:09.833750+00:00\", \"spec\": {\"task\": \"classification\", \"dataset_id\": \"ucr-coffee\", \"algorithm_id\": \"registered-classification-ProximityForest\", \"preprocessor_id\": \"none\", \"params\": {\"random_state\": 0, \"n_jobs\": 32}, \"preprocessor_params\": {}}, \"artifacts\": {\"model\": \"model.zip\", \"preprocessor\": null}}}, \"preprocessor\": {\"id\": \"none\", \"name\": \"Identity / none\", \"task\": \"all\", \"module\": null, \"enabled\": true, \"curated\": true, \"params\": {}}, \"duration_ms\": 75898.2, \"log\": [\"Selected dataset: UCR/UEA Coffee\", \"Selected preprocessor: Identity / none\", \"Selected model: bench-classification-proximityforest-ucrcoffee (sktime backend, algorithm: registered-classification-ProximityForest, created: 2026-12-03T07:59:09.833750+00:00)\", \"Loaded UCR/UEA Coffee train=28 test=28\", \"Finished in 75898.2 ms\"]}, \"error\": null}\n"
+}

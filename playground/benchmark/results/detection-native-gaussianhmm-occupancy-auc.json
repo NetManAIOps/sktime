@@ -1,0 +1,32 @@
+{
+  "id": "detection-native-gaussianhmm-occupancy-auc",
+  "task": "anomaly_detection",
+  "ran_at": "2026-12-03T10:28:19.112866+00:00",
+  "train_command": "libraryts train --algorithm GaussianHMM --dataset tsb-occupancy --model-id bench-detection-native-gaussianhmm-occupancy-auc --param n_components=2",
+  "run_command": "libraryts run --model-id bench-detection-native-gaussianhmm-occupancy-auc --compact",
+  "python": "/opt/sktime-venv/bin/python",
+  "returncode": 0,
+  "duration_s": 22.14,
+  "values": {
+    "AUC-ROC": 0.5
+  },
+  "per_metric": {
+    "AUC-ROC": {
+      "gt": 0.5,
+      "value": 0.5,
+      "delta": 0.0,
+      "delta_rel": 0.0,
+      "status": "reproduced"
+    }
+  },
+  "status": "reproduced",
+  "metrics": {
+    "AUC-ROC": 0.5,
+    "Precision": 0.28808500926438196,
+    "Recall": 1.0,
+    "F1": 0.44179006120348435,
+    "Series": 10
+  },
+  "error": null,
+  "stdout_tail": "etection-native-gaussianhmm-occupancy-auc\", \"backend\": \"sktime\", \"task\": \"anomaly_detection\", \"algorithm_id\": \"registered-anomaly_detection-GaussianHMM\", \"algorithm_name\": \"GaussianHMM\", \"module\": \"sktime.detection.hmm_learn.gaussian.GaussianHMM\", \"params\": {\"n_components\": 2}, \"eval_params\": {}, \"created_at\": \"2026-12-03T10:28:10.035498+00:00\", \"spec\": {\"task\": \"anomaly_detection\", \"dataset_id\": \"tsb-occupancy\", \"algorithm_id\": \"registered-anomaly_detection-GaussianHMM\", \"preprocessor_id\": \"none\", \"params\": {\"n_components\": 2}, \"preprocessor_params\": {}}, \"multiseries\": true, \"series\": [{\"name\": \"room-occupancy-0.test.csv@1.out\", \"artifact\": \"series/0000/model.zip\"}, {\"name\": \"room-occupancy-0.test.csv@2.out\", \"artifact\": \"series/0001/model.zip\"}, {\"name\": \"room-occupancy-0.test.csv@3.out\", \"artifact\": \"series/0002/model.zip\"}, {\"name\": \"room-occupancy-0.test.csv@4.out\", \"artifact\": \"series/0003/model.zip\"}, {\"name\": \"room-occupancy-0.test.csv@5.out\", \"artifact\": \"series/0004/model.zip\"}, {\"name\": \"room-occupancy-1.test.csv@3.out\", \"artifact\": \"series/0005/model.zip\"}, {\"name\": \"room-occupancy-1.test.csv@4.out\", \"artifact\": \"series/0006/model.zip\"}, {\"name\": \"room-occupancy.train.csv@3.out\", \"artifact\": \"series/0007/model.zip\"}, {\"name\": \"room-occupancy.train.csv@4.out\", \"artifact\": \"series/0008/model.zip\"}, {\"name\": \"room-occupancy.train.csv@5.out\", \"artifact\": \"series/0009/model.zip\"}], \"artifacts\": {\"model\": null, \"preprocessor\": null}}}, \"preprocessor\": {\"id\": \"none\", \"name\": \"Identity / none\", \"task\": \"all\", \"module\": null, \"enabled\": true, \"curated\": true, \"params\": {}}, \"duration_ms\": 8113.9, \"log\": [\"Selected dataset: TSB-UAD Occupancy (10 series)\", \"Selected preprocessor: Identity / none\", \"Selected model: bench-detection-native-gaussianhmm-occupancy-auc (sktime backend, algorithm: registered-anomaly_detection-GaussianHMM, created: 2026-12-03T10:28:10.035498+00:00)\", \"Multi-series eval: 10 series, AUC-ROC=0.5000\", \"Finished in 8113.9 ms\"]}, \"error\": null}\n"
+}

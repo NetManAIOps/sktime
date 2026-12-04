@@ -1,0 +1,46 @@
+{
+  "id": "forecasting-sarimax-airline-12",
+  "task": "forecasting",
+  "ran_at": "2026-12-03T06:50:43.605338+00:00",
+  "train_command": "libraryts train --algorithm registered-forecasting-SARIMAX --dataset airline --model-id bench-forecasting-sarimax-airline-12 --param horizon=12 --param context_window=36 --param full_output=1 --param maxiter=50 --param trend_offset=1",
+  "run_command": "libraryts run --model-id bench-forecasting-sarimax-airline-12 --compact",
+  "python": "/opt/sktime-venv/bin/python",
+  "returncode": 0,
+  "duration_s": 41.23,
+  "values": {
+    "MSE": 16748.870573716205,
+    "MAE": 102.79860640247038,
+    "MAPE": 0.19716807395813815
+  },
+  "per_metric": {
+    "MSE": {
+      "gt": 16748.8706,
+      "value": 16748.870573716205,
+      "delta": -2.6e-05,
+      "delta_rel": 0.0,
+      "status": "reproduced"
+    },
+    "MAE": {
+      "gt": 102.7986,
+      "value": 102.79860640247038,
+      "delta": 6e-06,
+      "delta_rel": 0.0,
+      "status": "reproduced"
+    },
+    "MAPE": {
+      "gt": 0.1972,
+      "value": 0.19716807395813815,
+      "delta": -3.2e-05,
+      "delta_rel": 0.000162,
+      "status": "reproduced"
+    }
+  },
+  "status": "reproduced",
+  "metrics": {
+    "MAE": 102.79860640247038,
+    "MSE": 16748.870573716205,
+    "MAPE": 0.19716807395813815
+  },
+  "error": null,
+  "stdout_tail": "g-sarimax-airline-12).\", \"run_id\": \"7432882864ab\", \"spec\": {\"task\": \"forecasting\", \"dataset_id\": \"airline\", \"algorithm_id\": \"sktime-trained:bench-forecasting-sarimax-airline-12\", \"preprocessor_id\": \"none\", \"params\": {}}, \"task\": \"forecasting\", \"dataset\": {\"id\": \"airline\", \"name\": \"Airline\", \"task\": \"forecasting\", \"source\": \"local\", \"loader\": \"sktime.datasets.load_airline\", \"enabled\": true, \"default\": true}, \"algorithm\": {\"id\": \"sktime-trained:bench-forecasting-sarimax-airline-12\", \"name\": \"SARIMAX (trained: bench-forecasting-sarimax-airline-12)\", \"task\": \"forecasting\", \"module\": \"sktime.forecasting.sarimax.SARIMAX\", \"curated\": false, \"trained\": true, \"backend\": \"sktime\", \"model_dir\": \"/chatts/Project/sktime/playground/models/bench-forecasting-sarimax-airline-12\", \"manifest\": {\"model_id\": \"bench-forecasting-sarimax-airline-12\", \"backend\": \"sktime\", \"task\": \"forecasting\", \"algorithm_id\": \"registered-forecasting-SARIMAX\", \"algorithm_name\": \"SARIMAX\", \"module\": \"sktime.forecasting.sarimax.SARIMAX\", \"params\": {\"full_output\": 1, \"maxiter\": 50, \"trend_offset\": 1}, \"eval_params\": {\"horizon\": 12, \"context_window\": 36}, \"created_at\": \"2026-12-03T06:50:24.727181+00:00\", \"spec\": {\"task\": \"forecasting\", \"dataset_id\": \"airline\", \"algorithm_id\": \"registered-forecasting-SARIMAX\", \"preprocessor_id\": \"none\", \"params\": {\"horizon\": 12, \"context_window\": 36, \"full_output\": 1, \"maxiter\": 50, \"trend_offset\": 1}, \"preprocessor_params\": {}}, \"artifacts\": {\"model\": \"model.zip\", \"preprocessor\": null}}}, \"preprocessor\": {\"id\": \"none\", \"name\": \"Identity / none\", \"task\": \"all\", \"module\": null, \"enabled\": true, \"curated\": true, \"params\": {}}, \"duration_ms\": 16181.0, \"log\": [\"Selected dataset: Airline\", \"Selected preprocessor: Identity / none\", \"Selected model: bench-forecasting-sarimax-airline-12 (sktime backend, algorithm: registered-forecasting-SARIMAX, created: 2026-12-03T06:50:24.727181+00:00)\", \"Loaded local forecasting dataset Airline (144 rows)\", \"Finished in 16181.0 ms\"]}, \"error\": null}\n"
+}

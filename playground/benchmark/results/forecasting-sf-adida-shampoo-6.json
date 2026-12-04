@@ -1,0 +1,46 @@
+{
+  "id": "forecasting-sf-adida-shampoo-6",
+  "task": "forecasting",
+  "ran_at": "2026-12-03T06:51:47.380104+00:00",
+  "train_command": "libraryts train --algorithm registered-forecasting-StatsForecastADIDA --dataset shampoo-sales --model-id bench-forecasting-sf-adida-shampoo-6 --param horizon=6 --param context_window=36",
+  "run_command": "libraryts run --model-id bench-forecasting-sf-adida-shampoo-6 --compact",
+  "python": "/opt/sktime-venv/bin/python",
+  "returncode": 0,
+  "duration_s": 49.3,
+  "values": {
+    "MSE": 35632.763213061255,
+    "MAE": 163.44188872758122,
+    "MAPE": 0.26853608399002465
+  },
+  "per_metric": {
+    "MSE": {
+      "gt": 35632.7632,
+      "value": 35632.763213061255,
+      "delta": 1.3e-05,
+      "delta_rel": 0.0,
+      "status": "reproduced"
+    },
+    "MAE": {
+      "gt": 163.4419,
+      "value": 163.44188872758122,
+      "delta": -1.1e-05,
+      "delta_rel": 0.0,
+      "status": "reproduced"
+    },
+    "MAPE": {
+      "gt": 0.2685,
+      "value": 0.26853608399002465,
+      "delta": 3.6e-05,
+      "delta_rel": 0.000134,
+      "status": "reproduced"
+    }
+  },
+  "status": "reproduced",
+  "metrics": {
+    "MAE": 163.44188872758122,
+    "MSE": 35632.763213061255,
+    "MAPE": 0.26853608399002465
+  },
+  "error": null,
+  "stdout_tail": "dida-shampoo-6).\", \"run_id\": \"941019ea99b8\", \"spec\": {\"task\": \"forecasting\", \"dataset_id\": \"shampoo-sales\", \"algorithm_id\": \"sktime-trained:bench-forecasting-sf-adida-shampoo-6\", \"preprocessor_id\": \"none\", \"params\": {}}, \"task\": \"forecasting\", \"dataset\": {\"id\": \"shampoo-sales\", \"name\": \"ShampooSales\", \"task\": \"forecasting\", \"source\": \"local\", \"loader\": \"sktime.datasets.load_shampoo_sales\", \"enabled\": true}, \"algorithm\": {\"id\": \"sktime-trained:bench-forecasting-sf-adida-shampoo-6\", \"name\": \"StatsForecastADIDA (trained: bench-forecasting-sf-adida-shampoo-6)\", \"task\": \"forecasting\", \"module\": \"sktime.forecasting.statsforecast.StatsForecastADIDA\", \"curated\": false, \"trained\": true, \"backend\": \"sktime\", \"model_dir\": \"/chatts/Project/sktime/playground/models/bench-forecasting-sf-adida-shampoo-6\", \"manifest\": {\"model_id\": \"bench-forecasting-sf-adida-shampoo-6\", \"backend\": \"sktime\", \"task\": \"forecasting\", \"algorithm_id\": \"registered-forecasting-StatsForecastADIDA\", \"algorithm_name\": \"StatsForecastADIDA\", \"module\": \"sktime.forecasting.statsforecast.StatsForecastADIDA\", \"params\": {}, \"eval_params\": {\"horizon\": 6, \"context_window\": 36}, \"created_at\": \"2026-12-03T06:51:24.577495+00:00\", \"spec\": {\"task\": \"forecasting\", \"dataset_id\": \"shampoo-sales\", \"algorithm_id\": \"registered-forecasting-StatsForecastADIDA\", \"preprocessor_id\": \"none\", \"params\": {\"horizon\": 6, \"context_window\": 36}, \"preprocessor_params\": {}}, \"artifacts\": {\"model\": \"model.zip\", \"preprocessor\": null}}}, \"preprocessor\": {\"id\": \"none\", \"name\": \"Identity / none\", \"task\": \"all\", \"module\": null, \"enabled\": true, \"curated\": true, \"params\": {}}, \"duration_ms\": 18900.6, \"log\": [\"Selected dataset: ShampooSales\", \"Selected preprocessor: Identity / none\", \"Selected model: bench-forecasting-sf-adida-shampoo-6 (sktime backend, algorithm: registered-forecasting-StatsForecastADIDA, created: 2026-12-03T06:51:24.577495+00:00)\", \"Loaded local forecasting dataset ShampooSales (36 rows)\", \"Finished in 18900.6 ms\"]}, \"error\": null}\n"
+}

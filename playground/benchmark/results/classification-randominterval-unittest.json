@@ -1,0 +1,29 @@
+{
+  "id": "classification-randominterval-unittest",
+  "task": "classification",
+  "ran_at": "2026-12-03T10:47:29.345991+00:00",
+  "train_command": "libraryts train --algorithm registered-classification-RandomIntervalClassifier --dataset unit-test --model-id bench-classification-randominterval-unittest --param n_intervals=10 --param random_state=0 --param n_jobs=1",
+  "run_command": "libraryts run --model-id bench-classification-randominterval-unittest --compact",
+  "python": "/opt/sktime-venv/bin/python",
+  "returncode": 0,
+  "duration_s": 28.99,
+  "values": {
+    "Accuracy": 0.9545454545454546
+  },
+  "per_metric": {
+    "Accuracy": {
+      "gt": 0.954545,
+      "value": 0.9545454545454546,
+      "delta": 0.0,
+      "delta_rel": 0.0,
+      "status": "reproduced"
+    }
+  },
+  "status": "reproduced",
+  "metrics": {
+    "Accuracy": 0.9545454545454546,
+    "Macro F1": 0.9536842105263157
+  },
+  "error": null,
+  "stdout_tail": ": \"none\", \"params\": {}}, \"task\": \"classification\", \"dataset\": {\"id\": \"unit-test\", \"name\": \"UnitTest\", \"task\": \"classification\", \"source\": \"local\", \"loader\": \"sktime.datasets._single_problem_loaders.load_unit_test\", \"enabled\": true, \"default\": true}, \"algorithm\": {\"id\": \"sktime-trained:bench-classification-randominterval-unittest\", \"name\": \"RandomIntervalClassifier (trained: bench-classification-randominterval-unittest)\", \"task\": \"classification\", \"module\": \"sktime.classification.feature_based._random_interval_classifier.RandomIntervalClassifier\", \"curated\": false, \"trained\": true, \"backend\": \"sktime\", \"model_dir\": \"/chatts/Project/sktime/playground/models/bench-classification-randominterval-unittest\", \"manifest\": {\"model_id\": \"bench-classification-randominterval-unittest\", \"backend\": \"sktime\", \"task\": \"classification\", \"algorithm_id\": \"registered-classification-RandomIntervalClassifier\", \"algorithm_name\": \"RandomIntervalClassifier\", \"module\": \"sktime.classification.feature_based._random_interval_classifier.RandomIntervalClassifier\", \"params\": {\"n_intervals\": 10, \"random_state\": 0, \"n_jobs\": 1}, \"eval_params\": {}, \"created_at\": \"2026-12-03T10:47:17.374119+00:00\", \"spec\": {\"task\": \"classification\", \"dataset_id\": \"unit-test\", \"algorithm_id\": \"registered-classification-RandomIntervalClassifier\", \"preprocessor_id\": \"none\", \"params\": {\"n_intervals\": 10, \"random_state\": 0, \"n_jobs\": 1}, \"preprocessor_params\": {}}, \"artifacts\": {\"model\": \"model.zip\", \"preprocessor\": null}}}, \"preprocessor\": {\"id\": \"none\", \"name\": \"Identity / none\", \"task\": \"all\", \"module\": null, \"enabled\": true, \"curated\": true, \"params\": {}}, \"duration_ms\": 10970.7, \"log\": [\"Selected dataset: UnitTest\", \"Selected preprocessor: Identity / none\", \"Selected model: bench-classification-randominterval-unittest (sktime backend, algorithm: registered-classification-RandomIntervalClassifier, created: 2026-12-03T10:47:17.374119+00:00)\", \"Loaded UnitTest train=20 test=22\", \"Finished in 10970.7 ms\"]}, \"error\": null}\n"
+}

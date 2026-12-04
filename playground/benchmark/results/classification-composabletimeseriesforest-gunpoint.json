@@ -1,0 +1,29 @@
+{
+  "id": "classification-composabletimeseriesforest-gunpoint",
+  "task": "classification",
+  "ran_at": "2026-12-03T08:48:44.062321+00:00",
+  "train_command": "libraryts train --algorithm ComposableTimeSeriesForestClassifier --dataset gunpoint --model-id bench-classification-composabletimeseriesforest-gunpoint --param n_estimators=200 --param random_state=0 --param n_jobs=1",
+  "run_command": "libraryts run --model-id bench-classification-composabletimeseriesforest-gunpoint --compact",
+  "python": "/opt/sktime-venv/bin/python",
+  "returncode": 0,
+  "duration_s": 14.08,
+  "values": {
+    "Accuracy": 0.9666666666666667
+  },
+  "per_metric": {
+    "Accuracy": {
+      "gt": 0.96667,
+      "value": 0.9666666666666667,
+      "delta": -3e-06,
+      "delta_rel": 3e-06,
+      "status": "reproduced"
+    }
+  },
+  "status": "reproduced",
+  "metrics": {
+    "Accuracy": 0.9666666666666667,
+    "Macro F1": 0.9666651851193386
+  },
+  "error": null,
+  "stdout_tail": "\"dataset\": {\"id\": \"gunpoint\", \"name\": \"GunPoint\", \"task\": \"classification\", \"source\": \"local\", \"loader\": \"sktime.datasets.load_gunpoint\", \"enabled\": true}, \"algorithm\": {\"id\": \"sktime-trained:bench-classification-composabletimeseriesforest-gunpoint\", \"name\": \"ComposableTimeSeriesForestClassifier (trained: bench-classification-composabletimeseriesforest-gunpoint)\", \"task\": \"classification\", \"module\": \"sktime.classification.ensemble._ctsf.ComposableTimeSeriesForestClassifier\", \"curated\": false, \"trained\": true, \"backend\": \"sktime\", \"model_dir\": \"/chatts/Project/sktime/playground/models/bench-classification-composabletimeseriesforest-gunpoint\", \"manifest\": {\"model_id\": \"bench-classification-composabletimeseriesforest-gunpoint\", \"backend\": \"sktime\", \"task\": \"classification\", \"algorithm_id\": \"registered-classification-ComposableTimeSeriesForestClassifier\", \"algorithm_name\": \"ComposableTimeSeriesForestClassifier\", \"module\": \"sktime.classification.ensemble._ctsf.ComposableTimeSeriesForestClassifier\", \"params\": {\"n_estimators\": 200, \"random_state\": 0, \"n_jobs\": 1}, \"eval_params\": {}, \"created_at\": \"2026-12-03T07:23:08.387740+00:00\", \"spec\": {\"task\": \"classification\", \"dataset_id\": \"gunpoint\", \"algorithm_id\": \"registered-classification-ComposableTimeSeriesForestClassifier\", \"preprocessor_id\": \"none\", \"params\": {\"n_estimators\": 200, \"random_state\": 0, \"n_jobs\": 1}, \"preprocessor_params\": {}}, \"artifacts\": {\"model\": \"model.zip\", \"preprocessor\": null}}}, \"preprocessor\": {\"id\": \"none\", \"name\": \"Identity / none\", \"task\": \"all\", \"module\": null, \"enabled\": true, \"curated\": true, \"params\": {}}, \"duration_ms\": 13391.5, \"log\": [\"Selected dataset: GunPoint\", \"Selected preprocessor: Identity / none\", \"Selected model: bench-classification-composabletimeseriesforest-gunpoint (sktime backend, algorithm: registered-classification-ComposableTimeSeriesForestClassifier, created: 2026-12-03T07:23:08.387740+00:00)\", \"Loaded GunPoint train=50 test=150\", \"Finished in 13391.5 ms\"]}, \"error\": null}\n"
+}

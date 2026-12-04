@@ -1,0 +1,32 @@
+{
+  "id": "detection-native-lof-dodgers-auc",
+  "task": "anomaly_detection",
+  "ran_at": "2026-12-03T09:17:55.020551+00:00",
+  "train_command": "libraryts train --algorithm LOF --dataset tsb-dodgers --model-id bench-detection-native-lof-dodgers-auc --param contamination=0.1 --param n_neighbors=20",
+  "run_command": "libraryts run --model-id bench-detection-native-lof-dodgers-auc --compact",
+  "python": "/opt/sktime-venv/bin/python",
+  "returncode": 0,
+  "duration_s": 20.72,
+  "values": {
+    "AUC-ROC": 0.5002
+  },
+  "per_metric": {
+    "AUC-ROC": {
+      "gt": 0.54,
+      "value": 0.5002,
+      "delta": -0.0398,
+      "delta_rel": 0.073622,
+      "status": "reproduced"
+    }
+  },
+  "status": "reproduced",
+  "metrics": {
+    "AUC-ROC": 0.5002441334294881,
+    "Precision": 0.14285714285714285,
+    "Recall": 0.0010691375623663579,
+    "F1": 0.0021223912274495934,
+    "Series": 1
+  },
+  "error": null,
+  "stdout_tail": "sor\": {\"id\": \"none\", \"name\": \"Identity / none\", \"task\": \"all\", \"module\": null, \"enabled\": true, \"curated\": true, \"params\": {}}, \"duration_ms\": 8018.9, \"log\": [\"Selected dataset: TSB-UAD Dodgers (1 series)\", \"Selected preprocessor: Identity / none\", \"Selected model: bench-detection-native-lof-dodgers-auc (sktime backend, algorithm: registered-anomaly_detection-LOF, created: 2026-12-03T09:17:46.070938+00:00)\", \"Multi-series eval: 1 series, AUC-ROC=0.5002\", \"Finished in 8018.9 ms\"]}, \"error\": null}"
+}

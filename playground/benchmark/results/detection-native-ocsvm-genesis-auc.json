@@ -1,0 +1,32 @@
+{
+  "id": "detection-native-ocsvm-genesis-auc",
+  "task": "anomaly_detection",
+  "ran_at": "2026-12-03T09:27:57.899430+00:00",
+  "train_command": "libraryts train --algorithm OCSVM --dataset tsb-genesis --model-id bench-detection-native-ocsvm-genesis-auc --param contamination=0.1 --param nu=0.5",
+  "run_command": "libraryts run --model-id bench-detection-native-ocsvm-genesis-auc --compact",
+  "python": "/opt/sktime-venv/bin/python",
+  "returncode": 0,
+  "duration_s": 109.0,
+  "values": {
+    "AUC-ROC": 0.649
+  },
+  "per_metric": {
+    "AUC-ROC": {
+      "gt": 0.7,
+      "value": 0.649,
+      "delta": -0.051,
+      "delta_rel": 0.072904,
+      "status": "reproduced"
+    }
+  },
+  "status": "reproduced",
+  "metrics": {
+    "AUC-ROC": 0.6489675324675325,
+    "Precision": 0.010030655504552117,
+    "Recall": 0.29,
+    "F1": 0.01931356995507816,
+    "Series": 6
+  },
+  "error": null,
+  "stdout_tail": "{\"id\": \"none\", \"name\": \"Identity / none\", \"task\": \"all\", \"module\": null, \"enabled\": true, \"curated\": true, \"params\": {}}, \"duration_ms\": 52352.1, \"log\": [\"Selected dataset: TSB-UAD Genesis (6 series)\", \"Selected preprocessor: Identity / none\", \"Selected model: bench-detection-native-ocsvm-genesis-auc (sktime backend, algorithm: registered-anomaly_detection-OCSVM, created: 2026-12-03T09:27:02.651010+00:00)\", \"Multi-series eval: 6 series, AUC-ROC=0.6490\", \"Finished in 52352.1 ms\"]}, \"error\": null}"
+}

@@ -1,0 +1,30 @@
+{
+  "id": "forecasting-autoets-airline-36",
+  "task": "forecasting",
+  "ran_at": "2026-12-03T06:45:24.096909+00:00",
+  "train_command": "libraryts train --algorithm registered-forecasting-AutoETS --dataset airline --model-id bench-forecasting-autoets-airline-36 --param horizon=36 --param sp=12 --param auto=True --param context_window=36 --param maxiter=1000",
+  "run_command": "libraryts run --model-id bench-forecasting-autoets-airline-36 --compact",
+  "python": "/opt/sktime-venv/bin/python",
+  "returncode": 0,
+  "duration_s": 42.29,
+  "values": {
+    "MAPE": 0.06186273266151262
+  },
+  "per_metric": {
+    "MAPE": {
+      "gt": 0.061863,
+      "value": 0.06186273266151262,
+      "delta": -0.0,
+      "delta_rel": 4e-06,
+      "status": "reproduced"
+    }
+  },
+  "status": "reproduced",
+  "metrics": {
+    "MAE": 27.898241602689225,
+    "MSE": 1153.716786341166,
+    "MAPE": 0.06186273266151262
+  },
+  "error": null,
+  "stdout_tail": "ETS (trained: bench-forecasting-autoets-airline-36).\", \"run_id\": \"7b254fa6c158\", \"spec\": {\"task\": \"forecasting\", \"dataset_id\": \"airline\", \"algorithm_id\": \"sktime-trained:bench-forecasting-autoets-airline-36\", \"preprocessor_id\": \"none\", \"params\": {}}, \"task\": \"forecasting\", \"dataset\": {\"id\": \"airline\", \"name\": \"Airline\", \"task\": \"forecasting\", \"source\": \"local\", \"loader\": \"sktime.datasets.load_airline\", \"enabled\": true, \"default\": true}, \"algorithm\": {\"id\": \"sktime-trained:bench-forecasting-autoets-airline-36\", \"name\": \"AutoETS (trained: bench-forecasting-autoets-airline-36)\", \"task\": \"forecasting\", \"module\": \"sktime.forecasting.ets.AutoETS\", \"curated\": false, \"trained\": true, \"backend\": \"sktime\", \"model_dir\": \"/chatts/Project/sktime/playground/models/bench-forecasting-autoets-airline-36\", \"manifest\": {\"model_id\": \"bench-forecasting-autoets-airline-36\", \"backend\": \"sktime\", \"task\": \"forecasting\", \"algorithm_id\": \"registered-forecasting-AutoETS\", \"algorithm_name\": \"AutoETS\", \"module\": \"sktime.forecasting.ets.AutoETS\", \"params\": {\"sp\": 12, \"auto\": true, \"maxiter\": 1000}, \"eval_params\": {\"horizon\": 36, \"context_window\": 36}, \"created_at\": \"2026-12-03T06:45:05.133042+00:00\", \"spec\": {\"task\": \"forecasting\", \"dataset_id\": \"airline\", \"algorithm_id\": \"registered-forecasting-AutoETS\", \"preprocessor_id\": \"none\", \"params\": {\"horizon\": 36, \"sp\": 12, \"auto\": true, \"context_window\": 36, \"maxiter\": 1000}, \"preprocessor_params\": {}}, \"artifacts\": {\"model\": \"model.zip\", \"preprocessor\": null}}}, \"preprocessor\": {\"id\": \"none\", \"name\": \"Identity / none\", \"task\": \"all\", \"module\": null, \"enabled\": true, \"curated\": true, \"params\": {}}, \"duration_ms\": 15414.3, \"log\": [\"Selected dataset: Airline\", \"Selected preprocessor: Identity / none\", \"Selected model: bench-forecasting-autoets-airline-36 (sktime backend, algorithm: registered-forecasting-AutoETS, created: 2026-12-03T06:45:05.133042+00:00)\", \"Loaded local forecasting dataset Airline (144 rows)\", \"Finished in 15414.3 ms\"]}, \"error\": null}\n"
+}

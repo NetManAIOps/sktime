@@ -1,0 +1,32 @@
+{
+  "id": "detection-native-hbos-yahoo-auc",
+  "task": "anomaly_detection",
+  "ran_at": "2026-12-03T09:17:34.263532+00:00",
+  "train_command": "libraryts train --algorithm HBOS --dataset tsb-yahoo --model-id bench-detection-native-hbos-yahoo-auc --param contamination=0.1 --param n_bins=10",
+  "run_command": "libraryts run --model-id bench-detection-native-hbos-yahoo-auc --compact",
+  "python": "/opt/sktime-venv/bin/python",
+  "returncode": 0,
+  "duration_s": 111.15,
+  "values": {
+    "AUC-ROC": 0.8082
+  },
+  "per_metric": {
+    "AUC-ROC": {
+      "gt": 0.57,
+      "value": 0.8082,
+      "delta": 0.2382,
+      "delta_rel": 0.417905,
+      "status": "deviation"
+    }
+  },
+  "status": "deviation",
+  "metrics": {
+    "AUC-ROC": 0.808205580327725,
+    "Precision": 0.1264356007197957,
+    "Recall": 0.5535190717671797,
+    "F1": 0.15853989045698522,
+    "Series": 367
+  },
+  "error": null,
+  "stdout_tail": " TSB-UAD YAHOO (367 series)\", \"Selected preprocessor: Identity / none\", \"Selected model: bench-detection-native-hbos-yahoo-auc (sktime backend, algorithm: registered-anomaly_detection-HBOS, created: 2026-12-03T09:16:54.595973+00:00)\", \"Scored 50/367 series\", \"Scored 100/367 series\", \"Scored 150/367 series\", \"Scored 200/367 series\", \"Scored 250/367 series\", \"Scored 300/367 series\", \"Scored 350/367 series\", \"Multi-series eval: 367 series, AUC-ROC=0.8082\", \"Finished in 38292.6 ms\"]}, \"error\": null}"
+}

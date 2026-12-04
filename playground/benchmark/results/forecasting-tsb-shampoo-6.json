@@ -1,0 +1,46 @@
+{
+  "id": "forecasting-tsb-shampoo-6",
+  "task": "forecasting",
+  "ran_at": "2026-12-03T06:57:11.540902+00:00",
+  "train_command": "libraryts train --algorithm registered-forecasting-TSB --dataset shampoo-sales --model-id bench-forecasting-tsb-shampoo-6 --param horizon=6 --param alpha=0.1 --param beta=0.1 --param context_window=36",
+  "run_command": "libraryts run --model-id bench-forecasting-tsb-shampoo-6 --compact",
+  "python": "/opt/sktime-venv/bin/python",
+  "returncode": 0,
+  "duration_s": 35.36,
+  "values": {
+    "MSE": 66773.48727846755,
+    "MAE": 240.52853272791845,
+    "MAPE": 0.4102127437695063
+  },
+  "per_metric": {
+    "MSE": {
+      "gt": 66773.4873,
+      "value": 66773.48727846755,
+      "delta": -2.2e-05,
+      "delta_rel": 0.0,
+      "status": "reproduced"
+    },
+    "MAE": {
+      "gt": 240.5285,
+      "value": 240.52853272791845,
+      "delta": 3.3e-05,
+      "delta_rel": 0.0,
+      "status": "reproduced"
+    },
+    "MAPE": {
+      "gt": 0.4102,
+      "value": 0.4102127437695063,
+      "delta": 1.3e-05,
+      "delta_rel": 3.1e-05,
+      "status": "reproduced"
+    }
+  },
+  "status": "reproduced",
+  "metrics": {
+    "MAE": 240.52853272791845,
+    "MSE": 66773.48727846755,
+    "MAPE": 0.4102127437695063
+  },
+  "error": null,
+  "stdout_tail": "46755, \"MAPE\": 0.4102127437695063}, \"summary\": \"Forecasted 6 steps with TSB (trained: bench-forecasting-tsb-shampoo-6).\", \"run_id\": \"55f5aa84789d\", \"spec\": {\"task\": \"forecasting\", \"dataset_id\": \"shampoo-sales\", \"algorithm_id\": \"sktime-trained:bench-forecasting-tsb-shampoo-6\", \"preprocessor_id\": \"none\", \"params\": {}}, \"task\": \"forecasting\", \"dataset\": {\"id\": \"shampoo-sales\", \"name\": \"ShampooSales\", \"task\": \"forecasting\", \"source\": \"local\", \"loader\": \"sktime.datasets.load_shampoo_sales\", \"enabled\": true}, \"algorithm\": {\"id\": \"sktime-trained:bench-forecasting-tsb-shampoo-6\", \"name\": \"TSB (trained: bench-forecasting-tsb-shampoo-6)\", \"task\": \"forecasting\", \"module\": \"sktime.forecasting.tsb.TSB\", \"curated\": false, \"trained\": true, \"backend\": \"sktime\", \"model_dir\": \"/chatts/Project/sktime/playground/models/bench-forecasting-tsb-shampoo-6\", \"manifest\": {\"model_id\": \"bench-forecasting-tsb-shampoo-6\", \"backend\": \"sktime\", \"task\": \"forecasting\", \"algorithm_id\": \"registered-forecasting-TSB\", \"algorithm_name\": \"TSB\", \"module\": \"sktime.forecasting.tsb.TSB\", \"params\": {\"alpha\": 0.1, \"beta\": 0.1}, \"eval_params\": {\"horizon\": 6, \"context_window\": 36}, \"created_at\": \"2026-12-03T06:56:55.653355+00:00\", \"spec\": {\"task\": \"forecasting\", \"dataset_id\": \"shampoo-sales\", \"algorithm_id\": \"registered-forecasting-TSB\", \"preprocessor_id\": \"none\", \"params\": {\"horizon\": 6, \"alpha\": 0.1, \"beta\": 0.1, \"context_window\": 36}, \"preprocessor_params\": {}}, \"artifacts\": {\"model\": \"model.zip\", \"preprocessor\": null}}}, \"preprocessor\": {\"id\": \"none\", \"name\": \"Identity / none\", \"task\": \"all\", \"module\": null, \"enabled\": true, \"curated\": true, \"params\": {}}, \"duration_ms\": 13752.1, \"log\": [\"Selected dataset: ShampooSales\", \"Selected preprocessor: Identity / none\", \"Selected model: bench-forecasting-tsb-shampoo-6 (sktime backend, algorithm: registered-forecasting-TSB, created: 2026-12-03T06:56:55.653355+00:00)\", \"Loaded local forecasting dataset ShampooSales (36 rows)\", \"Finished in 13752.1 ms\"]}, \"error\": null}\n"
+}

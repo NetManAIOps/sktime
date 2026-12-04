@@ -1,0 +1,29 @@
+{
+  "id": "classification-elasticensemble-ucrchinatown",
+  "task": "classification",
+  "ran_at": "2026-12-03T08:48:44.173079+00:00",
+  "train_command": "libraryts train --algorithm ElasticEnsemble --dataset ucr-chinatown --model-id bench-classification-elasticensemble-ucrchinatown --param proportion_of_param_options=0.1 --param random_state=0 --param n_jobs=16",
+  "run_command": "libraryts run --model-id bench-classification-elasticensemble-ucrchinatown --compact",
+  "python": "/opt/sktime-venv/bin/python",
+  "returncode": 0,
+  "duration_s": 29.92,
+  "values": {
+    "Accuracy": 0.9533527696793003
+  },
+  "per_metric": {
+    "Accuracy": {
+      "gt": 0.95362,
+      "value": 0.9533527696793003,
+      "delta": -0.000267,
+      "delta_rel": 0.00028,
+      "status": "reproduced"
+    }
+  },
+  "status": "reproduced",
+  "metrics": {
+    "Accuracy": 0.9533527696793003,
+    "Macro F1": 0.9421390013495277
+  },
+  "error": null,
+  "stdout_tail": " \"task\": \"classification\", \"dataset\": {\"id\": \"ucr-chinatown\", \"name\": \"UCR/UEA Chinatown\", \"task\": \"classification\", \"source\": \"ucr_uea\", \"loader\": \"sktime.datasets.load_UCR_UEA_dataset\", \"ucr_name\": \"Chinatown\", \"enabled\": true, \"online\": true}, \"algorithm\": {\"id\": \"sktime-trained:bench-classification-elasticensemble-ucrchinatown\", \"name\": \"ElasticEnsemble (trained: bench-classification-elasticensemble-ucrchinatown)\", \"task\": \"classification\", \"module\": \"sktime.classification.distance_based._elastic_ensemble.ElasticEnsemble\", \"curated\": false, \"trained\": true, \"backend\": \"sktime\", \"model_dir\": \"/chatts/Project/sktime/playground/models/bench-classification-elasticensemble-ucrchinatown\", \"manifest\": {\"model_id\": \"bench-classification-elasticensemble-ucrchinatown\", \"backend\": \"sktime\", \"task\": \"classification\", \"algorithm_id\": \"registered-classification-ElasticEnsemble\", \"algorithm_name\": \"ElasticEnsemble\", \"module\": \"sktime.classification.distance_based._elastic_ensemble.ElasticEnsemble\", \"params\": {\"proportion_of_param_options\": 0.1, \"random_state\": 0, \"n_jobs\": 16}, \"eval_params\": {}, \"created_at\": \"2026-12-03T07:55:23.623586+00:00\", \"spec\": {\"task\": \"classification\", \"dataset_id\": \"ucr-chinatown\", \"algorithm_id\": \"registered-classification-ElasticEnsemble\", \"preprocessor_id\": \"none\", \"params\": {\"proportion_of_param_options\": 0.1, \"random_state\": 0, \"n_jobs\": 16}, \"preprocessor_params\": {}}, \"artifacts\": {\"model\": \"model.zip\", \"preprocessor\": null}}}, \"preprocessor\": {\"id\": \"none\", \"name\": \"Identity / none\", \"task\": \"all\", \"module\": null, \"enabled\": true, \"curated\": true, \"params\": {}}, \"duration_ms\": 28924.4, \"log\": [\"Selected dataset: UCR/UEA Chinatown\", \"Selected preprocessor: Identity / none\", \"Selected model: bench-classification-elasticensemble-ucrchinatown (sktime backend, algorithm: registered-classification-ElasticEnsemble, created: 2026-12-03T07:55:23.623586+00:00)\", \"Loaded UCR/UEA Chinatown train=20 test=343\", \"Finished in 28924.4 ms\"]}, \"error\": null}\n"
+}

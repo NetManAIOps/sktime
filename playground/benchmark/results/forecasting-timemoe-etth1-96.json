@@ -1,0 +1,46 @@
+{
+  "id": "forecasting-timemoe-etth1-96",
+  "task": "forecasting",
+  "ran_at": "2026-12-03T07:52:57.033344+00:00",
+  "train_command": "libraryts train --algorithm registered-forecasting-TimeMoEForecaster --dataset hf-etth1 --model-id bench-forecasting-timemoe-etth1-96 --param model_path=Maple728/TimeMoE-50M --param horizon=96",
+  "run_command": "libraryts run --model-id bench-forecasting-timemoe-etth1-96 --compact",
+  "python": "/opt/sktime-venv/bin/python",
+  "returncode": 0,
+  "duration_s": 21.79,
+  "values": {
+    "MSE": 0.3655804324684846,
+    "MAE": 0.49408091839043067,
+    "MAPE": 0.5359572568426827
+  },
+  "per_metric": {
+    "MSE": {
+      "gt": 0.3656,
+      "value": 0.3655804324684846,
+      "delta": -2e-05,
+      "delta_rel": 5.4e-05,
+      "status": "reproduced"
+    },
+    "MAE": {
+      "gt": 0.4941,
+      "value": 0.49408091839043067,
+      "delta": -1.9e-05,
+      "delta_rel": 3.9e-05,
+      "status": "reproduced"
+    },
+    "MAPE": {
+      "gt": 0.536,
+      "value": 0.5359572568426827,
+      "delta": -4.3e-05,
+      "delta_rel": 8e-05,
+      "status": "reproduced"
+    }
+  },
+  "status": "reproduced",
+  "metrics": {
+    "MAE": 0.49408091839043067,
+    "MSE": 0.3655804324684846,
+    "MAPE": 0.5359572568426827
+  },
+  "error": null,
+  "stdout_tail": "_id\": \"hf-etth1\", \"algorithm_id\": \"sktime-trained:bench-forecasting-timemoe-etth1-96\", \"preprocessor_id\": \"none\", \"params\": {}}, \"task\": \"forecasting\", \"dataset\": {\"id\": \"hf-etth1\", \"name\": \"THU-ANM ETTh1\", \"task\": \"forecasting\", \"source\": \"huggingface\", \"hf_dataset\": \"Skyoung13/THU-ANM-DATASET\", \"hf_config\": \"ETTh1\", \"enabled\": true, \"online\": true}, \"algorithm\": {\"id\": \"sktime-trained:bench-forecasting-timemoe-etth1-96\", \"name\": \"TimeMoEForecaster (trained: bench-forecasting-timemoe-etth1-96)\", \"task\": \"forecasting\", \"module\": \"sktime.forecasting.timemoe.TimeMoEForecaster\", \"curated\": false, \"trained\": true, \"backend\": \"sktime\", \"model_dir\": \"/chatts/Project/sktime/playground/models/bench-forecasting-timemoe-etth1-96\", \"manifest\": {\"model_id\": \"bench-forecasting-timemoe-etth1-96\", \"backend\": \"sktime\", \"task\": \"forecasting\", \"algorithm_id\": \"registered-forecasting-TimeMoEForecaster\", \"algorithm_name\": \"TimeMoEForecaster\", \"module\": \"sktime.forecasting.timemoe.TimeMoEForecaster\", \"params\": {\"model_path\": \"Maple728/TimeMoE-50M\"}, \"eval_params\": {\"horizon\": 96}, \"created_at\": \"2026-12-03T07:43:54.003257+00:00\", \"spec\": {\"task\": \"forecasting\", \"dataset_id\": \"hf-etth1\", \"algorithm_id\": \"registered-forecasting-TimeMoEForecaster\", \"preprocessor_id\": \"none\", \"params\": {\"model_path\": \"Maple728/TimeMoE-50M\", \"horizon\": 96}, \"preprocessor_params\": {}}, \"artifacts\": {\"model\": \"model.zip\", \"preprocessor\": null}}}, \"preprocessor\": {\"id\": \"none\", \"name\": \"Identity / none\", \"task\": \"all\", \"module\": null, \"enabled\": true, \"curated\": true, \"params\": {}}, \"duration_ms\": 19761.6, \"log\": [\"Selected dataset: THU-ANM ETTh1\", \"Selected preprocessor: Identity / none\", \"Selected model: bench-forecasting-timemoe-etth1-96 (sktime backend, algorithm: registered-forecasting-TimeMoEForecaster, created: 2026-12-03T07:43:54.003257+00:00)\", \"Loaded Hugging Face config ETTh1 (17420 rows)\", \"Normalized time index to RangeIndex for reproducible forecasting\", \"Finished in 19761.6 ms\"]}, \"error\": null}\n"
+}

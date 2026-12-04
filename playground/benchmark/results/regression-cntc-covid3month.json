@@ -1,0 +1,30 @@
+{
+  "id": "regression-cntc-covid3month",
+  "task": "regression",
+  "ran_at": "2026-12-03T10:43:37.790433+00:00",
+  "train_command": "libraryts train --algorithm registered-regression-CNTCRegressor --dataset covid-3month --model-id bench-regression-cntc-covid3month --param n_epochs=20 --param batch_size=16 --param random_state=0 --param dense_size=64 --param lstm_size=8 --param rnn_size=64",
+  "run_command": "libraryts run --model-id bench-regression-cntc-covid3month --compact",
+  "python": "/opt/sktime-venv/bin/python",
+  "returncode": 0,
+  "duration_s": 115.18,
+  "values": {
+    "RMSE": 1.0935405201870385
+  },
+  "per_metric": {
+    "RMSE": {
+      "gt": 1.093541,
+      "value": 1.0935405201870385,
+      "delta": -0.0,
+      "delta_rel": 0.0,
+      "status": "reproduced"
+    }
+  },
+  "status": "reproduced",
+  "metrics": {
+    "MAE": 0.29830560585880866,
+    "RMSE": 1.0935405201870385,
+    "R²": -599.5272367557382
+  },
+  "error": null,
+  "stdout_tail": "n\", \"dataset_id\": \"covid-3month\", \"algorithm_id\": \"sktime-trained:bench-regression-cntc-covid3month\", \"preprocessor_id\": \"none\", \"params\": {}}, \"task\": \"regression\", \"dataset\": {\"id\": \"covid-3month\", \"name\": \"Covid3Month\", \"task\": \"regression\", \"source\": \"local\", \"loader\": \"sktime.datasets.load_covid_3month\", \"enabled\": true, \"default\": true}, \"algorithm\": {\"id\": \"sktime-trained:bench-regression-cntc-covid3month\", \"name\": \"CNTCRegressor (trained: bench-regression-cntc-covid3month)\", \"task\": \"regression\", \"module\": \"sktime.regression.deep_learning.cntc.CNTCRegressor\", \"curated\": false, \"trained\": true, \"backend\": \"sktime\", \"model_dir\": \"/chatts/Project/sktime/playground/models/bench-regression-cntc-covid3month\", \"manifest\": {\"model_id\": \"bench-regression-cntc-covid3month\", \"backend\": \"sktime\", \"task\": \"regression\", \"algorithm_id\": \"registered-regression-CNTCRegressor\", \"algorithm_name\": \"CNTCRegressor\", \"module\": \"sktime.regression.deep_learning.cntc.CNTCRegressor\", \"params\": {\"n_epochs\": 20, \"batch_size\": 16, \"random_state\": 0, \"dense_size\": 64, \"lstm_size\": 8, \"rnn_size\": 64}, \"eval_params\": {}, \"created_at\": \"2026-12-03T10:42:52.995991+00:00\", \"spec\": {\"task\": \"regression\", \"dataset_id\": \"covid-3month\", \"algorithm_id\": \"registered-regression-CNTCRegressor\", \"preprocessor_id\": \"none\", \"params\": {\"n_epochs\": 20, \"batch_size\": 16, \"random_state\": 0, \"dense_size\": 64, \"lstm_size\": 8, \"rnn_size\": 64}, \"preprocessor_params\": {}}, \"artifacts\": {\"model\": \"model.zip\", \"preprocessor\": null}}}, \"preprocessor\": {\"id\": \"none\", \"name\": \"Identity / none\", \"task\": \"all\", \"module\": null, \"enabled\": true, \"curated\": true, \"params\": {}}, \"duration_ms\": 41247.6, \"log\": [\"Selected dataset: Covid3Month\", \"Selected preprocessor: Identity / none\", \"Selected model: bench-regression-cntc-covid3month (sktime backend, algorithm: registered-regression-CNTCRegressor, created: 2026-12-03T10:42:52.995991+00:00)\", \"Loaded Covid3Month train=140 test=61\", \"Finished in 41247.6 ms\"]}, \"error\": null}\n"
+}

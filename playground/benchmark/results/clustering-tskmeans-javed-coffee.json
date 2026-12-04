@@ -1,0 +1,31 @@
+{
+  "id": "clustering-tskmeans-javed-coffee",
+  "task": "clustering",
+  "ran_at": "2026-12-03T07:22:05.730365+00:00",
+  "train_command": "libraryts train --algorithm ts-kmeans --dataset coffee-cl --model-id bench-clustering-tskmeans-javed-coffee --param n_clusters=2 --param fit_on=all --param random_state=42",
+  "run_command": "libraryts run --model-id bench-clustering-tskmeans-javed-coffee --compact",
+  "python": "/opt/sktime-venv/bin/python",
+  "returncode": 0,
+  "duration_s": 54.77,
+  "values": {
+    "ARI": 0.5545649878736976
+  },
+  "per_metric": {
+    "ARI": {
+      "gt": -0.011516,
+      "value": 0.5545649878736976,
+      "delta": 0.566081,
+      "delta_rel": 49.156043,
+      "status": "deviation"
+    }
+  },
+  "status": "deviation",
+  "metrics": {
+    "ARI": 0.5545649878736976,
+    "NMI": 0.49805954121722806,
+    "Clusters": 2,
+    "Largest Cluster": 32
+  },
+  "error": null,
+  "stdout_tail": "esKMeans (trained: bench-clustering-tskmeans-javed-coffee).\", \"run_id\": \"fc21c5c40013\", \"spec\": {\"task\": \"clustering\", \"dataset_id\": \"coffee-cl\", \"algorithm_id\": \"sktime-trained:bench-clustering-tskmeans-javed-coffee\", \"preprocessor_id\": \"none\", \"params\": {}}, \"task\": \"clustering\", \"dataset\": {\"id\": \"coffee-cl\", \"name\": \"Coffee (labels for ARI)\", \"task\": \"clustering\", \"source\": \"ucr_uea\", \"loader\": \"sktime.datasets.load_UCR_UEA_dataset\", \"ucr_name\": \"Coffee\", \"enabled\": true, \"online\": true}, \"algorithm\": {\"id\": \"sktime-trained:bench-clustering-tskmeans-javed-coffee\", \"name\": \"TimeSeriesKMeans (trained: bench-clustering-tskmeans-javed-coffee)\", \"task\": \"clustering\", \"module\": \"sktime.clustering.k_means.TimeSeriesKMeans\", \"curated\": false, \"trained\": true, \"backend\": \"sktime\", \"model_dir\": \"/chatts/Project/sktime/playground/models/bench-clustering-tskmeans-javed-coffee\", \"manifest\": {\"model_id\": \"bench-clustering-tskmeans-javed-coffee\", \"backend\": \"sktime\", \"task\": \"clustering\", \"algorithm_id\": \"ts-kmeans\", \"algorithm_name\": \"TimeSeriesKMeans\", \"module\": \"sktime.clustering.k_means.TimeSeriesKMeans\", \"params\": {\"n_clusters\": 2, \"random_state\": 42}, \"eval_params\": {\"fit_on\": \"all\"}, \"created_at\": \"2026-12-03T07:21:48.614468+00:00\", \"spec\": {\"task\": \"clustering\", \"dataset_id\": \"coffee-cl\", \"algorithm_id\": \"ts-kmeans\", \"preprocessor_id\": \"none\", \"params\": {\"n_clusters\": 2, \"fit_on\": \"all\", \"random_state\": 42}, \"preprocessor_params\": {}}, \"artifacts\": {\"model\": \"model.zip\", \"preprocessor\": null}}}, \"preprocessor\": {\"id\": \"none\", \"name\": \"Identity / none\", \"task\": \"all\", \"module\": null, \"enabled\": true, \"curated\": true, \"params\": {}}, \"duration_ms\": 15315.8, \"log\": [\"Selected dataset: Coffee (labels for ARI)\", \"Selected preprocessor: Identity / none\", \"Selected model: bench-clustering-tskmeans-javed-coffee (sktime backend, algorithm: ts-kmeans, created: 2026-12-03T07:21:48.614468+00:00)\", \"Loaded UCR/UEA Coffee train=28 test=28\", \"Finished in 15315.8 ms\"]}, \"error\": null}\n"
+}

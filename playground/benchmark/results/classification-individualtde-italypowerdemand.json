@@ -1,0 +1,29 @@
+{
+  "id": "classification-individualtde-italypowerdemand",
+  "task": "classification",
+  "ran_at": "2026-12-03T10:35:56.017131+00:00",
+  "train_command": "libraryts train --algorithm registered-classification-IndividualTDE --dataset italy-power-demand --model-id bench-classification-individualtde-italypowerdemand --param random_state=0 --param alphabet_size=4 --param dim_threshold=0.85 --param levels=1 --param max_dims=20 --param n_jobs=1 --param window_size=10 --param word_length=8",
+  "run_command": "libraryts run --model-id bench-classification-individualtde-italypowerdemand --compact",
+  "python": "/opt/sktime-venv/bin/python",
+  "returncode": 0,
+  "duration_s": 32.79,
+  "values": {
+    "Accuracy": 0.8017492711370262
+  },
+  "per_metric": {
+    "Accuracy": {
+      "gt": 0.801749,
+      "value": 0.8017492711370262,
+      "delta": 0.0,
+      "delta_rel": 0.0,
+      "status": "reproduced"
+    }
+  },
+  "status": "reproduced",
+  "metrics": {
+    "Accuracy": 0.8017492711370262,
+    "Macro F1": 0.8015451637056701
+  },
+  "error": null,
+  "stdout_tail": "Demand\", \"task\": \"classification\", \"source\": \"local\", \"loader\": \"sktime.datasets.load_italy_power_demand\", \"enabled\": true}, \"algorithm\": {\"id\": \"sktime-trained:bench-classification-individualtde-italypowerdemand\", \"name\": \"IndividualTDE (trained: bench-classification-individualtde-italypowerdemand)\", \"task\": \"classification\", \"module\": \"sktime.classification.dictionary_based._tde.IndividualTDE\", \"curated\": false, \"trained\": true, \"backend\": \"sktime\", \"model_dir\": \"/chatts/Project/sktime/playground/models/bench-classification-individualtde-italypowerdemand\", \"manifest\": {\"model_id\": \"bench-classification-individualtde-italypowerdemand\", \"backend\": \"sktime\", \"task\": \"classification\", \"algorithm_id\": \"registered-classification-IndividualTDE\", \"algorithm_name\": \"IndividualTDE\", \"module\": \"sktime.classification.dictionary_based._tde.IndividualTDE\", \"params\": {\"random_state\": 0, \"alphabet_size\": 4, \"dim_threshold\": 0.85, \"levels\": 1, \"max_dims\": 20, \"n_jobs\": 1, \"window_size\": 10, \"word_length\": 8}, \"eval_params\": {}, \"created_at\": \"2026-12-03T10:35:43.226553+00:00\", \"spec\": {\"task\": \"classification\", \"dataset_id\": \"italy-power-demand\", \"algorithm_id\": \"registered-classification-IndividualTDE\", \"preprocessor_id\": \"none\", \"params\": {\"random_state\": 0, \"alphabet_size\": 4, \"dim_threshold\": 0.85, \"levels\": 1, \"max_dims\": 20, \"n_jobs\": 1, \"window_size\": 10, \"word_length\": 8}, \"preprocessor_params\": {}}, \"artifacts\": {\"model\": \"model.zip\", \"preprocessor\": null}}}, \"preprocessor\": {\"id\": \"none\", \"name\": \"Identity / none\", \"task\": \"all\", \"module\": null, \"enabled\": true, \"curated\": true, \"params\": {}}, \"duration_ms\": 11603.4, \"log\": [\"Selected dataset: ItalyPowerDemand\", \"Selected preprocessor: Identity / none\", \"Selected model: bench-classification-individualtde-italypowerdemand (sktime backend, algorithm: registered-classification-IndividualTDE, created: 2026-12-03T10:35:43.226553+00:00)\", \"Loaded ItalyPowerDemand train=67 test=1029\", \"Finished in 11603.4 ms\"]}, \"error\": null}\n"
+}

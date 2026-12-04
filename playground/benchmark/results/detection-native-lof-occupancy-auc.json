@@ -1,0 +1,32 @@
+{
+  "id": "detection-native-lof-occupancy-auc",
+  "task": "anomaly_detection",
+  "ran_at": "2026-12-03T09:18:55.039112+00:00",
+  "train_command": "libraryts train --algorithm LOF --dataset tsb-occupancy --model-id bench-detection-native-lof-occupancy-auc --param contamination=0.1 --param n_neighbors=20",
+  "run_command": "libraryts run --model-id bench-detection-native-lof-occupancy-auc --compact",
+  "python": "/opt/sktime-venv/bin/python",
+  "returncode": 0,
+  "duration_s": 24.78,
+  "values": {
+    "AUC-ROC": 0.5369
+  },
+  "per_metric": {
+    "AUC-ROC": {
+      "gt": 0.53,
+      "value": 0.5369,
+      "delta": 0.0069,
+      "delta_rel": 0.013067,
+      "status": "reproduced"
+    }
+  },
+  "status": "reproduced",
+  "metrics": {
+    "AUC-ROC": 0.536925283347254,
+    "Precision": 0.37381260855704007,
+    "Recall": 0.11841845549623413,
+    "F1": 0.17725826911752468,
+    "Series": 10
+  },
+  "error": null,
+  "stdout_tail": "{\"id\": \"none\", \"name\": \"Identity / none\", \"task\": \"all\", \"module\": null, \"enabled\": true, \"curated\": true, \"params\": {}}, \"duration_ms\": 8926.4, \"log\": [\"Selected dataset: TSB-UAD Occupancy (10 series)\", \"Selected preprocessor: Identity / none\", \"Selected model: bench-detection-native-lof-occupancy-auc (sktime backend, algorithm: registered-anomaly_detection-LOF, created: 2026-12-03T09:18:45.195900+00:00)\", \"Multi-series eval: 10 series, AUC-ROC=0.5369\", \"Finished in 8926.4 ms\"]}, \"error\": null}"
+}

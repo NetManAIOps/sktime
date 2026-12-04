@@ -1,0 +1,32 @@
+{
+  "id": "detection-timesnet-dodgers-auc",
+  "task": "anomaly_detection",
+  "ran_at": "2026-12-03T10:52:36.847437+00:00",
+  "train_command": "libraryts train --algorithm TimesNet --dataset tsb-dodgers --model-id bench-detection-timesnet-dodgers-auc --param epochs=2 --param win_len=32 --param d_model=16 --param d_ff=32 --param e_layers=1 --param top_k=3 --param batch_size=128 --param dropout_rate=0.1 --param early_stop_delta=0 --param early_stop_patience=3 --param lr=0.0001 --param num_kernels=6 --param seed=0",
+  "run_command": "libraryts run --model-id bench-detection-timesnet-dodgers-auc --compact",
+  "python": "/opt/sktime-venv/bin/python",
+  "returncode": 0,
+  "duration_s": 81.85,
+  "values": {
+    "AUC-ROC": 0.33997083535892636
+  },
+  "per_metric": {
+    "AUC-ROC": {
+      "gt": 0.34,
+      "value": 0.33997083535892636,
+      "delta": -2.9e-05,
+      "delta_rel": 8.6e-05,
+      "status": "reproduced"
+    }
+  },
+  "status": "reproduced",
+  "metrics": {
+    "AUC-ROC": 0.33997083535892636,
+    "Precision": 0.16666666666666666,
+    "Recall": 0.01496792587312901,
+    "F1": 0.02746893394375409,
+    "Series": 1
+  },
+  "error": null,
+  "stdout_tail": "lgorithm\": {\"id\": \"sktime-trained:bench-detection-timesnet-dodgers-auc\", \"name\": \"TimesNet (trained: bench-detection-timesnet-dodgers-auc)\", \"task\": \"anomaly_detection\", \"module\": \"sktime.detection.timesnet.TimesNet\", \"curated\": false, \"trained\": true, \"backend\": \"sktime\", \"model_dir\": \"/chatts/Project/sktime/playground/models/bench-detection-timesnet-dodgers-auc\", \"manifest\": {\"model_id\": \"bench-detection-timesnet-dodgers-auc\", \"backend\": \"sktime\", \"task\": \"anomaly_detection\", \"algorithm_id\": \"registered-anomaly_detection-TimesNet\", \"algorithm_name\": \"TimesNet\", \"module\": \"sktime.detection.timesnet.TimesNet\", \"params\": {\"epochs\": 2, \"win_len\": 32, \"d_model\": 16, \"d_ff\": 32, \"e_layers\": 1, \"top_k\": 3, \"batch_size\": 128, \"dropout_rate\": 0.1, \"early_stop_delta\": 0, \"early_stop_patience\": 3, \"lr\": 0.0001, \"num_kernels\": 6, \"seed\": 0}, \"eval_params\": {}, \"created_at\": \"2026-12-03T10:52:12.412017+00:00\", \"spec\": {\"task\": \"anomaly_detection\", \"dataset_id\": \"tsb-dodgers\", \"algorithm_id\": \"registered-anomaly_detection-TimesNet\", \"preprocessor_id\": \"none\", \"params\": {\"epochs\": 2, \"win_len\": 32, \"d_model\": 16, \"d_ff\": 32, \"e_layers\": 1, \"top_k\": 3, \"batch_size\": 128, \"dropout_rate\": 0.1, \"early_stop_delta\": 0, \"early_stop_patience\": 3, \"lr\": 0.0001, \"num_kernels\": 6, \"seed\": 0}, \"preprocessor_params\": {}}, \"multiseries\": true, \"series\": [{\"name\": \"101-freeway-traffic.test.out\", \"artifact\": \"series/0000/model.zip\"}], \"artifacts\": {\"model\": null, \"preprocessor\": null}}}, \"preprocessor\": {\"id\": \"none\", \"name\": \"Identity / none\", \"task\": \"all\", \"module\": null, \"enabled\": true, \"curated\": true, \"params\": {}}, \"duration_ms\": 22409.2, \"log\": [\"Selected dataset: TSB-UAD Dodgers (1 series)\", \"Selected preprocessor: Identity / none\", \"Selected model: bench-detection-timesnet-dodgers-auc (sktime backend, algorithm: registered-anomaly_detection-TimesNet, created: 2026-12-03T10:52:12.412017+00:00)\", \"Multi-series eval: 1 series, AUC-ROC=0.3400\", \"Finished in 22409.2 ms\"]}, \"error\": null}\n"
+}

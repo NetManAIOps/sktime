@@ -1,0 +1,32 @@
+{
+  "id": "detection-native-hbos-nab-auc",
+  "task": "anomaly_detection",
+  "ran_at": "2026-12-03T09:15:43.089570+00:00",
+  "train_command": "libraryts train --algorithm HBOS --dataset tsb-nab --model-id bench-detection-native-hbos-nab-auc --param contamination=0.1 --param n_bins=10",
+  "run_command": "libraryts run --model-id bench-detection-native-hbos-nab-auc --compact",
+  "python": "/opt/sktime-venv/bin/python",
+  "returncode": 0,
+  "duration_s": 41.88,
+  "values": {
+    "AUC-ROC": 0.5538
+  },
+  "per_metric": {
+    "AUC-ROC": {
+      "gt": 0.68,
+      "value": 0.5538,
+      "delta": -0.1262,
+      "delta_rel": 0.185617,
+      "status": "reproduced"
+    }
+  },
+  "status": "reproduced",
+  "metrics": {
+    "AUC-ROC": 0.5537803383968771,
+    "Precision": 0.26306772732555533,
+    "Recall": 0.10068752609409165,
+    "F1": 0.12394624542305137,
+    "Series": 58
+  },
+  "error": null,
+  "stdout_tail": "\"name\": \"Identity / none\", \"task\": \"all\", \"module\": null, \"enabled\": true, \"curated\": true, \"params\": {}}, \"duration_ms\": 17064.3, \"log\": [\"Selected dataset: TSB-UAD NAB (58 series)\", \"Selected preprocessor: Identity / none\", \"Selected model: bench-detection-native-hbos-nab-auc (sktime backend, algorithm: registered-anomaly_detection-HBOS, created: 2026-12-03T09:15:24.951923+00:00)\", \"Scored 50/58 series\", \"Multi-series eval: 58 series, AUC-ROC=0.5538\", \"Finished in 17064.3 ms\"]}, \"error\": null}"
+}

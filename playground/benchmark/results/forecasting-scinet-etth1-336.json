@@ -1,0 +1,39 @@
+{
+  "id": "forecasting-scinet-etth1-336",
+  "task": "forecasting",
+  "ran_at": "2026-12-03T07:48:28.233013+00:00",
+  "train_command": "libraryts train --algorithm registered-forecasting-SCINetForecaster --dataset hf-etth1 --model-id bench-forecasting-scinet-etth1-336 --param seq_len=96 --param pred_len=336 --param RIN=True --param hid_size=2 --param num_epochs=8 --param batch_size=64 --param lr=0.001 --param horizon=336 --param eval_mode=rolling --param train_fraction=0.496 --param test_start_fraction=0.661 --param test_end_fraction=0.827",
+  "run_command": "libraryts run --model-id bench-forecasting-scinet-etth1-336 --compact",
+  "python": "/opt/sktime-venv/bin/python",
+  "returncode": 0,
+  "duration_s": 21.97,
+  "values": {
+    "MSE": 0.5235664203592777,
+    "MAE": 0.4852983113913841
+  },
+  "per_metric": {
+    "MSE": {
+      "gt": 0.504,
+      "value": 0.5235664203592777,
+      "delta": 0.019566,
+      "delta_rel": 0.038822,
+      "status": "reproduced"
+    },
+    "MAE": {
+      "gt": 0.495,
+      "value": 0.4852983113913841,
+      "delta": -0.009702,
+      "delta_rel": 0.019599,
+      "status": "reproduced"
+    }
+  },
+  "status": "reproduced",
+  "metrics": {
+    "MAE": 0.4852983113913841,
+    "MSE": 0.5235664203592777,
+    "MAPE": 11.122748147813693,
+    "Windows": 2557
+  },
+  "error": null,
+  "stdout_tail": "ed: bench-forecasting-scinet-etth1-336)\", \"task\": \"forecasting\", \"module\": \"sktime.forecasting.scinet.SCINetForecaster\", \"curated\": false, \"trained\": true, \"backend\": \"sktime\", \"model_dir\": \"/chatts/Project/sktime/playground/models/bench-forecasting-scinet-etth1-336\", \"manifest\": {\"model_id\": \"bench-forecasting-scinet-etth1-336\", \"backend\": \"sktime\", \"task\": \"forecasting\", \"algorithm_id\": \"registered-forecasting-SCINetForecaster\", \"algorithm_name\": \"SCINetForecaster\", \"module\": \"sktime.forecasting.scinet.SCINetForecaster\", \"params\": {\"seq_len\": 96, \"pred_len\": 336, \"RIN\": true, \"hid_size\": 2, \"num_epochs\": 8, \"batch_size\": 64, \"lr\": 0.001}, \"eval_params\": {\"horizon\": 336, \"eval_mode\": \"rolling\", \"train_fraction\": 0.496, \"test_start_fraction\": 0.661, \"test_end_fraction\": 0.827}, \"created_at\": \"2026-12-03T07:23:32.047251+00:00\", \"spec\": {\"task\": \"forecasting\", \"dataset_id\": \"hf-etth1\", \"algorithm_id\": \"registered-forecasting-SCINetForecaster\", \"preprocessor_id\": \"none\", \"params\": {\"seq_len\": 96, \"pred_len\": 336, \"RIN\": true, \"hid_size\": 2, \"num_epochs\": 8, \"batch_size\": 64, \"lr\": 0.001, \"horizon\": 336, \"eval_mode\": \"rolling\", \"train_fraction\": 0.496, \"test_start_fraction\": 0.661, \"test_end_fraction\": 0.827}, \"preprocessor_params\": {}}, \"artifacts\": {\"model\": \"model.zip\", \"preprocessor\": null}}}, \"preprocessor\": {\"id\": \"none\", \"name\": \"Identity / none\", \"task\": \"all\", \"module\": null, \"enabled\": true, \"curated\": true, \"params\": {}}, \"duration_ms\": 20401.8, \"log\": [\"Selected dataset: THU-ANM ETTh1\", \"Selected preprocessor: Identity / none\", \"Selected model: bench-forecasting-scinet-etth1-336 (sktime backend, algorithm: registered-forecasting-SCINetForecaster, created: 2026-12-03T07:23:32.047251+00:00)\", \"Loaded Hugging Face config ETTh1 (17420 rows x 7 channels)\", \"Normalized time index to RangeIndex for reproducible forecasting\", \"Rolling eval: fit on 8640 rows, 2557 windows (test region [11514, 14406) of 17420, horizon=336)\", \"Finished in 20401.8 ms\"]}, \"error\": null}\n"
+}

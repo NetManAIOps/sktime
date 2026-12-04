@@ -1,0 +1,46 @@
+{
+  "id": "forecasting-croston-shampoo-6",
+  "task": "forecasting",
+  "ran_at": "2026-12-03T06:49:22.400036+00:00",
+  "train_command": "libraryts train --algorithm registered-forecasting-Croston --dataset shampoo-sales --model-id bench-forecasting-croston-shampoo-6 --param horizon=6 --param context_window=36 --param smoothing=0.1",
+  "run_command": "libraryts run --model-id bench-forecasting-croston-shampoo-6 --compact",
+  "python": "/opt/sktime-venv/bin/python",
+  "returncode": 0,
+  "duration_s": 36.94,
+  "values": {
+    "MSE": 63478.8859064405,
+    "MAE": 233.57948044342052,
+    "MAPE": 0.39744116019536163
+  },
+  "per_metric": {
+    "MSE": {
+      "gt": 63478.8859,
+      "value": 63478.8859064405,
+      "delta": 6e-06,
+      "delta_rel": 0.0,
+      "status": "reproduced"
+    },
+    "MAE": {
+      "gt": 233.5795,
+      "value": 233.57948044342052,
+      "delta": -2e-05,
+      "delta_rel": 0.0,
+      "status": "reproduced"
+    },
+    "MAPE": {
+      "gt": 0.3974,
+      "value": 0.39744116019536163,
+      "delta": 4.1e-05,
+      "delta_rel": 0.000104,
+      "status": "reproduced"
+    }
+  },
+  "status": "reproduced",
+  "metrics": {
+    "MAE": 233.57948044342052,
+    "MSE": 63478.8859064405,
+    "MAPE": 0.39744116019536163
+  },
+  "error": null,
+  "stdout_tail": "recasted 6 steps with Croston (trained: bench-forecasting-croston-shampoo-6).\", \"run_id\": \"a3cc505278ac\", \"spec\": {\"task\": \"forecasting\", \"dataset_id\": \"shampoo-sales\", \"algorithm_id\": \"sktime-trained:bench-forecasting-croston-shampoo-6\", \"preprocessor_id\": \"none\", \"params\": {}}, \"task\": \"forecasting\", \"dataset\": {\"id\": \"shampoo-sales\", \"name\": \"ShampooSales\", \"task\": \"forecasting\", \"source\": \"local\", \"loader\": \"sktime.datasets.load_shampoo_sales\", \"enabled\": true}, \"algorithm\": {\"id\": \"sktime-trained:bench-forecasting-croston-shampoo-6\", \"name\": \"Croston (trained: bench-forecasting-croston-shampoo-6)\", \"task\": \"forecasting\", \"module\": \"sktime.forecasting.croston.Croston\", \"curated\": false, \"trained\": true, \"backend\": \"sktime\", \"model_dir\": \"/chatts/Project/sktime/playground/models/bench-forecasting-croston-shampoo-6\", \"manifest\": {\"model_id\": \"bench-forecasting-croston-shampoo-6\", \"backend\": \"sktime\", \"task\": \"forecasting\", \"algorithm_id\": \"registered-forecasting-Croston\", \"algorithm_name\": \"Croston\", \"module\": \"sktime.forecasting.croston.Croston\", \"params\": {\"smoothing\": 0.1}, \"eval_params\": {\"horizon\": 6, \"context_window\": 36}, \"created_at\": \"2026-12-03T06:49:06.744820+00:00\", \"spec\": {\"task\": \"forecasting\", \"dataset_id\": \"shampoo-sales\", \"algorithm_id\": \"registered-forecasting-Croston\", \"preprocessor_id\": \"none\", \"params\": {\"horizon\": 6, \"context_window\": 36, \"smoothing\": 0.1}, \"preprocessor_params\": {}}, \"artifacts\": {\"model\": \"model.zip\", \"preprocessor\": null}}}, \"preprocessor\": {\"id\": \"none\", \"name\": \"Identity / none\", \"task\": \"all\", \"module\": null, \"enabled\": true, \"curated\": true, \"params\": {}}, \"duration_ms\": 13554.2, \"log\": [\"Selected dataset: ShampooSales\", \"Selected preprocessor: Identity / none\", \"Selected model: bench-forecasting-croston-shampoo-6 (sktime backend, algorithm: registered-forecasting-Croston, created: 2026-12-03T06:49:06.744820+00:00)\", \"Loaded local forecasting dataset ShampooSales (36 rows)\", \"Finished in 13554.2 ms\"]}, \"error\": null}\n"
+}

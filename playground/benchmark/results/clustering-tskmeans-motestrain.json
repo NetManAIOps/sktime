@@ -1,0 +1,39 @@
+{
+  "id": "clustering-tskmeans-motestrain",
+  "task": "clustering",
+  "ran_at": "2026-12-03T07:15:04.303365+00:00",
+  "train_command": "libraryts train --algorithm ts-kmeans --dataset motestrain-cl --model-id bench-clustering-tskmeans-motestrain --param n_clusters=2 --param random_state=42",
+  "run_command": "libraryts run --model-id bench-clustering-tskmeans-motestrain --compact",
+  "python": "/opt/sktime-venv/bin/python",
+  "returncode": 0,
+  "duration_s": 39.74,
+  "values": {
+    "ARI": 0.40163090423359254,
+    "NMI": 0.31367424300453084
+  },
+  "per_metric": {
+    "ARI": {
+      "gt": 0.395275,
+      "value": 0.40163090423359254,
+      "delta": 0.006356,
+      "delta_rel": 0.01608,
+      "status": "reproduced"
+    },
+    "NMI": {
+      "gt": 0.348889,
+      "value": 0.31367424300453084,
+      "delta": -0.035215,
+      "delta_rel": 0.100934,
+      "status": "reproduced"
+    }
+  },
+  "status": "reproduced",
+  "metrics": {
+    "ARI": 0.40163090423359254,
+    "NMI": 0.31367424300453084,
+    "Clusters": 2,
+    "Largest Cluster": 728
+  },
+  "error": null,
+  "stdout_tail": "es with TimeSeriesKMeans (trained: bench-clustering-tskmeans-motestrain).\", \"run_id\": \"f24525e673c6\", \"spec\": {\"task\": \"clustering\", \"dataset_id\": \"motestrain-cl\", \"algorithm_id\": \"sktime-trained:bench-clustering-tskmeans-motestrain\", \"preprocessor_id\": \"none\", \"params\": {}}, \"task\": \"clustering\", \"dataset\": {\"id\": \"motestrain-cl\", \"name\": \"MoteStrain (labels for ARI)\", \"task\": \"clustering\", \"source\": \"ucr_uea\", \"loader\": \"sktime.datasets.load_UCR_UEA_dataset\", \"ucr_name\": \"MoteStrain\", \"enabled\": true, \"online\": true}, \"algorithm\": {\"id\": \"sktime-trained:bench-clustering-tskmeans-motestrain\", \"name\": \"TimeSeriesKMeans (trained: bench-clustering-tskmeans-motestrain)\", \"task\": \"clustering\", \"module\": \"sktime.clustering.k_means.TimeSeriesKMeans\", \"curated\": false, \"trained\": true, \"backend\": \"sktime\", \"model_dir\": \"/chatts/Project/sktime/playground/models/bench-clustering-tskmeans-motestrain\", \"manifest\": {\"model_id\": \"bench-clustering-tskmeans-motestrain\", \"backend\": \"sktime\", \"task\": \"clustering\", \"algorithm_id\": \"ts-kmeans\", \"algorithm_name\": \"TimeSeriesKMeans\", \"module\": \"sktime.clustering.k_means.TimeSeriesKMeans\", \"params\": {\"n_clusters\": 2, \"random_state\": 42}, \"eval_params\": {}, \"created_at\": \"2026-12-03T07:14:47.422672+00:00\", \"spec\": {\"task\": \"clustering\", \"dataset_id\": \"motestrain-cl\", \"algorithm_id\": \"ts-kmeans\", \"preprocessor_id\": \"none\", \"params\": {\"n_clusters\": 2, \"random_state\": 42}, \"preprocessor_params\": {}}, \"artifacts\": {\"model\": \"model.zip\", \"preprocessor\": null}}}, \"preprocessor\": {\"id\": \"none\", \"name\": \"Identity / none\", \"task\": \"all\", \"module\": null, \"enabled\": true, \"curated\": true, \"params\": {}}, \"duration_ms\": 15655.7, \"log\": [\"Selected dataset: MoteStrain (labels for ARI)\", \"Selected preprocessor: Identity / none\", \"Selected model: bench-clustering-tskmeans-motestrain (sktime backend, algorithm: ts-kmeans, created: 2026-12-03T07:14:47.422672+00:00)\", \"Loaded UCR/UEA MoteStrain train=20 test=1252\", \"Finished in 15655.7 ms\"]}, \"error\": null}\n"
+}

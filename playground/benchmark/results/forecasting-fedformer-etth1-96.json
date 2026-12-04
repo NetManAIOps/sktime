@@ -1,0 +1,39 @@
+{
+  "id": "forecasting-fedformer-etth1-96",
+  "task": "forecasting",
+  "ran_at": "2026-12-03T07:47:14.748224+00:00",
+  "train_command": "libraryts train --algorithm registered-forecasting-FEDformerForecaster --dataset hf-etth1 --model-id bench-forecasting-fedformer-etth1-96 --param seq_len=96 --param label_len=48 --param pred_len=96 --param horizon=96 --param num_epochs=3 --param eval_mode=rolling --param train_fraction=0.496 --param test_start_fraction=0.661 --param test_end_fraction=0.827 --param batch_size=64 --param lr=0.001",
+  "run_command": "libraryts run --model-id bench-forecasting-fedformer-etth1-96 --compact",
+  "python": "/opt/sktime-venv/bin/python",
+  "returncode": 0,
+  "duration_s": 21.45,
+  "values": {
+    "MSE": 0.4057463313887361,
+    "MAE": 0.4310832027113471
+  },
+  "per_metric": {
+    "MSE": {
+      "gt": 0.376,
+      "value": 0.4057463313887361,
+      "delta": 0.029746,
+      "delta_rel": 0.079113,
+      "status": "reproduced"
+    },
+    "MAE": {
+      "gt": 0.419,
+      "value": 0.4310832027113471,
+      "delta": 0.012083,
+      "delta_rel": 0.028838,
+      "status": "reproduced"
+    }
+  },
+  "status": "reproduced",
+  "metrics": {
+    "MAE": 0.4310832027113471,
+    "MSE": 0.4057463313887361,
+    "MAPE": 9.770546925624027,
+    "Windows": 2797
+  },
+  "error": null,
+  "stdout_tail": "ained: bench-forecasting-fedformer-etth1-96)\", \"task\": \"forecasting\", \"module\": \"sktime.forecasting.tslib.FEDformerForecaster\", \"curated\": false, \"trained\": true, \"backend\": \"sktime\", \"model_dir\": \"/chatts/Project/sktime/playground/models/bench-forecasting-fedformer-etth1-96\", \"manifest\": {\"model_id\": \"bench-forecasting-fedformer-etth1-96\", \"backend\": \"sktime\", \"task\": \"forecasting\", \"algorithm_id\": \"registered-forecasting-FEDformerForecaster\", \"algorithm_name\": \"FEDformerForecaster\", \"module\": \"sktime.forecasting.tslib.FEDformerForecaster\", \"params\": {\"seq_len\": 96, \"label_len\": 48, \"pred_len\": 96, \"num_epochs\": 3, \"batch_size\": 64, \"lr\": 0.001}, \"eval_params\": {\"horizon\": 96, \"eval_mode\": \"rolling\", \"train_fraction\": 0.496, \"test_start_fraction\": 0.661, \"test_end_fraction\": 0.827}, \"created_at\": \"2026-12-03T07:28:06.098846+00:00\", \"spec\": {\"task\": \"forecasting\", \"dataset_id\": \"hf-etth1\", \"algorithm_id\": \"registered-forecasting-FEDformerForecaster\", \"preprocessor_id\": \"none\", \"params\": {\"seq_len\": 96, \"label_len\": 48, \"pred_len\": 96, \"horizon\": 96, \"num_epochs\": 3, \"eval_mode\": \"rolling\", \"train_fraction\": 0.496, \"test_start_fraction\": 0.661, \"test_end_fraction\": 0.827, \"batch_size\": 64, \"lr\": 0.001}, \"preprocessor_params\": {}}, \"artifacts\": {\"model\": \"model.zip\", \"preprocessor\": null}}}, \"preprocessor\": {\"id\": \"none\", \"name\": \"Identity / none\", \"task\": \"all\", \"module\": null, \"enabled\": true, \"curated\": true, \"params\": {}}, \"duration_ms\": 19870.0, \"log\": [\"Selected dataset: THU-ANM ETTh1\", \"Selected preprocessor: Identity / none\", \"Selected model: bench-forecasting-fedformer-etth1-96 (sktime backend, algorithm: registered-forecasting-FEDformerForecaster, created: 2026-12-03T07:28:06.098846+00:00)\", \"Loaded Hugging Face config ETTh1 (17420 rows x 7 channels)\", \"Normalized time index to RangeIndex for reproducible forecasting\", \"Rolling eval: fit on 8640 rows, 2797 windows (test region [11514, 14406) of 17420, horizon=96)\", \"Finished in 19870.0 ms\"]}, \"error\": null}\n"
+}

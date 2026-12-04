@@ -1,0 +1,30 @@
+{
+  "id": "forecasting-naive-airline-36",
+  "task": "forecasting",
+  "ran_at": "2026-12-03T06:44:41.729663+00:00",
+  "train_command": "libraryts train --algorithm naive-seasonal-last --dataset airline --model-id bench-forecasting-naive-airline-36 --param horizon=36 --param seasonal_period=12 --param context_window=36",
+  "run_command": "libraryts run --model-id bench-forecasting-naive-airline-36 --compact",
+  "python": "/opt/sktime-venv/bin/python",
+  "returncode": 0,
+  "duration_s": 46.73,
+  "values": {
+    "MAPE": 0.13189432350948402
+  },
+  "per_metric": {
+    "MAPE": {
+      "gt": 0.131894,
+      "value": 0.13189432350948402,
+      "delta": 0.0,
+      "delta_rel": 2e-06,
+      "status": "reproduced"
+    }
+  },
+  "status": "reproduced",
+  "metrics": {
+    "MAE": 60.083333333333336,
+    "MSE": 5418.75,
+    "MAPE": 0.13189432350948402
+  },
+  "error": null,
+  "stdout_tail": "ummary\": \"Forecasted 36 steps with NaiveForecaster (trained: bench-forecasting-naive-airline-36).\", \"run_id\": \"1f022dac16cd\", \"spec\": {\"task\": \"forecasting\", \"dataset_id\": \"airline\", \"algorithm_id\": \"sktime-trained:bench-forecasting-naive-airline-36\", \"preprocessor_id\": \"none\", \"params\": {}}, \"task\": \"forecasting\", \"dataset\": {\"id\": \"airline\", \"name\": \"Airline\", \"task\": \"forecasting\", \"source\": \"local\", \"loader\": \"sktime.datasets.load_airline\", \"enabled\": true, \"default\": true}, \"algorithm\": {\"id\": \"sktime-trained:bench-forecasting-naive-airline-36\", \"name\": \"NaiveForecaster (trained: bench-forecasting-naive-airline-36)\", \"task\": \"forecasting\", \"module\": \"sktime.forecasting.naive.NaiveForecaster\", \"curated\": false, \"trained\": true, \"backend\": \"sktime\", \"model_dir\": \"/chatts/Project/sktime/playground/models/bench-forecasting-naive-airline-36\", \"manifest\": {\"model_id\": \"bench-forecasting-naive-airline-36\", \"backend\": \"sktime\", \"task\": \"forecasting\", \"algorithm_id\": \"naive-seasonal-last\", \"algorithm_name\": \"NaiveForecaster\", \"module\": \"sktime.forecasting.naive.NaiveForecaster\", \"params\": {\"seasonal_period\": 12}, \"eval_params\": {\"horizon\": 36, \"context_window\": 36}, \"created_at\": \"2026-12-03T06:44:20.301292+00:00\", \"spec\": {\"task\": \"forecasting\", \"dataset_id\": \"airline\", \"algorithm_id\": \"naive-seasonal-last\", \"preprocessor_id\": \"none\", \"params\": {\"horizon\": 36, \"seasonal_period\": 12, \"context_window\": 36}, \"preprocessor_params\": {}}, \"artifacts\": {\"model\": \"model.zip\", \"preprocessor\": null}}}, \"preprocessor\": {\"id\": \"none\", \"name\": \"Identity / none\", \"task\": \"all\", \"module\": null, \"enabled\": true, \"curated\": true, \"params\": {}}, \"duration_ms\": 16785.3, \"log\": [\"Selected dataset: Airline\", \"Selected preprocessor: Identity / none\", \"Selected model: bench-forecasting-naive-airline-36 (sktime backend, algorithm: naive-seasonal-last, created: 2026-12-03T06:44:20.301292+00:00)\", \"Loaded local forecasting dataset Airline (144 rows)\", \"Finished in 16785.3 ms\"]}, \"error\": null}\n"
+}

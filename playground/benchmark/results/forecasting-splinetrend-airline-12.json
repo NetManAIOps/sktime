@@ -1,0 +1,46 @@
+{
+  "id": "forecasting-splinetrend-airline-12",
+  "task": "forecasting",
+  "ran_at": "2026-12-03T07:08:56.032338+00:00",
+  "train_command": "libraryts train --algorithm registered-forecasting-SplineTrendForecaster --dataset airline --model-id bench-forecasting-splinetrend-airline-12 --param horizon=12 --param context_window=36 --param degree=1 --param n_knots=5",
+  "run_command": "libraryts run --model-id bench-forecasting-splinetrend-airline-12 --compact",
+  "python": "/opt/sktime-venv/bin/python",
+  "returncode": 0,
+  "duration_s": 35.85,
+  "values": {
+    "MSE": 7081.61979101807,
+    "MAE": 61.85058668356032,
+    "MAPE": 0.11819281217390444
+  },
+  "per_metric": {
+    "MSE": {
+      "gt": 7081.6198,
+      "value": 7081.61979101807,
+      "delta": -9e-06,
+      "delta_rel": 0.0,
+      "status": "reproduced"
+    },
+    "MAE": {
+      "gt": 61.8506,
+      "value": 61.85058668356032,
+      "delta": -1.3e-05,
+      "delta_rel": 0.0,
+      "status": "reproduced"
+    },
+    "MAPE": {
+      "gt": 0.1182,
+      "value": 0.11819281217390444,
+      "delta": -7e-06,
+      "delta_rel": 6.1e-05,
+      "status": "reproduced"
+    }
+  },
+  "status": "reproduced",
+  "metrics": {
+    "MAE": 61.85058668356032,
+    "MSE": 7081.61979101807,
+    "MAPE": 0.11819281217390444
+  },
+  "error": null,
+  "stdout_tail": "_id\": \"sktime-trained:bench-forecasting-splinetrend-airline-12\", \"preprocessor_id\": \"none\", \"params\": {}}, \"task\": \"forecasting\", \"dataset\": {\"id\": \"airline\", \"name\": \"Airline\", \"task\": \"forecasting\", \"source\": \"local\", \"loader\": \"sktime.datasets.load_airline\", \"enabled\": true, \"default\": true}, \"algorithm\": {\"id\": \"sktime-trained:bench-forecasting-splinetrend-airline-12\", \"name\": \"SplineTrendForecaster (trained: bench-forecasting-splinetrend-airline-12)\", \"task\": \"forecasting\", \"module\": \"sktime.forecasting.trend._spline_trend_forecaster.SplineTrendForecaster\", \"curated\": false, \"trained\": true, \"backend\": \"sktime\", \"model_dir\": \"/chatts/Project/sktime/playground/models/bench-forecasting-splinetrend-airline-12\", \"manifest\": {\"model_id\": \"bench-forecasting-splinetrend-airline-12\", \"backend\": \"sktime\", \"task\": \"forecasting\", \"algorithm_id\": \"registered-forecasting-SplineTrendForecaster\", \"algorithm_name\": \"SplineTrendForecaster\", \"module\": \"sktime.forecasting.trend._spline_trend_forecaster.SplineTrendForecaster\", \"params\": {\"degree\": 1, \"n_knots\": 5}, \"eval_params\": {\"horizon\": 12, \"context_window\": 36}, \"created_at\": \"2026-12-03T07:08:39.452158+00:00\", \"spec\": {\"task\": \"forecasting\", \"dataset_id\": \"airline\", \"algorithm_id\": \"registered-forecasting-SplineTrendForecaster\", \"preprocessor_id\": \"none\", \"params\": {\"horizon\": 12, \"context_window\": 36, \"degree\": 1, \"n_knots\": 5}, \"preprocessor_params\": {}}, \"artifacts\": {\"model\": \"model.zip\", \"preprocessor\": null}}}, \"preprocessor\": {\"id\": \"none\", \"name\": \"Identity / none\", \"task\": \"all\", \"module\": null, \"enabled\": true, \"curated\": true, \"params\": {}}, \"duration_ms\": 14799.0, \"log\": [\"Selected dataset: Airline\", \"Selected preprocessor: Identity / none\", \"Selected model: bench-forecasting-splinetrend-airline-12 (sktime backend, algorithm: registered-forecasting-SplineTrendForecaster, created: 2026-12-03T07:08:39.452158+00:00)\", \"Loaded local forecasting dataset Airline (144 rows)\", \"Finished in 14799.0 ms\"]}, \"error\": null}\n"
+}

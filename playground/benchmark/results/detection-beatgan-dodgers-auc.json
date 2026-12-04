@@ -1,0 +1,32 @@
+{
+  "id": "detection-beatgan-dodgers-auc",
+  "task": "anomaly_detection",
+  "ran_at": "2026-12-03T10:46:39.169952+00:00",
+  "train_command": "libraryts train --algorithm BeatGAN --dataset tsb-dodgers --model-id bench-detection-beatgan-dodgers-auc --param epochs=2 --param batch_size=128 --param early_stop_delta=0 --param early_stop_patience=7 --param hidden_dim=32 --param latent_dim=16 --param lr=0.0001 --param recon_weight=10 --param score_recon_weight=0.9 --param seed=0 --param win_len=64",
+  "run_command": "libraryts run --model-id bench-detection-beatgan-dodgers-auc --compact",
+  "python": "/opt/sktime-venv/bin/python",
+  "returncode": 0,
+  "duration_s": 44.07,
+  "values": {
+    "AUC-ROC": 0.341996743381077
+  },
+  "per_metric": {
+    "AUC-ROC": {
+      "gt": 0.342,
+      "value": 0.341996743381077,
+      "delta": -3e-06,
+      "delta_rel": 1e-05,
+      "status": "reproduced"
+    }
+  },
+  "status": "reproduced",
+  "metrics": {
+    "AUC-ROC": 0.341996743381077,
+    "Precision": 0.08333333333333333,
+    "Recall": 0.007483962936564505,
+    "F1": 0.013734466971877045,
+    "Series": 1
+  },
+  "error": null,
+  "stdout_tail": "lic/Dodgers\", \"enabled\": true}, \"algorithm\": {\"id\": \"sktime-trained:bench-detection-beatgan-dodgers-auc\", \"name\": \"BeatGAN (trained: bench-detection-beatgan-dodgers-auc)\", \"task\": \"anomaly_detection\", \"module\": \"sktime.detection.beatgan.BeatGAN\", \"curated\": false, \"trained\": true, \"backend\": \"sktime\", \"model_dir\": \"/chatts/Project/sktime/playground/models/bench-detection-beatgan-dodgers-auc\", \"manifest\": {\"model_id\": \"bench-detection-beatgan-dodgers-auc\", \"backend\": \"sktime\", \"task\": \"anomaly_detection\", \"algorithm_id\": \"registered-anomaly_detection-BeatGAN\", \"algorithm_name\": \"BeatGAN\", \"module\": \"sktime.detection.beatgan.BeatGAN\", \"params\": {\"epochs\": 2, \"batch_size\": 128, \"early_stop_delta\": 0, \"early_stop_patience\": 7, \"hidden_dim\": 32, \"latent_dim\": 16, \"lr\": 0.0001, \"recon_weight\": 10, \"score_recon_weight\": 0.9, \"seed\": 0, \"win_len\": 64}, \"eval_params\": {}, \"created_at\": \"2026-12-03T10:46:25.209739+00:00\", \"spec\": {\"task\": \"anomaly_detection\", \"dataset_id\": \"tsb-dodgers\", \"algorithm_id\": \"registered-anomaly_detection-BeatGAN\", \"preprocessor_id\": \"none\", \"params\": {\"epochs\": 2, \"batch_size\": 128, \"early_stop_delta\": 0, \"early_stop_patience\": 7, \"hidden_dim\": 32, \"latent_dim\": 16, \"lr\": 0.0001, \"recon_weight\": 10, \"score_recon_weight\": 0.9, \"seed\": 0, \"win_len\": 64}, \"preprocessor_params\": {}}, \"multiseries\": true, \"series\": [{\"name\": \"101-freeway-traffic.test.out\", \"artifact\": \"series/0000/model.zip\"}], \"artifacts\": {\"model\": null, \"preprocessor\": null}}}, \"preprocessor\": {\"id\": \"none\", \"name\": \"Identity / none\", \"task\": \"all\", \"module\": null, \"enabled\": true, \"curated\": true, \"params\": {}}, \"duration_ms\": 12091.5, \"log\": [\"Selected dataset: TSB-UAD Dodgers (1 series)\", \"Selected preprocessor: Identity / none\", \"Selected model: bench-detection-beatgan-dodgers-auc (sktime backend, algorithm: registered-anomaly_detection-BeatGAN, created: 2026-12-03T10:46:25.209739+00:00)\", \"Multi-series eval: 1 series, AUC-ROC=0.3420\", \"Finished in 12091.5 ms\"]}, \"error\": null}\n"
+}

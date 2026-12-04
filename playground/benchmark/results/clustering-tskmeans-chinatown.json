@@ -1,0 +1,39 @@
+{
+  "id": "clustering-tskmeans-chinatown",
+  "task": "clustering",
+  "ran_at": "2026-12-03T07:13:43.420364+00:00",
+  "train_command": "libraryts train --algorithm ts-kmeans --dataset chinatown-cl --model-id bench-clustering-tskmeans-chinatown --param n_clusters=2 --param random_state=42",
+  "run_command": "libraryts run --model-id bench-clustering-tskmeans-chinatown --compact",
+  "python": "/opt/sktime-venv/bin/python",
+  "returncode": 0,
+  "duration_s": 43.54,
+  "values": {
+    "ARI": 0.21255143758825776,
+    "NMI": 0.10723177036831977
+  },
+  "per_metric": {
+    "ARI": {
+      "gt": 0.200509,
+      "value": 0.21255143758825776,
+      "delta": 0.012042,
+      "delta_rel": 0.060059,
+      "status": "reproduced"
+    },
+    "NMI": {
+      "gt": 0.098814,
+      "value": 0.10723177036831977,
+      "delta": 0.008418,
+      "delta_rel": 0.085188,
+      "status": "reproduced"
+    }
+  },
+  "status": "reproduced",
+  "metrics": {
+    "ARI": 0.21255143758825776,
+    "NMI": 0.10723177036831977,
+    "Clusters": 2,
+    "Largest Cluster": 251
+  },
+  "error": null,
+  "stdout_tail": "d-out time series with TimeSeriesKMeans (trained: bench-clustering-tskmeans-chinatown).\", \"run_id\": \"53da119fb38a\", \"spec\": {\"task\": \"clustering\", \"dataset_id\": \"chinatown-cl\", \"algorithm_id\": \"sktime-trained:bench-clustering-tskmeans-chinatown\", \"preprocessor_id\": \"none\", \"params\": {}}, \"task\": \"clustering\", \"dataset\": {\"id\": \"chinatown-cl\", \"name\": \"Chinatown (labels for ARI)\", \"task\": \"clustering\", \"source\": \"ucr_uea\", \"loader\": \"sktime.datasets.load_UCR_UEA_dataset\", \"ucr_name\": \"Chinatown\", \"enabled\": true, \"online\": true}, \"algorithm\": {\"id\": \"sktime-trained:bench-clustering-tskmeans-chinatown\", \"name\": \"TimeSeriesKMeans (trained: bench-clustering-tskmeans-chinatown)\", \"task\": \"clustering\", \"module\": \"sktime.clustering.k_means.TimeSeriesKMeans\", \"curated\": false, \"trained\": true, \"backend\": \"sktime\", \"model_dir\": \"/chatts/Project/sktime/playground/models/bench-clustering-tskmeans-chinatown\", \"manifest\": {\"model_id\": \"bench-clustering-tskmeans-chinatown\", \"backend\": \"sktime\", \"task\": \"clustering\", \"algorithm_id\": \"ts-kmeans\", \"algorithm_name\": \"TimeSeriesKMeans\", \"module\": \"sktime.clustering.k_means.TimeSeriesKMeans\", \"params\": {\"n_clusters\": 2, \"random_state\": 42}, \"eval_params\": {}, \"created_at\": \"2026-12-03T07:13:26.082278+00:00\", \"spec\": {\"task\": \"clustering\", \"dataset_id\": \"chinatown-cl\", \"algorithm_id\": \"ts-kmeans\", \"preprocessor_id\": \"none\", \"params\": {\"n_clusters\": 2, \"random_state\": 42}, \"preprocessor_params\": {}}, \"artifacts\": {\"model\": \"model.zip\", \"preprocessor\": null}}}, \"preprocessor\": {\"id\": \"none\", \"name\": \"Identity / none\", \"task\": \"all\", \"module\": null, \"enabled\": true, \"curated\": true, \"params\": {}}, \"duration_ms\": 15680.1, \"log\": [\"Selected dataset: Chinatown (labels for ARI)\", \"Selected preprocessor: Identity / none\", \"Selected model: bench-clustering-tskmeans-chinatown (sktime backend, algorithm: ts-kmeans, created: 2026-12-03T07:13:26.082278+00:00)\", \"Loaded UCR/UEA Chinatown train=20 test=343\", \"Finished in 15680.1 ms\"]}, \"error\": null}\n"
+}

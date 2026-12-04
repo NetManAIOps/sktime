@@ -1,0 +1,29 @@
+{
+  "id": "classification-contractableboss-italypowerdemand",
+  "task": "classification",
+  "ran_at": "2026-12-03T08:48:44.093440+00:00",
+  "train_command": "libraryts train --algorithm ContractableBOSS --dataset italy-power-demand --model-id bench-classification-contractableboss-italypowerdemand --param random_state=0 --param n_jobs=1",
+  "run_command": "libraryts run --model-id bench-classification-contractableboss-italypowerdemand --compact",
+  "python": "/opt/sktime-venv/bin/python",
+  "returncode": 0,
+  "duration_s": 22.84,
+  "values": {
+    "Accuracy": 0.9290573372206026
+  },
+  "per_metric": {
+    "Accuracy": {
+      "gt": 0.92906,
+      "value": 0.9290573372206026,
+      "delta": -3e-06,
+      "delta_rel": 3e-06,
+      "status": "reproduced"
+    }
+  },
+  "status": "reproduced",
+  "metrics": {
+    "Accuracy": 0.9290573372206026,
+    "Macro F1": 0.9289703984227622
+  },
+  "error": null,
+  "stdout_tail": "classification-contractableboss-italypowerdemand\", \"preprocessor_id\": \"none\", \"params\": {}}, \"task\": \"classification\", \"dataset\": {\"id\": \"italy-power-demand\", \"name\": \"ItalyPowerDemand\", \"task\": \"classification\", \"source\": \"local\", \"loader\": \"sktime.datasets.load_italy_power_demand\", \"enabled\": true}, \"algorithm\": {\"id\": \"sktime-trained:bench-classification-contractableboss-italypowerdemand\", \"name\": \"ContractableBOSS (trained: bench-classification-contractableboss-italypowerdemand)\", \"task\": \"classification\", \"module\": \"sktime.classification.dictionary_based._cboss.ContractableBOSS\", \"curated\": false, \"trained\": true, \"backend\": \"sktime\", \"model_dir\": \"/chatts/Project/sktime/playground/models/bench-classification-contractableboss-italypowerdemand\", \"manifest\": {\"model_id\": \"bench-classification-contractableboss-italypowerdemand\", \"backend\": \"sktime\", \"task\": \"classification\", \"algorithm_id\": \"registered-classification-ContractableBOSS\", \"algorithm_name\": \"ContractableBOSS\", \"module\": \"sktime.classification.dictionary_based._cboss.ContractableBOSS\", \"params\": {\"random_state\": 0, \"n_jobs\": 1}, \"eval_params\": {}, \"created_at\": \"2026-12-03T06:44:31.511877+00:00\", \"spec\": {\"task\": \"classification\", \"dataset_id\": \"italy-power-demand\", \"algorithm_id\": \"registered-classification-ContractableBOSS\", \"preprocessor_id\": \"none\", \"params\": {\"random_state\": 0, \"n_jobs\": 1}, \"preprocessor_params\": {}}, \"artifacts\": {\"model\": \"model.zip\", \"preprocessor\": null}}}, \"preprocessor\": {\"id\": \"none\", \"name\": \"Identity / none\", \"task\": \"all\", \"module\": null, \"enabled\": true, \"curated\": true, \"params\": {}}, \"duration_ms\": 22025.3, \"log\": [\"Selected dataset: ItalyPowerDemand\", \"Selected preprocessor: Identity / none\", \"Selected model: bench-classification-contractableboss-italypowerdemand (sktime backend, algorithm: registered-classification-ContractableBOSS, created: 2026-12-03T06:44:31.511877+00:00)\", \"Loaded ItalyPowerDemand train=67 test=1029\", \"Finished in 22025.3 ms\"]}, \"error\": null}\n"
+}

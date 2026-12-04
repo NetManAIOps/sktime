@@ -1,0 +1,30 @@
+{
+  "id": "forecasting-autoarima-airline-36",
+  "task": "forecasting",
+  "ran_at": "2026-12-03T06:47:22.027074+00:00",
+  "train_command": "libraryts train --algorithm registered-forecasting-AutoARIMA --dataset airline --model-id bench-forecasting-autoarima-airline-36 --param horizon=36 --param sp=12 --param alpha=0.05 --param context_window=36 --param max_D=1 --param max_P=2 --param max_Q=2 --param max_d=2 --param max_order=5 --param max_p=5 --param max_q=5 --param maxiter=50 --param n_fits=10 --param n_jobs=1 --param out_of_sample_size=0 --param start_P=1 --param start_Q=1 --param start_p=2 --param start_q=2",
+  "run_command": "libraryts run --model-id bench-forecasting-autoarima-airline-36 --compact",
+  "python": "/opt/sktime-venv/bin/python",
+  "returncode": 0,
+  "duration_s": 60.77,
+  "values": {
+    "MAPE": 0.04148971434133603
+  },
+  "per_metric": {
+    "MAPE": {
+      "gt": 0.04149,
+      "value": 0.04148971434133603,
+      "delta": -0.0,
+      "delta_rel": 7e-06,
+      "status": "reproduced"
+    }
+  },
+  "status": "reproduced",
+  "metrics": {
+    "MAE": 17.807808205055476,
+    "MSE": 489.8359037682103,
+    "MAPE": 0.04148971434133603
+  },
+  "error": null,
+  "stdout_tail": "}, \"algorithm\": {\"id\": \"sktime-trained:bench-forecasting-autoarima-airline-36\", \"name\": \"AutoARIMA (trained: bench-forecasting-autoarima-airline-36)\", \"task\": \"forecasting\", \"module\": \"sktime.forecasting.arima._pmdarima.AutoARIMA\", \"curated\": false, \"trained\": true, \"backend\": \"sktime\", \"model_dir\": \"/chatts/Project/sktime/playground/models/bench-forecasting-autoarima-airline-36\", \"manifest\": {\"model_id\": \"bench-forecasting-autoarima-airline-36\", \"backend\": \"sktime\", \"task\": \"forecasting\", \"algorithm_id\": \"registered-forecasting-AutoARIMA\", \"algorithm_name\": \"AutoARIMA\", \"module\": \"sktime.forecasting.arima._pmdarima.AutoARIMA\", \"params\": {\"sp\": 12, \"alpha\": 0.05, \"max_D\": 1, \"max_P\": 2, \"max_Q\": 2, \"max_d\": 2, \"max_order\": 5, \"max_p\": 5, \"max_q\": 5, \"maxiter\": 50, \"n_fits\": 10, \"n_jobs\": 1, \"out_of_sample_size\": 0, \"start_P\": 1, \"start_Q\": 1, \"start_p\": 2, \"start_q\": 2}, \"eval_params\": {\"horizon\": 36, \"context_window\": 36}, \"created_at\": \"2026-12-03T06:47:01.592233+00:00\", \"spec\": {\"task\": \"forecasting\", \"dataset_id\": \"airline\", \"algorithm_id\": \"registered-forecasting-AutoARIMA\", \"preprocessor_id\": \"none\", \"params\": {\"horizon\": 36, \"sp\": 12, \"alpha\": 0.05, \"context_window\": 36, \"max_D\": 1, \"max_P\": 2, \"max_Q\": 2, \"max_d\": 2, \"max_order\": 5, \"max_p\": 5, \"max_q\": 5, \"maxiter\": 50, \"n_fits\": 10, \"n_jobs\": 1, \"out_of_sample_size\": 0, \"start_P\": 1, \"start_Q\": 1, \"start_p\": 2, \"start_q\": 2}, \"preprocessor_params\": {}}, \"artifacts\": {\"model\": \"model.zip\", \"preprocessor\": null}}}, \"preprocessor\": {\"id\": \"none\", \"name\": \"Identity / none\", \"task\": \"all\", \"module\": null, \"enabled\": true, \"curated\": true, \"params\": {}}, \"duration_ms\": 17462.4, \"log\": [\"Selected dataset: Airline\", \"Selected preprocessor: Identity / none\", \"Selected model: bench-forecasting-autoarima-airline-36 (sktime backend, algorithm: registered-forecasting-AutoARIMA, created: 2026-12-03T06:47:01.592233+00:00)\", \"Loaded local forecasting dataset Airline (144 rows)\", \"Finished in 17462.4 ms\"]}, \"error\": null}\n"
+}

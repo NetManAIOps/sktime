@@ -1,0 +1,31 @@
+{
+  "id": "forecasting-ttm-etth1-96",
+  "task": "forecasting",
+  "ran_at": "2026-12-03T07:51:36.485190+00:00",
+  "train_command": "libraryts train --algorithm registered-forecasting-TinyTimeMixerForecaster --dataset hf-etth1 --model-id bench-forecasting-ttm-etth1-96 --param horizon=96 --param eval_mode=rolling --param train_fraction=0.496 --param test_start_fraction=0.661 --param test_end_fraction=0.827",
+  "run_command": "libraryts run --model-id bench-forecasting-ttm-etth1-96 --compact",
+  "python": "/opt/sktime-venv/bin/python",
+  "returncode": 0,
+  "duration_s": 15.52,
+  "values": {
+    "MSE": 0.3634551149806198
+  },
+  "per_metric": {
+    "MSE": {
+      "gt": 0.364,
+      "value": 0.3634551149806198,
+      "delta": -0.000545,
+      "delta_rel": 0.001497,
+      "status": "reproduced"
+    }
+  },
+  "status": "reproduced",
+  "metrics": {
+    "MAE": 0.3964738475990224,
+    "MSE": 0.3634551149806198,
+    "MAPE": 8.701470687879382,
+    "Windows": 2797
+  },
+  "error": null,
+  "stdout_tail": "t\": \"Skyoung13/THU-ANM-DATASET\", \"hf_config\": \"ETTh1\", \"enabled\": true, \"online\": true}, \"algorithm\": {\"id\": \"sktime-trained:bench-forecasting-ttm-etth1-96\", \"name\": \"TinyTimeMixerForecaster (trained: bench-forecasting-ttm-etth1-96)\", \"task\": \"forecasting\", \"module\": \"sktime.forecasting.ttm.TinyTimeMixerForecaster\", \"curated\": false, \"trained\": true, \"backend\": \"sktime\", \"model_dir\": \"/chatts/Project/sktime/playground/models/bench-forecasting-ttm-etth1-96\", \"manifest\": {\"model_id\": \"bench-forecasting-ttm-etth1-96\", \"backend\": \"sktime\", \"task\": \"forecasting\", \"algorithm_id\": \"registered-forecasting-TinyTimeMixerForecaster\", \"algorithm_name\": \"TinyTimeMixerForecaster\", \"module\": \"sktime.forecasting.ttm.TinyTimeMixerForecaster\", \"params\": {}, \"eval_params\": {\"horizon\": 96, \"eval_mode\": \"rolling\", \"train_fraction\": 0.496, \"test_start_fraction\": 0.661, \"test_end_fraction\": 0.827}, \"created_at\": \"2026-12-03T07:07:44.937836+00:00\", \"spec\": {\"task\": \"forecasting\", \"dataset_id\": \"hf-etth1\", \"algorithm_id\": \"registered-forecasting-TinyTimeMixerForecaster\", \"preprocessor_id\": \"none\", \"params\": {\"horizon\": 96, \"eval_mode\": \"rolling\", \"train_fraction\": 0.496, \"test_start_fraction\": 0.661, \"test_end_fraction\": 0.827}, \"preprocessor_params\": {}}, \"artifacts\": {\"model\": \"model.zip\", \"preprocessor\": null}}}, \"preprocessor\": {\"id\": \"none\", \"name\": \"Identity / none\", \"task\": \"all\", \"module\": null, \"enabled\": true, \"curated\": true, \"params\": {}}, \"duration_ms\": 14006.1, \"log\": [\"Selected dataset: THU-ANM ETTh1\", \"Selected preprocessor: Identity / none\", \"Selected model: bench-forecasting-ttm-etth1-96 (sktime backend, algorithm: registered-forecasting-TinyTimeMixerForecaster, created: 2026-12-03T07:07:44.937836+00:00)\", \"Loaded Hugging Face config ETTh1 (17420 rows x 7 channels)\", \"Normalized time index to RangeIndex for reproducible forecasting\", \"Rolling eval: fit on 8640 rows, 2797 windows (test region [11514, 14406) of 17420, horizon=96)\", \"Finished in 14006.1 ms\"]}, \"error\": null}\n"
+}

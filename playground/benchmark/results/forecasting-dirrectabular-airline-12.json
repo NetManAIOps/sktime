@@ -1,0 +1,46 @@
+{
+  "id": "forecasting-dirrectabular-airline-12",
+  "task": "forecasting",
+  "ran_at": "2026-12-03T10:32:38.640796+00:00",
+  "train_command": "libraryts train --algorithm registered-forecasting-DirRecTabularRegressionForecaster --dataset airline --model-id bench-forecasting-dirrectabular-airline-12 --param horizon=12 --param estimator='{\"estimator\":{\"module\":\"sklearn.linear_model.Ridge\"}}' --param context_window=36 --param window_length=10",
+  "run_command": "libraryts run --model-id bench-forecasting-dirrectabular-airline-12 --compact",
+  "python": "/opt/sktime-venv/bin/python",
+  "returncode": 0,
+  "duration_s": 34.02,
+  "values": {
+    "MSE": 559.7594719831285,
+    "MAE": 19.26980066565692,
+    "MAPE": 0.04274414684650441
+  },
+  "per_metric": {
+    "MSE": {
+      "gt": 559.759472,
+      "value": 559.7594719831285,
+      "delta": -0.0,
+      "delta_rel": 0.0,
+      "status": "reproduced"
+    },
+    "MAE": {
+      "gt": 19.269801,
+      "value": 19.26980066565692,
+      "delta": -0.0,
+      "delta_rel": 0.0,
+      "status": "reproduced"
+    },
+    "MAPE": {
+      "gt": 0.042744,
+      "value": 0.04274414684650441,
+      "delta": 0.0,
+      "delta_rel": 3e-06,
+      "status": "reproduced"
+    }
+  },
+  "status": "reproduced",
+  "metrics": {
+    "MAE": 19.26980066565692,
+    "MSE": 559.7594719831285,
+    "MAPE": 0.04274414684650441
+  },
+  "error": null,
+  "stdout_tail": "asting\", \"source\": \"local\", \"loader\": \"sktime.datasets.load_airline\", \"enabled\": true, \"default\": true}, \"algorithm\": {\"id\": \"sktime-trained:bench-forecasting-dirrectabular-airline-12\", \"name\": \"DirRecTabularRegressionForecaster (trained: bench-forecasting-dirrectabular-airline-12)\", \"task\": \"forecasting\", \"module\": \"sktime.forecasting.compose._reduce.DirRecTabularRegressionForecaster\", \"curated\": false, \"trained\": true, \"backend\": \"sktime\", \"model_dir\": \"/chatts/Project/sktime/playground/models/bench-forecasting-dirrectabular-airline-12\", \"manifest\": {\"model_id\": \"bench-forecasting-dirrectabular-airline-12\", \"backend\": \"sktime\", \"task\": \"forecasting\", \"algorithm_id\": \"registered-forecasting-DirRecTabularRegressionForecaster\", \"algorithm_name\": \"DirRecTabularRegressionForecaster\", \"module\": \"sktime.forecasting.compose._reduce.DirRecTabularRegressionForecaster\", \"params\": {\"estimator\": {\"estimator\": {\"module\": \"sklearn.linear_model.Ridge\"}}, \"window_length\": 10}, \"eval_params\": {\"horizon\": 12, \"context_window\": 36}, \"created_at\": \"2026-12-03T10:32:23.050126+00:00\", \"spec\": {\"task\": \"forecasting\", \"dataset_id\": \"airline\", \"algorithm_id\": \"registered-forecasting-DirRecTabularRegressionForecaster\", \"preprocessor_id\": \"none\", \"params\": {\"horizon\": 12, \"estimator\": {\"estimator\": {\"module\": \"sklearn.linear_model.Ridge\"}}, \"context_window\": 36, \"window_length\": 10}, \"preprocessor_params\": {}}, \"artifacts\": {\"model\": \"model.zip\", \"preprocessor\": null}}}, \"preprocessor\": {\"id\": \"none\", \"name\": \"Identity / none\", \"task\": \"all\", \"module\": null, \"enabled\": true, \"curated\": true, \"params\": {}}, \"duration_ms\": 14766.5, \"log\": [\"Selected dataset: Airline\", \"Selected preprocessor: Identity / none\", \"Selected model: bench-forecasting-dirrectabular-airline-12 (sktime backend, algorithm: registered-forecasting-DirRecTabularRegressionForecaster, created: 2026-12-03T10:32:23.050126+00:00)\", \"Loaded local forecasting dataset Airline (144 rows)\", \"Finished in 14766.5 ms\"]}, \"error\": null}\n"
+}

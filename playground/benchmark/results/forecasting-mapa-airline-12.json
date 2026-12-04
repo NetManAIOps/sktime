@@ -1,0 +1,46 @@
+{
+  "id": "forecasting-mapa-airline-12",
+  "task": "forecasting",
+  "ran_at": "2026-12-03T06:50:02.269469+00:00",
+  "train_command": "libraryts train --algorithm registered-forecasting-MAPAForecaster --dataset airline --model-id bench-forecasting-mapa-airline-12 --param horizon=12 --param sp=12 --param context_window=36",
+  "run_command": "libraryts run --model-id bench-forecasting-mapa-airline-12 --compact",
+  "python": "/opt/sktime-venv/bin/python",
+  "returncode": 0,
+  "duration_s": 39.8,
+  "values": {
+    "MSE": 7512.547953715885,
+    "MAE": 73.19431693417697,
+    "MAPE": 0.16144680103974662
+  },
+  "per_metric": {
+    "MSE": {
+      "gt": 7512.548,
+      "value": 7512.547953715885,
+      "delta": -4.6e-05,
+      "delta_rel": 0.0,
+      "status": "reproduced"
+    },
+    "MAE": {
+      "gt": 73.1943,
+      "value": 73.19431693417697,
+      "delta": 1.7e-05,
+      "delta_rel": 0.0,
+      "status": "reproduced"
+    },
+    "MAPE": {
+      "gt": 0.1614,
+      "value": 0.16144680103974662,
+      "delta": 4.7e-05,
+      "delta_rel": 0.00029,
+      "status": "reproduced"
+    }
+  },
+  "status": "reproduced",
+  "metrics": {
+    "MAE": 73.19431693417697,
+    "MSE": 7512.547953715885,
+    "MAPE": 0.16144680103974662
+  },
+  "error": null,
+  "stdout_tail": "casted 12 steps with MAPAForecaster (trained: bench-forecasting-mapa-airline-12).\", \"run_id\": \"76ca7171b553\", \"spec\": {\"task\": \"forecasting\", \"dataset_id\": \"airline\", \"algorithm_id\": \"sktime-trained:bench-forecasting-mapa-airline-12\", \"preprocessor_id\": \"none\", \"params\": {}}, \"task\": \"forecasting\", \"dataset\": {\"id\": \"airline\", \"name\": \"Airline\", \"task\": \"forecasting\", \"source\": \"local\", \"loader\": \"sktime.datasets.load_airline\", \"enabled\": true, \"default\": true}, \"algorithm\": {\"id\": \"sktime-trained:bench-forecasting-mapa-airline-12\", \"name\": \"MAPAForecaster (trained: bench-forecasting-mapa-airline-12)\", \"task\": \"forecasting\", \"module\": \"sktime.forecasting.mapa.MAPAForecaster\", \"curated\": false, \"trained\": true, \"backend\": \"sktime\", \"model_dir\": \"/chatts/Project/sktime/playground/models/bench-forecasting-mapa-airline-12\", \"manifest\": {\"model_id\": \"bench-forecasting-mapa-airline-12\", \"backend\": \"sktime\", \"task\": \"forecasting\", \"algorithm_id\": \"registered-forecasting-MAPAForecaster\", \"algorithm_name\": \"MAPAForecaster\", \"module\": \"sktime.forecasting.mapa.MAPAForecaster\", \"params\": {\"sp\": 12}, \"eval_params\": {\"horizon\": 12, \"context_window\": 36}, \"created_at\": \"2026-12-03T06:49:43.641783+00:00\", \"spec\": {\"task\": \"forecasting\", \"dataset_id\": \"airline\", \"algorithm_id\": \"registered-forecasting-MAPAForecaster\", \"preprocessor_id\": \"none\", \"params\": {\"horizon\": 12, \"sp\": 12, \"context_window\": 36}, \"preprocessor_params\": {}}, \"artifacts\": {\"model\": \"model.zip\", \"preprocessor\": null}}}, \"preprocessor\": {\"id\": \"none\", \"name\": \"Identity / none\", \"task\": \"all\", \"module\": null, \"enabled\": true, \"curated\": true, \"params\": {}}, \"duration_ms\": 16082.4, \"log\": [\"Selected dataset: Airline\", \"Selected preprocessor: Identity / none\", \"Selected model: bench-forecasting-mapa-airline-12 (sktime backend, algorithm: registered-forecasting-MAPAForecaster, created: 2026-12-03T06:49:43.641783+00:00)\", \"Loaded local forecasting dataset Airline (144 rows)\", \"Finished in 16082.4 ms\"]}, \"error\": null}\n"
+}

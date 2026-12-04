@@ -1,0 +1,46 @@
+{
+  "id": "forecasting-vecm-airline-12",
+  "task": "forecasting",
+  "ran_at": "2026-12-03T07:00:13.554280+00:00",
+  "train_command": "libraryts train --algorithm registered-forecasting-VECM --dataset airline --model-id bench-forecasting-vecm-airline-12 --param horizon=12 --param coint_rank=1 --param context_window=36 --param first_season=0 --param k_ar_diff=1 --param seasons=0",
+  "run_command": "libraryts run --model-id bench-forecasting-vecm-airline-12 --compact",
+  "python": "/opt/sktime-venv/bin/python",
+  "returncode": 0,
+  "duration_s": 33.16,
+  "values": {
+    "MSE": 16403.4902542032,
+    "MAE": 100.62963335566171,
+    "MAPE": 0.19296098846805423
+  },
+  "per_metric": {
+    "MSE": {
+      "gt": 16403.4903,
+      "value": 16403.4902542032,
+      "delta": -4.6e-05,
+      "delta_rel": 0.0,
+      "status": "reproduced"
+    },
+    "MAE": {
+      "gt": 100.6296,
+      "value": 100.62963335566171,
+      "delta": 3.3e-05,
+      "delta_rel": 0.0,
+      "status": "reproduced"
+    },
+    "MAPE": {
+      "gt": 0.193,
+      "value": 0.19296098846805423,
+      "delta": -3.9e-05,
+      "delta_rel": 0.000202,
+      "status": "reproduced"
+    }
+  },
+  "status": "reproduced",
+  "metrics": {
+    "MAE": 100.62963335566171,
+    "MSE": 16403.4902542032,
+    "MAPE": 0.19296098846805423
+  },
+  "error": null,
+  "stdout_tail": "ed: bench-forecasting-vecm-airline-12).\", \"run_id\": \"288b60e7d09b\", \"spec\": {\"task\": \"forecasting\", \"dataset_id\": \"airline\", \"algorithm_id\": \"sktime-trained:bench-forecasting-vecm-airline-12\", \"preprocessor_id\": \"none\", \"params\": {}}, \"task\": \"forecasting\", \"dataset\": {\"id\": \"airline\", \"name\": \"Airline\", \"task\": \"forecasting\", \"source\": \"local\", \"loader\": \"sktime.datasets.load_airline\", \"enabled\": true, \"default\": true}, \"algorithm\": {\"id\": \"sktime-trained:bench-forecasting-vecm-airline-12\", \"name\": \"VECM (trained: bench-forecasting-vecm-airline-12)\", \"task\": \"forecasting\", \"module\": \"sktime.forecasting.vecm.VECM\", \"curated\": false, \"trained\": true, \"backend\": \"sktime\", \"model_dir\": \"/chatts/Project/sktime/playground/models/bench-forecasting-vecm-airline-12\", \"manifest\": {\"model_id\": \"bench-forecasting-vecm-airline-12\", \"backend\": \"sktime\", \"task\": \"forecasting\", \"algorithm_id\": \"registered-forecasting-VECM\", \"algorithm_name\": \"VECM\", \"module\": \"sktime.forecasting.vecm.VECM\", \"params\": {\"coint_rank\": 1, \"first_season\": 0, \"k_ar_diff\": 1, \"seasons\": 0}, \"eval_params\": {\"horizon\": 12, \"context_window\": 36}, \"created_at\": \"2026-12-03T06:59:57.627266+00:00\", \"spec\": {\"task\": \"forecasting\", \"dataset_id\": \"airline\", \"algorithm_id\": \"registered-forecasting-VECM\", \"preprocessor_id\": \"none\", \"params\": {\"horizon\": 12, \"coint_rank\": 1, \"context_window\": 36, \"first_season\": 0, \"k_ar_diff\": 1, \"seasons\": 0}, \"preprocessor_params\": {}}, \"artifacts\": {\"model\": \"model.zip\", \"preprocessor\": null}}}, \"preprocessor\": {\"id\": \"none\", \"name\": \"Identity / none\", \"task\": \"all\", \"module\": null, \"enabled\": true, \"curated\": true, \"params\": {}}, \"duration_ms\": 14105.0, \"log\": [\"Selected dataset: Airline\", \"Selected preprocessor: Identity / none\", \"Selected model: bench-forecasting-vecm-airline-12 (sktime backend, algorithm: registered-forecasting-VECM, created: 2026-12-03T06:59:57.627266+00:00)\", \"Loaded local forecasting dataset Airline (144 rows)\", \"Finished in 14105.0 ms\"]}, \"error\": null}\n"
+}

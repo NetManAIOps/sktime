@@ -1,0 +1,32 @@
+{
+  "id": "detection-native-ocsvm-nab-auc",
+  "task": "anomaly_detection",
+  "ran_at": "2026-12-03T09:34:13.502073+00:00",
+  "train_command": "libraryts train --algorithm OCSVM --dataset tsb-nab --model-id bench-detection-native-ocsvm-nab-auc --param contamination=0.1 --param nu=0.5",
+  "run_command": "libraryts run --model-id bench-detection-native-ocsvm-nab-auc --compact",
+  "python": "/opt/sktime-venv/bin/python",
+  "returncode": 0,
+  "duration_s": 320.83,
+  "values": {
+    "AUC-ROC": 0.5529
+  },
+  "per_metric": {
+    "AUC-ROC": {
+      "gt": 0.61,
+      "value": 0.5529,
+      "delta": -0.0571,
+      "delta_rel": 0.093684,
+      "status": "reproduced"
+    }
+  },
+  "status": "reproduced",
+  "metrics": {
+    "AUC-ROC": 0.5528525484036328,
+    "Precision": 0.1561402174901255,
+    "Recall": 0.1523659982972816,
+    "F1": 0.15297737691864957,
+    "Series": 58
+  },
+  "error": null,
+  "stdout_tail": "e\": \"Identity / none\", \"task\": \"all\", \"module\": null, \"enabled\": true, \"curated\": true, \"params\": {}}, \"duration_ms\": 149656.2, \"log\": [\"Selected dataset: TSB-UAD NAB (58 series)\", \"Selected preprocessor: Identity / none\", \"Selected model: bench-detection-native-ocsvm-nab-auc (sktime backend, algorithm: registered-anomaly_detection-OCSVM, created: 2026-12-03T09:31:40.873301+00:00)\", \"Scored 50/58 series\", \"Multi-series eval: 58 series, AUC-ROC=0.5529\", \"Finished in 149656.2 ms\"]}, \"error\": null}"
+}

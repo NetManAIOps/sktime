@@ -1,0 +1,32 @@
+{
+  "id": "detection-native-lof-yahoo-auc",
+  "task": "anomaly_detection",
+  "ran_at": "2026-12-03T09:26:06.790651+00:00",
+  "train_command": "libraryts train --algorithm LOF --dataset tsb-yahoo --model-id bench-detection-native-lof-yahoo-auc --param contamination=0.1 --param n_neighbors=20",
+  "run_command": "libraryts run --model-id bench-detection-native-lof-yahoo-auc --compact",
+  "python": "/opt/sktime-venv/bin/python",
+  "returncode": 0,
+  "duration_s": 37.79,
+  "values": {
+    "AUC-ROC": 0.7358
+  },
+  "per_metric": {
+    "AUC-ROC": {
+      "gt": 0.86,
+      "value": 0.7358,
+      "delta": -0.1242,
+      "delta_rel": 0.144377,
+      "status": "reproduced"
+    }
+  },
+  "status": "reproduced",
+  "metrics": {
+    "AUC-ROC": 0.7358357902456402,
+    "Precision": 0.03831145923563264,
+    "Recall": 0.5099388211128584,
+    "F1": 0.0642455887257553,
+    "Series": 367
+  },
+  "error": null,
+  "stdout_tail": "t: TSB-UAD YAHOO (367 series)\", \"Selected preprocessor: Identity / none\", \"Selected model: bench-detection-native-lof-yahoo-auc (sktime backend, algorithm: registered-anomaly_detection-LOF, created: 2026-12-03T09:21:09.509276+00:00)\", \"Scored 50/367 series\", \"Scored 100/367 series\", \"Scored 150/367 series\", \"Scored 200/367 series\", \"Scored 250/367 series\", \"Scored 300/367 series\", \"Scored 350/367 series\", \"Multi-series eval: 367 series, AUC-ROC=0.7358\", \"Finished in 37139.4 ms\"]}, \"error\": null}"
+}

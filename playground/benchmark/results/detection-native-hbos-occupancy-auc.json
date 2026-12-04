@@ -1,0 +1,32 @@
+{
+  "id": "detection-native-hbos-occupancy-auc",
+  "task": "anomaly_detection",
+  "ran_at": "2026-12-03T09:14:28.917721+00:00",
+  "train_command": "libraryts train --algorithm HBOS --dataset tsb-occupancy --model-id bench-detection-native-hbos-occupancy-auc --param contamination=0.1 --param n_bins=10",
+  "run_command": "libraryts run --model-id bench-detection-native-hbos-occupancy-auc --compact",
+  "python": "/opt/sktime-venv/bin/python",
+  "returncode": 0,
+  "duration_s": 28.5,
+  "values": {
+    "AUC-ROC": 0.8586
+  },
+  "per_metric": {
+    "AUC-ROC": {
+      "gt": 0.89,
+      "value": 0.8586,
+      "delta": -0.0314,
+      "delta_rel": 0.03531,
+      "status": "reproduced"
+    }
+  },
+  "status": "reproduced",
+  "metrics": {
+    "AUC-ROC": 0.8585740537675344,
+    "Precision": 0.6407587353594966,
+    "Recall": 0.17795462674308155,
+    "F1": 0.2683014683632293,
+    "Series": 10
+  },
+  "error": null,
+  "stdout_tail": "\": \"none\", \"name\": \"Identity / none\", \"task\": \"all\", \"module\": null, \"enabled\": true, \"curated\": true, \"params\": {}}, \"duration_ms\": 10889.9, \"log\": [\"Selected dataset: TSB-UAD Occupancy (10 series)\", \"Selected preprocessor: Identity / none\", \"Selected model: bench-detection-native-hbos-occupancy-auc (sktime backend, algorithm: registered-anomaly_detection-HBOS, created: 2026-12-03T09:14:16.831723+00:00)\", \"Multi-series eval: 10 series, AUC-ROC=0.8586\", \"Finished in 10889.9 ms\"]}, \"error\": null}"
+}

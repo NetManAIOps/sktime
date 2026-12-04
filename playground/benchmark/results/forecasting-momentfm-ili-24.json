@@ -1,0 +1,39 @@
+{
+  "id": "forecasting-momentfm-ili-24",
+  "task": "forecasting",
+  "ran_at": "2026-12-03T07:52:16.568783+00:00",
+  "train_command": "libraryts train --algorithm registered-forecasting-MomentFMForecaster --dataset hf-ili --model-id bench-forecasting-momentfm-ili-24 --param pretrained_model_name_or_path=AutonLab/MOMENT-1-small --param transformer_backbone=google/flan-t5-small --param train_val_split=0.0 --param epochs=5 --param batch_size=64 --param pred_len=24 --param horizon=24 --param eval_mode=rolling --param train_fraction=0.72 --param test_start_fraction=0.8 --param test_end_fraction=1.0",
+  "run_command": "libraryts run --model-id bench-forecasting-momentfm-ili-24 --compact",
+  "python": "/opt/sktime-venv/bin/python",
+  "returncode": 0,
+  "duration_s": 24.67,
+  "values": {
+    "MSE": 2.6524652666386097,
+    "MAE": 1.1175998968262748
+  },
+  "per_metric": {
+    "MSE": {
+      "gt": 2.728,
+      "value": 2.6524652666386097,
+      "delta": -0.075535,
+      "delta_rel": 0.027689,
+      "status": "reproduced"
+    },
+    "MAE": {
+      "gt": 1.114,
+      "value": 1.1175998968262748,
+      "delta": 0.0036,
+      "delta_rel": 0.003232,
+      "status": "reproduced"
+    }
+  },
+  "status": "reproduced",
+  "metrics": {
+    "MAE": 1.1175998968262748,
+    "MSE": 2.6524652666386097,
+    "MAPE": 3.5879391773279847,
+    "Windows": 171
+  },
+  "error": null,
+  "stdout_tail": "e, \"trained\": true, \"backend\": \"sktime\", \"model_dir\": \"/chatts/Project/sktime/playground/models/bench-forecasting-momentfm-ili-24\", \"manifest\": {\"model_id\": \"bench-forecasting-momentfm-ili-24\", \"backend\": \"sktime\", \"task\": \"forecasting\", \"algorithm_id\": \"registered-forecasting-MomentFMForecaster\", \"algorithm_name\": \"MomentFMForecaster\", \"module\": \"sktime.forecasting.hf_momentfm_forecaster.MomentFMForecaster\", \"params\": {\"pretrained_model_name_or_path\": \"AutonLab/MOMENT-1-small\", \"transformer_backbone\": \"google/flan-t5-small\", \"train_val_split\": 0.0, \"epochs\": 5, \"batch_size\": 64, \"pred_len\": 24}, \"eval_params\": {\"horizon\": 24, \"eval_mode\": \"rolling\", \"train_fraction\": 0.72, \"test_start_fraction\": 0.8, \"test_end_fraction\": 1.0}, \"created_at\": \"2026-12-03T07:40:01.099996+00:00\", \"spec\": {\"task\": \"forecasting\", \"dataset_id\": \"hf-ili\", \"algorithm_id\": \"registered-forecasting-MomentFMForecaster\", \"preprocessor_id\": \"none\", \"params\": {\"pretrained_model_name_or_path\": \"AutonLab/MOMENT-1-small\", \"transformer_backbone\": \"google/flan-t5-small\", \"train_val_split\": 0.0, \"epochs\": 5, \"batch_size\": 64, \"pred_len\": 24, \"horizon\": 24, \"eval_mode\": \"rolling\", \"train_fraction\": 0.72, \"test_start_fraction\": 0.8, \"test_end_fraction\": 1.0}, \"preprocessor_params\": {}}, \"artifacts\": {\"model\": \"model.zip\", \"preprocessor\": null}}}, \"preprocessor\": {\"id\": \"none\", \"name\": \"Identity / none\", \"task\": \"all\", \"module\": null, \"enabled\": true, \"curated\": true, \"params\": {}}, \"duration_ms\": 23517.8, \"log\": [\"Selected dataset: THU-ANM ILI\", \"Selected preprocessor: Identity / none\", \"Selected model: bench-forecasting-momentfm-ili-24 (sktime backend, algorithm: registered-forecasting-MomentFMForecaster, created: 2026-12-03T07:40:01.099996+00:00)\", \"Loaded Hugging Face config ILI (966 rows x 7 channels)\", \"Normalized time index to RangeIndex for reproducible forecasting\", \"Rolling eval: fit on 695 rows, 171 windows (test region [772, 966) of 966, horizon=24)\", \"Finished in 23517.8 ms\"]}, \"error\": null}\n"
+}

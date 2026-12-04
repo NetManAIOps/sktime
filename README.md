@@ -1,252 +1,226 @@
+<p align="center">
+  <img src="docs/source/images/libraryts-banner.jpg" alt="LibraryTS — Agent-Ready Time Series Sandbox · CLI · Benchmark Suite" width="100%" />
+</p>
 
-## Welcome to sktime
+<h1 align="center">LibraryTS</h1>
 
-<a href="https://www.sktime.net"><img src="https://github.com/sktime/sktime/blob/main/docs/source/images/sktime-logo.svg" width="175" align="right" /></a>
+<p align="center">
+  <strong>An Agent-Ready Time Series Sandbox, Unified CLI, Web Playground &amp; Reproducibility Benchmark Suite</strong><br/>
+  <em>Built on <a href="https://github.com/sktime/sktime">sktime</a> · Maintained by <a href="https://github.com/NetManAIOps">NetManAIOps</a></em>
+</p>
 
-> A unified interface for machine learning with time series
+<p align="center">
+  <a href="https://netmanaiops.github.io/sktime/benchmark/"><img src="https://img.shields.io/badge/Benchmark%20Leaderboard-786%20claims%20%C2%B7%2088.8%25%20reproduced-10b981?style=flat-square" alt="Benchmark Leaderboard" /></a>
+  <a href="playground/benchmark/state.json"><img src="https://img.shields.io/badge/Catalog-327%20algorithms%20%C2%B7%206%20tasks-3b82f6?style=flat-square" alt="Catalog Algorithms" /></a>
+  <a href="pyproject.toml"><img src="https://img.shields.io/badge/Python-3.10%20%E2%80%93%203.13-6366f1?style=flat-square" alt="Python Versions" /></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-BSD%203--Clause-0f172a?style=flat-square" alt="BSD 3-Clause License" /></a>
+</p>
 
-:rocket: **Version 0.40.1 out now!** [Check out the release notes here](https://www.sktime.net/en/latest/changelog.html).
+---
 
-sktime is a library for time series analysis in Python. It provides a unified interface for multiple time series learning tasks. Currently, this includes forecasting, time series classification, clustering, anomaly/changepoint detection, and other tasks. It comes with [time series algorithms](https://www.sktime.net/en/stable/estimator_overview.html) and [scikit-learn] compatible tools to build, tune, and validate time series models.
+**LibraryTS** transforms the [`sktime`](https://github.com/sktime/sktime) ecosystem into an end-to-end **Time Series Sandbox** engineered for both human researchers and autonomous AI agents. It unifies algorithm discovery, standardized `train` / `run` / `evaluate` lifecycles, a native deep & statistical time-series anomaly detection suite (`LibraryTS-AD`), an interactive Web Playground, and a paper-verified reproducibility leaderboard across **6 core time-series tasks**.
 
-[scikit-learn]: https://scikit-learn.org/stable/
+## Architecture Overview
 
-|  | **[Documentation](https://www.sktime.net/en/stable/users.html)** · **[Tutorials](https://www.sktime.net/en/stable/examples.html)** · **[Release Notes](https://www.sktime.net/en/stable/changelog.html)** |
-|---|---|
-| **Open&#160;Source** | [![BSD 3-clause](https://img.shields.io/badge/License-BSD%203--Clause-blue.svg)](https://github.com/sktime/sktime/blob/main/LICENSE) [![GC.OS Sponsored](https://img.shields.io/badge/GC.OS-Sponsored%20Project-orange.svg?style=flat&colorA=0eac92&colorB=2077b4)](https://gc-os-ai.github.io/) |
-| **Tutorials** | [![Binder](https://mybinder.org/badge_logo.svg)](https://mybinder.org/v2/gh/sktime/sktime/main?filepath=examples) [![!youtube](https://img.shields.io/static/v1?logo=youtube&label=YouTube&message=tutorials&color=red)](https://www.youtube.com/playlist?list=PLKs3UgGjlWHqNzu0LEOeLKvnjvvest2d0) |
-| **Community** | [![!discord](https://img.shields.io/static/v1?logo=discord&label=discord&message=chat&color=lightgreen)](https://discord.com/invite/54ACzaFsn7) [![!slack](https://img.shields.io/static/v1?logo=linkedin&label=LinkedIn&message=news&color=lightblue)](https://www.linkedin.com/company/scikit-time/)  |
-| **CI/CD** | [![github-actions](https://img.shields.io/github/actions/workflow/status/sktime/sktime/wheels.yml?logo=github)](https://github.com/sktime/sktime/actions/workflows/wheels.yml) [![readthedocs](https://img.shields.io/readthedocs/sktime?logo=readthedocs)](https://www.sktime.net/en/latest/?badge=latest) [![platform](https://img.shields.io/conda/pn/conda-forge/sktime)](https://github.com/sktime/sktime) |
-| **Code** |  [![!pypi](https://img.shields.io/pypi/v/sktime?color=orange)](https://pypi.org/project/sktime/) [![!conda](https://img.shields.io/conda/vn/conda-forge/sktime)](https://anaconda.org/conda-forge/sktime) [![!python-versions](https://img.shields.io/pypi/pyversions/sktime)](https://www.python.org/) [![!black](https://img.shields.io/badge/code%20style-black-000000.svg)](https://github.com/psf/black)  |
-| **Downloads** | ![PyPI - Downloads](https://img.shields.io/pypi/dw/sktime) ![PyPI - Downloads](https://img.shields.io/pypi/dm/sktime) [![Downloads](https://static.pepy.tech/personalized-badge/sktime?period=total&units=international_system&left_color=grey&right_color=blue&left_text=cumulative%20(pypi))](https://pepy.tech/project/sktime) |
-| **Citation** | [![!zenodo](https://zenodo.org/badge/DOI/10.5281/zenodo.3749000.svg)](https://doi.org/10.5281/zenodo.3749000) |
+<p align="center">
+  <img src="docs/source/images/libraryts-architecture.jpg" alt="LibraryTS Architecture" width="100%" />
+</p>
 
-## :books: Documentation
+## Why LibraryTS?
 
-| Documentation                        |                                                                |
-|--------------------------------------| -------------------------------------------------------------- |
-| :star: **[Tutorials]**               | New to sktime? Here's everything you need to know!              |
-| :clipboard: **[Binder Notebooks]**   | Example notebooks to play with in your browser.              |
-| :woman_technologist: **[Examples]**  | How to use sktime and its features.                             |
-| :scissors: **[Extension Templates]** | How to build your own estimator using sktime's API.            |
-| :control_knobs: **[API Reference]**  | The detailed reference for sktime's API.                        |
-| :tv: **[Video Tutorial]**            | Our video tutorial from 2021 PyData Global.      |
-| :hammer_and_wrench: **[Changelog]**  | Changes and version history.                                   |
-| :deciduous_tree: **[Roadmap]**       | sktime's software and community development plan.                                   |
-| :pencil: **[Related Software]**      | A list of related software. |
+- **One Unified Interface Across 6 Tasks & 327 Algorithms** — Discover and execute **Forecasting**, **Anomaly Detection**, **Classification**, **Regression**, **Clustering**, and **Causal Discovery** models through one consistent JSON-envelope CLI, interactive web UI, or Python API.
+- **Native `LibraryTS-AD` Detection Zoo & Metrics** — Ships 15 native deep anomaly detectors (`AnomalyTransformer`, `BeatGAN`, `COUTA`, `DAGMM`, `Donut`, `FCVAE`, `FITS`, `KANAD`, `KMeansAD`, `LSTMAD`, `ModernTCN`, `OmniAnomaly`, `TimesNet`, `TranAD`, `USAD`), PyOD/subspace wrappers, changepoint & HMM detectors, and score/affiliation evaluation metrics (`AUC-ROC`, `VUS-ROC`, `PA-F1`, `Affiliation F1`).
+- **Deep & Foundation Models Ready to Run** — Includes `TSLib` forecasting adapters (`DLinear`, `NLinear`, `FEDformer`, `SCINet`, `PatchTST`, `TimesNet`, `iTransformer`), zero-shot foundation models (`Chronos-Bolt`, `TinyTimeMixer`, `MOMENT`, `Time-MoE`, `Time-LLM`), and ensemble/compositor support with nested specs.
+- **Train Once, Evaluate Everywhere** — `libraryts train` persists fitted estimators, preprocessors, and evaluation protocols to `playground/models/<model_id>/`; `libraryts run --model-id` reloads and scores without refitting, and exports standalone Python scripts (`script`) and Markdown reports (`report`).
+- **Reproducible by Design** — Every benchmark claim pairs exact paper citations with explicit CLI commands in [`playground/benchmark/`](playground/benchmark/README.md) and deploys automatically to the static **[Benchmark Leaderboard](https://netmanaiops.github.io/sktime/benchmark/)**.
+- **Agent-Native Skills & Cloud Sandboxes** — Built-in [`.agent/skills/`](.agent/skills/time-series-sandbox/SKILL.md) specs for local coding agents, OpenClaw harnesses, and [Alibaba Cloud Agent Sandbox](.agent/skills/aliyun-agent-sandbox/SKILL.md) E2B rollouts.
 
-[tutorials]: https://www.sktime.net/en/latest/tutorials.html
-[binder notebooks]: https://mybinder.org/v2/gh/sktime/sktime/main?filepath=examples
-[examples]: https://www.sktime.net/en/latest/examples.html
-[video tutorial]: https://github.com/sktime/sktime-tutorial-pydata-global-2021
-[api reference]: https://www.sktime.net/en/latest/api_reference.html
-[changelog]: https://www.sktime.net/en/latest/changelog.html
-[roadmap]: https://www.sktime.net/en/latest/roadmap.html
-[related software]: https://www.sktime.net/en/latest/related_software.html
+---
 
-## :robot: Agent skills
+## Reproducibility Leaderboard (`benchmarkts`)
 
-Repository-specific agent skills live under `.agent/skills/`. The current Time Series Sandbox skill is located at `.agent/skills/time-series-sandbox/SKILL.md` and documents the sandbox setup, repository map, catalog-first workflow, runnable user cases, and Playground usage for coding agents.
+View the live interactive leaderboard at **[https://netmanaiops.github.io/sktime/benchmark/](https://netmanaiops.github.io/sktime/benchmark/)** or open [`playground/benchmark/leaderboard.html`](playground/benchmark/leaderboard.html) locally.
 
-## :speech_balloon: Where to ask questions
+| Task | Tracked Claims | Reproduced | Deviation | Catalog Coverage | Highlights |
+| --- | ---: | ---: | ---: | :---: | --- |
+| **Forecasting** | 183 | 154 | 29 | 73 / 140 | `DLinear`, `NLinear`, `FEDformer`, `SCINet`, `ConvTimeNet`, `PatchTST`, `TimesNet`, `iTransformer`, `TinyTimeMixer`, `Chronos-Bolt`, `MOMENT`, `Time-MoE`, `AutoARIMA`, `AutoETS`, `Theta`, `MAPA`, reduction/`skforecast` |
+| **Classification** | 249 | 230 | 19 | 46 / 66 | `ROCKET`, `MiniRocket`, `HIVE-COTE v1/v2`, `Arsenal`, `DrCIF`, `CIF`, `MUSE`, `ProximityForest`, `ElasticEnsemble`, `ShapeletTransform`, `InceptionTime`, `ResNet`, `TapNet`, `CNTC`, `MOMENT` |
+| **Clustering** | 220 | 196 | 24 | 6 / 11 | `k-Shape`, `TimeSeriesKMeans` (Holder et al. 2024 & Javed et al. 2020), `k-Medoids`, `Agglomerative`, `TimeSeriesDBSCAN` |
+| **Anomaly Detection** | 106 | 93 | 13 | 45 / 84 | All 15 native `LibraryTS-AD` deep models + `IForest`, `LOF`, `HBOS`, `OCSVM`, `COPOD`, `ECOD`, `CBLOF`, `KNN`, `MCD`, `SubLOF`, `SubOCSVM`, `SubPCA`, `CAPA`, `ClaSP`, `PELT`, `GaussianHMM` |
+| **Regression** | 21 | 20 | 1 | 18 / 22 | All 17 standalone regressors (`Rocket`, `TimeSeriesForest`, `InceptionTime`, `FCN`, `CNN`, `ResNet`, `TapNet`, `LSTMFCN`, `MACNN`, `MCDCNN`, `CNTC`, `MLP`, `SimpleRNN`, k-NN) |
+| **Causal Discovery** | 7 | 5 | 2 | 3 / 4 | `NOTEARS`, `PC`, `GES` on continuous Sachs (n=7466, 20-edge DAG) |
+| **Total** | **786** | **698** | **88** | **191 / 327** | **88.8% claim reproduction · 97.4% (186/191) enabled standalone algorithms covered** |
 
-Questions and feedback are extremely welcome! We strongly believe in the value of sharing help publicly, as it allows a wider audience to benefit from it.
+---
 
-| Type                            | Platforms                               |
-| ------------------------------- | --------------------------------------- |
-| :bug: **Bug Reports**              | [GitHub Issue Tracker]                  |
-| :sparkles: **Feature Requests & Ideas** | [GitHub Issue Tracker]                       |
-| :woman_technologist: **Usage Questions**          | [GitHub Discussions] · [Stack Overflow] |
-| :speech_balloon: **General Discussion**        | [GitHub Discussions] |
-| :factory: **Contribution & Development** | `dev-chat` channel · [Discord] |
-| :globe_with_meridians: **Meet-ups and collaboration sessions** | [Discord] - Fridays 13 UTC, dev/meet-ups channel |
+## Quickstart
 
-[github issue tracker]: https://github.com/sktime/sktime/issues
-[github discussions]: https://github.com/sktime/sktime/discussions
-[stack overflow]: https://stackoverflow.com/questions/tagged/sktime
-[discord]: https://discord.com/invite/54ACzaFsn7
+### 1. Installation
 
-## :dizzy: Features
-Our objective is to enhance the interoperability and usability of the time series analysis ecosystem in its entirety. sktime provides a __unified interface for distinct but related time series learning tasks__. It features [__dedicated time series algorithms__](https://www.sktime.net/en/stable/estimator_overview.html) and __tools for composite model building__,  such as pipelining, ensembling, tuning, and reduction, empowering users to apply algorithms designed for one task to another.
-
-sktime also provides **interfaces to related libraries**, for example [scikit-learn], [statsmodels], [tsfresh], [PyOD], and [fbprophet], among others.
-
-[statsmodels]: https://www.statsmodels.org/stable/index.html
-[tsfresh]: https://tsfresh.readthedocs.io/en/latest/
-[pyod]: https://pyod.readthedocs.io/en/latest/
-[fbprophet]: https://facebook.github.io/prophet/
-
-| Module | Status | Links |
-|---|---|---|
-| **[Forecasting]** | stable | [Tutorial](https://www.sktime.net/en/latest/examples/01_forecasting.html) · [API Reference](https://www.sktime.net/en/latest/api_reference/forecasting.html) · [Extension Template](https://github.com/sktime/sktime/blob/main/extension_templates/forecasting.py)  |
-| **[Time Series Classification]** | stable | [Tutorial](https://github.com/sktime/sktime/blob/main/examples/02_classification.ipynb) · [API Reference](https://www.sktime.net/en/latest/api_reference/classification.html) · [Extension Template](https://github.com/sktime/sktime/blob/main/extension_templates/classification.py) |
-| **[Time Series Regression]** | stable | [API Reference](https://www.sktime.net/en/latest/api_reference/regression.html) |
-| **[Transformations]** | stable | [Tutorial](https://github.com/sktime/sktime/blob/main/examples/03_transformers.ipynb) · [API Reference](https://www.sktime.net/en/latest/api_reference/transformations.html) · [Extension Template](https://github.com/sktime/sktime/blob/main/extension_templates/transformer.py)  |
-| **[Detection tasks]** | maturing | [Extension Template](https://github.com/sktime/sktime/blob/main/extension_templates/detection.py) |
-| **[Parameter fitting]** | maturing | [API Reference](https://www.sktime.net/en/latest/api_reference/param_est.html) · [Extension Template](https://github.com/sktime/sktime/blob/main/extension_templates/transformer.py)  |
-| **[Time Series Clustering]** | maturing | [API Reference](https://www.sktime.net/en/latest/api_reference/clustering.html) ·  [Extension Template](https://github.com/sktime/sktime/blob/main/extension_templates/clustering.py) |
-| **[Time Series Distances/Kernels]** | maturing | [Tutorial](https://github.com/sktime/sktime/blob/main/examples/03_transformers.ipynb) · [API Reference](https://www.sktime.net/en/latest/api_reference/dists_kernels.html) · [Extension Template](https://github.com/sktime/sktime/blob/main/extension_templates/dist_kern_panel.py) |
-| **[Time Series Alignment]** | experimental | [API Reference](https://www.sktime.net/en/latest/api_reference/alignment.html) · [Extension Template](https://github.com/sktime/sktime/blob/main/extension_templates/alignment.py) |
-| **[Time Series Splitters]** | maturing | [Extension Template](https://github.com/sktime/sktime/blob/main/extension_templates/split.py) | |
-| **[Distributions and simulation]** | experimental |  |
-
-[forecasting]: https://github.com/sktime/sktime/tree/main/sktime/forecasting
-[time series classification]: https://github.com/sktime/sktime/tree/main/sktime/classification
-[time series regression]: https://github.com/sktime/sktime/tree/main/sktime/regression
-[time series clustering]: https://github.com/sktime/sktime/tree/main/sktime/clustering
-[detection tasks]: https://github.com/sktime/sktime/tree/main/sktime/detection
-[time series distances/kernels]: https://github.com/sktime/sktime/tree/main/sktime/dists_kernels
-[time series alignment]: https://github.com/sktime/sktime/tree/main/sktime/alignment
-[transformations]: https://github.com/sktime/sktime/tree/main/sktime/transformations
-[distributions and simulation]: https://github.com/sktime/sktime/tree/main/sktime/proba
-[time series splitters]: https://github.com/sktime/sktime/tree/main/sktime/split
-[parameter fitting]: https://github.com/sktime/sktime/tree/main/sktime/param_est
-
-
-## :hourglass_flowing_sand: Install sktime
-For troubleshooting and detailed installation instructions, see the [documentation](https://www.sktime.net/en/latest/installation.html).
-
-- **Operating system**: macOS X · Linux · Windows 8.1 or higher
-- **Python version**: Python 3.10, 3.11, 3.12, and 3.13 (only 64-bit)
-- **Package managers**: [pip] · [conda] (via `conda-forge`)
-
-[pip]: https://pip.pypa.io/en/stable/
-[conda]: https://docs.conda.io/en/latest/
-
-### pip
-Using pip, sktime releases are available as source packages and binary wheels.
-Available wheels are listed [here](https://pypi.org/simple/sktime/).
+Requires **Python 3.10 – 3.13** (64-bit). Recommended full Playground & Benchmark environment (Python 3.12 + [`uv`](https://docs.astral.sh/uv/)):
 
 ```bash
-pip install sktime
+git clone https://github.com/NetManAIOps/sktime.git
+cd sktime
+
+uv venv --python 3.12 .venv
+source .venv/bin/activate
+uv pip install -r playground/requirements.txt
 ```
 
-or, with maximum dependencies,
+> **Note:** `playground/requirements.txt` pins the CPU PyTorch wheel (`+cpu`) for compact installs; see [`Dockerfile`](Dockerfile) for GPU CUDA builds or install `pip install -e ".[all_extras]"` for a standard `sktime` setup.
+
+<details>
+<summary>Docker quickstart</summary>
 
 ```bash
-pip install sktime[all_extras]
+docker build -t libraryts-playground:latest .
+docker run --rm -p 8765:8765 libraryts-playground:latest
+# Headless CLI via Docker:
+docker run --rm libraryts-playground:latest python playground/libraryts.py catalog --compact
 ```
 
-For curated sets of soft dependencies for specific learning tasks:
+</details>
+
+---
+
+### 2. Headless JSON-Envelope CLI (`playground/libraryts.py`)
+
+Designed for automated research harnesses, CI verification, and agent tool calls — every invocation returns a single-line JSON envelope on `stdout`:
 
 ```bash
-pip install sktime[forecasting]  # for selected forecasting dependencies
-pip install sktime[forecasting,transformations]  # forecasters and transformers
+# Discover tasks, algorithms, datasets, metrics, and preprocessors
+python playground/libraryts.py ls tasks
+python playground/libraryts.py ls algorithms --task anomaly_detection
+python playground/libraryts.py ls datasets --task forecasting
+
+# Train once & persist model + preprocessor under playground/models/<model_id>/
+python playground/libraryts.py train \
+  --algorithm DLinearForecaster \
+  --dataset hf-etth1 \
+  --model-id dlinear-etth1-96 \
+  --param seq_len=336 --param pred_len=96 --param horizon=96 --param eval_mode=rolling
+
+# Score persisted model without refitting & save full output
+python playground/libraryts.py run --model-id dlinear-etth1-96 --compact --out run.json
+
+# Re-score a saved run with extra metrics, or export Python / Markdown reproduction artifacts
+python playground/libraryts.py evaluate --from run.json --metric rmse --metric smape
+python playground/libraryts.py script --from run.json > reproduce.py
+python playground/libraryts.py report --from run.json > report.md
+
+# Fork any catalog algorithm into an editable single-file plugin and validate it
+python playground/libraryts.py fork registered-anomaly_detection-ECOD --name my_ecod
+python playground/libraryts.py check playground/experiments/my_ecod.py
 ```
 
-or similar. Valid sets are:
+---
 
-* `forecasting`
-* `transformations`
-* `classification`
-* `regression`
-* `clustering`
-* `param_est`
-* `networks`
-* `detection`
-* `alignment`
+### 3. Native Typer CLI (`libraryts`)
 
-Cave: in general, not all soft dependencies for a learning task are installed,
-only a curated selection.
-
-### conda
-You can also install sktime from `conda` via the `conda-forge` channel.
-The feedstock including the build recipe and configuration is maintained
-in [this conda-forge repository](https://github.com/conda-forge/sktime-feedstock).
+Installing the package exposes the `libraryts` console script (`playground.cli.app:app`) for anomaly detection and experiment specs:
 
 ```bash
-conda install -c conda-forge sktime
+libraryts ls algorithms --task anomaly_detection
+libraryts train --spec experiment.json --output-dir ./artifacts/model1
+libraryts predict --spec experiment.json --model-dir ./artifacts/model1 --output-dir ./artifacts/pred1
+libraryts evaluate --spec experiment.json --prediction-dir ./artifacts/pred1 --output-dir ./artifacts/eval1
+libraryts run --spec experiment.json --output-dir ./artifacts/run1
 ```
 
-or, with maximum dependencies,
+See [`.agent/skills/libraryts-cli/SKILL.md`](.agent/skills/libraryts-cli/SKILL.md) and [`.agent/skills/libraryts-cli/references/official-configs.md`](.agent/skills/libraryts-cli/references/official-configs.md) for detector presets and preprocessing pipelines.
+
+---
+
+### 4. Web Playground & Benchmark Leaderboard
 
 ```bash
-conda install -c conda-forge sktime-all-extras
+# Launch interactive Playground UI (http://127.0.0.1:8765) and live Benchmark (/benchmark)
+python playground/server.py
+
+# Re-run benchmark claims and rebuild the static self-contained leaderboard
+python playground/benchmark/reproduce.py --task forecasting
+python playground/benchmark/build_state.py
 ```
 
-(as `conda` does not support dependency sets,
-flexible choice of soft dependencies is unavailable via `conda`)
+---
 
-## :zap: Quickstart
+### 5. Python API (`sktime` Unified Interface)
 
-### Forecasting
+All estimators remain 100% compatible with the standard `sktime` Python API:
 
-``` python
+```python
 from sktime.datasets import load_airline
 from sktime.forecasting.base import ForecastingHorizon
 from sktime.forecasting.theta import ThetaForecaster
-from sktime.split import temporal_train_test_split
 from sktime.performance_metrics.forecasting import mean_absolute_percentage_error
+from sktime.split import temporal_train_test_split
 
 y = load_airline()
 y_train, y_test = temporal_train_test_split(y)
 fh = ForecastingHorizon(y_test.index, is_relative=False)
-forecaster = ThetaForecaster(sp=12)  # monthly seasonal periodicity
+
+forecaster = ThetaForecaster(sp=12)
 forecaster.fit(y_train)
 y_pred = forecaster.predict(fh)
-mean_absolute_percentage_error(y_test, y_pred)
->>> 0.08661467738190656
+print("MAPE:", mean_absolute_percentage_error(y_test, y_pred))
 ```
 
-### Time Series Classification
+Native `LibraryTS-AD` anomaly detectors expose `fit` / `transform_scores` alongside score-based metrics:
 
 ```python
-from sktime.classification.interval_based import TimeSeriesForestClassifier
-from sktime.datasets import load_arrow_head
-from sklearn.model_selection import train_test_split
-from sklearn.metrics import accuracy_score
+import numpy as np
+import pandas as pd
+from sktime.detection.fits import FITS
+from sktime.performance_metrics.detection import evaluate_anomaly_scores
 
-X, y = load_arrow_head()
-X_train, X_test, y_train, y_test = train_test_split(X, y)
-classifier = TimeSeriesForestClassifier()
-classifier.fit(X_train, y_train)
-y_pred = classifier.predict(X_test)
-accuracy_score(y_test, y_pred)
->>> 0.8679245283018868
+frame = pd.read_csv("sktime/datasets/data/yahoo/yahoo.csv")
+X = frame[["data"]]
+y_true = frame["label"].to_numpy()
+
+detector = FITS(win_len=64, downsample_rate=2, cut_freq=16, epochs=5)
+detector.fit(X)
+scores = np.asarray(detector.transform_scores(X)).ravel()
+print(evaluate_anomaly_scores(y_true, scores, {"AUC-ROC": {}, "PA-F1": {}, "VUS-ROC": {"sliding_window": 100}}))
 ```
 
-## :wave: How to get involved
+---
 
-There are many ways to join the sktime community. We follow the [all-contributors](https://github.com/all-contributors/all-contributors) specification: all kinds of contributions are welcome - not just code.
+## Agent Skills & Ecosystem Integration
 
-| Documentation              |                                                                |
-| -------------------------- | --------------------------------------------------------------        |
-| :gift_heart: **[Contribute]**        | How to contribute to sktime.          |
-| :school_satchel:  **[Mentoring]** | New to open source? Apply to our mentoring program! |
-| :date: **[Meetings]** | Join our discussions, tutorials, workshops, and sprints! |
-| :woman_mechanic:  **[Developer Guides]**      | How to further develop sktime's code base.                             |
-| :construction: **[Enhancement Proposals]** | Design a new feature for sktime. |
-| :medal_sports: **[Contributors]** | A list of all contributors. |
-| :raising_hand: **[Roles]** | An overview of our core community roles. |
-| :money_with_wings: **[Donate]** | Fund sktime maintenance and development. |
-| :classical_building: **[Governance]** | How and by whom decisions are made in sktime's community.   |
+LibraryTS ships structured skill definitions under `.agent/skills/` for autonomous coding agents and cloud evaluation runners:
 
-[contribute]: https://www.sktime.net/en/latest/get_involved/contributing.html
-[donate]: https://opencollective.com/sktime
-[extension templates]: https://github.com/sktime/sktime/tree/main/extension_templates
-[developer guides]: https://www.sktime.net/en/latest/developer_guide.html
-[contributors]: https://github.com/sktime/sktime/blob/main/CONTRIBUTORS.md
-[governance]: https://www.sktime.net/en/latest/get_involved/governance.html
-[mentoring]: https://github.com/sktime/mentoring
-[meetings]: https://calendar.google.com/calendar/u/0/embed?src=sktime.toolbox@gmail.com&ctz=UTC
-[enhancement proposals]: https://github.com/sktime/enhancement-proposals
-[roles]: https://www.sktime.net/en/latest/about/team.html
+| Resource | Purpose |
+| --- | --- |
+| [`time-series-sandbox`](.agent/skills/time-series-sandbox/SKILL.md) | Repository map, catalog-first workflow, runnable `user_cases/`, and Playground overview |
+| [`libraryts-api`](.agent/skills/libraryts-api/SKILL.md) | Headless JSON-envelope CLI reference (`playground/libraryts.py`) for agent harnesses |
+| [`libraryts-cli`](.agent/skills/libraryts-cli/SKILL.md) | Native `libraryts` Typer CLI and official preprocessing/hyperparameter configs for TSAD |
+| [`aliyun-agent-sandbox`](.agent/skills/aliyun-agent-sandbox/SKILL.md) | Alibaba Cloud Agent Sandbox Flash Edition template creation & E2B trace rollouts with [TSAgentRuntime](https://github.com/NetManAIOps/TSAgentRuntime) |
+| [`REPO_METHODS_AND_DATASETS.md`](REPO_METHODS_AND_DATASETS.md) | Complete index of implemented estimators, modules, and datasets |
+| [`OPENCLAW_INSTALL.md`](OPENCLAW_INSTALL.md) | One-line setup and validation guide for OpenClaw integrations |
 
-## :trophy: Hall of fame
+---
 
-Thanks to all our community for all your wonderful contributions, PRs, issues, ideas.
+## Repository Structure
 
-<a href="https://github.com/sktime/sktime/graphs/contributors">
-<img src="https://opencollective.com/sktime/contributors.svg?width=600&button=false" />
-</a>
-<br>
+```text
+sktime/                     Core sktime estimators + native TSAD zoo, TSLib & foundation adapters
+playground/
+├── server.py               Lightweight HTTP server for Web Playground & /benchmark
+├── libraryts.py            Headless JSON-envelope CLI (catalog, train, run, evaluate, script, report, fork)
+├── cli/ & service/         Typer `libraryts` CLI and modular training/evaluation services
+├── catalog.py              Dynamic estimator/dataset/preprocessor discovery & snapshot generator
+├── runners.py & trainer.py Experiment execution, rolling eval, nested specs & persistence
+├── benchmark/              Paper groundtruth claims (786), reproduction runner & static leaderboard
+└── requirements.txt        Pinned Playground runtime dependencies
+.agent/skills/              Agent-readable skill specifications, user cases & catalog snapshot
+examples/ & lectures/       Jupyter tutorials and course notebooks
+```
 
-## :bulb: Project vision
+---
 
-* **By the community, for the community** -- developed by a friendly and collaborative community.
-* The **right tool for the right task** -- helping users to diagnose their learning problem and suitable scientific model types.
-* **Embedded in state-of-art ecosystems** and **provider of interoperable interfaces** -- interoperable with [scikit-learn], [statsmodels], [tsfresh], and other community favorites.
-* **Rich model composition and reduction functionality** -- build tuning and feature extraction pipelines, solve forecasting tasks with [scikit-learn] regressors.
-* **Clean, descriptive specification syntax** -- based on modern object-oriented design principles for data science.
-* **Fair model assessment and benchmarking** -- build your models, inspect your models, check your models, and avoid pitfalls.
-* **Easily extensible** -- easy extension templates to add your own algorithms compatible with sktime's API.
+## Acknowledgements & License
+
+LibraryTS is developed on top of the open-source [**sktime**](https://github.com/sktime/sktime) framework and integrates community contributions from `TSLib`, `TSB-UAD`, `PyOD`, `statsforecast`, `skchange`, `tslearn`, `Chronos`, `Granite TTM`, `MOMENT`, and the broader time-series research ecosystem.
+
+Distributed under the **[BSD 3-Clause License](LICENSE)**.

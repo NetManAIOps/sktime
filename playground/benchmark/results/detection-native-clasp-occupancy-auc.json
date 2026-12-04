@@ -1,0 +1,32 @@
+{
+  "id": "detection-native-clasp-occupancy-auc",
+  "task": "anomaly_detection",
+  "ran_at": "2026-12-03T10:23:12.939004+00:00",
+  "train_command": "libraryts train --algorithm ClaSPSegmentation --dataset tsb-occupancy --model-id bench-detection-native-clasp-occupancy-auc",
+  "run_command": "libraryts run --model-id bench-detection-native-clasp-occupancy-auc --compact",
+  "python": "/opt/sktime-venv/bin/python",
+  "returncode": 0,
+  "duration_s": 44.23,
+  "values": {
+    "AUC-ROC": 0.49985267873641553
+  },
+  "per_metric": {
+    "AUC-ROC": {
+      "gt": 0.4999,
+      "value": 0.49985267873641553,
+      "delta": -4.7e-05,
+      "delta_rel": 9.5e-05,
+      "status": "reproduced"
+    }
+  },
+  "status": "reproduced",
+  "metrics": {
+    "AUC-ROC": 0.49985267873641553,
+    "Precision": 0.1,
+    "Recall": 5.7836899942163095e-05,
+    "F1": 0.00011560693641618495,
+    "Series": 10
+  },
+  "error": null,
+  "stdout_tail": "est\": {\"model_id\": \"bench-detection-native-clasp-occupancy-auc\", \"backend\": \"sktime\", \"task\": \"anomaly_detection\", \"algorithm_id\": \"registered-anomaly_detection-ClaSPSegmentation\", \"algorithm_name\": \"ClaSPSegmentation\", \"module\": \"sktime.detection.clasp.ClaSPSegmentation\", \"params\": {}, \"eval_params\": {}, \"created_at\": \"2026-12-03T10:22:40.119900+00:00\", \"spec\": {\"task\": \"anomaly_detection\", \"dataset_id\": \"tsb-occupancy\", \"algorithm_id\": \"registered-anomaly_detection-ClaSPSegmentation\", \"preprocessor_id\": \"none\", \"params\": {}, \"preprocessor_params\": {}}, \"multiseries\": true, \"series\": [{\"name\": \"room-occupancy-0.test.csv@1.out\", \"artifact\": \"series/0000/model.zip\"}, {\"name\": \"room-occupancy-0.test.csv@2.out\", \"artifact\": \"series/0001/model.zip\"}, {\"name\": \"room-occupancy-0.test.csv@3.out\", \"artifact\": \"series/0002/model.zip\"}, {\"name\": \"room-occupancy-0.test.csv@4.out\", \"artifact\": \"series/0003/model.zip\"}, {\"name\": \"room-occupancy-0.test.csv@5.out\", \"artifact\": \"series/0004/model.zip\"}, {\"name\": \"room-occupancy-1.test.csv@3.out\", \"artifact\": \"series/0005/model.zip\"}, {\"name\": \"room-occupancy-1.test.csv@4.out\", \"artifact\": \"series/0006/model.zip\"}, {\"name\": \"room-occupancy.train.csv@3.out\", \"artifact\": \"series/0007/model.zip\"}, {\"name\": \"room-occupancy.train.csv@4.out\", \"artifact\": \"series/0008/model.zip\"}, {\"name\": \"room-occupancy.train.csv@5.out\", \"artifact\": \"series/0009/model.zip\"}], \"artifacts\": {\"model\": null, \"preprocessor\": null}}}, \"preprocessor\": {\"id\": \"none\", \"name\": \"Identity / none\", \"task\": \"all\", \"module\": null, \"enabled\": true, \"curated\": true, \"params\": {}}, \"duration_ms\": 31770.9, \"log\": [\"Selected dataset: TSB-UAD Occupancy (10 series)\", \"Selected preprocessor: Identity / none\", \"Selected model: bench-detection-native-clasp-occupancy-auc (sktime backend, algorithm: registered-anomaly_detection-ClaSPSegmentation, created: 2026-12-03T10:22:40.119900+00:00)\", \"Multi-series eval: 10 series, AUC-ROC=0.4999\", \"Finished in 31770.9 ms\"]}, \"error\": null}\n"
+}

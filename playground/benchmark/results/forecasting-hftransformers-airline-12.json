@@ -1,0 +1,46 @@
+{
+  "id": "forecasting-hftransformers-airline-12",
+  "task": "forecasting",
+  "ran_at": "2026-12-03T07:55:12.422668+00:00",
+  "train_command": "libraryts train --algorithm registered-forecasting-HFTransformersForecaster --dataset airline --model-id bench-forecasting-hftransformers-airline-12 --param model_path=huggingface/autoformer-tourism-monthly --param fit_strategy=minimal --param horizon=12",
+  "run_command": "libraryts run --model-id bench-forecasting-hftransformers-airline-12 --compact",
+  "python": "/opt/sktime-venv/bin/python",
+  "returncode": 0,
+  "duration_s": 24.16,
+  "values": {
+    "MSE": 196039.12850642877,
+    "MAE": 433.34295006593067,
+    "MAPE": 0.9078708988828194
+  },
+  "per_metric": {
+    "MSE": {
+      "gt": 211589.9188,
+      "value": 196039.12850642877,
+      "delta": -15550.790294,
+      "delta_rel": 0.073495,
+      "status": "reproduced"
+    },
+    "MAE": {
+      "gt": 437.7484,
+      "value": 433.34295006593067,
+      "delta": -4.40545,
+      "delta_rel": 0.010064,
+      "status": "reproduced"
+    },
+    "MAPE": {
+      "gt": 0.901,
+      "value": 0.9078708988828194,
+      "delta": 0.006871,
+      "delta_rel": 0.007626,
+      "status": "reproduced"
+    }
+  },
+  "status": "reproduced",
+  "metrics": {
+    "MAE": 433.34295006593067,
+    "MSE": 196039.12850642877,
+    "MAPE": 0.9078708988828194
+  },
+  "error": null,
+  "stdout_tail": "ams\": {}}, \"task\": \"forecasting\", \"dataset\": {\"id\": \"airline\", \"name\": \"Airline\", \"task\": \"forecasting\", \"source\": \"local\", \"loader\": \"sktime.datasets.load_airline\", \"enabled\": true, \"default\": true}, \"algorithm\": {\"id\": \"sktime-trained:bench-forecasting-hftransformers-airline-12\", \"name\": \"HFTransformersForecaster (trained: bench-forecasting-hftransformers-airline-12)\", \"task\": \"forecasting\", \"module\": \"sktime.forecasting.hf_transformers_forecaster.HFTransformersForecaster\", \"curated\": false, \"trained\": true, \"backend\": \"sktime\", \"model_dir\": \"/chatts/Project/sktime/playground/models/bench-forecasting-hftransformers-airline-12\", \"manifest\": {\"model_id\": \"bench-forecasting-hftransformers-airline-12\", \"backend\": \"sktime\", \"task\": \"forecasting\", \"algorithm_id\": \"registered-forecasting-HFTransformersForecaster\", \"algorithm_name\": \"HFTransformersForecaster\", \"module\": \"sktime.forecasting.hf_transformers_forecaster.HFTransformersForecaster\", \"params\": {\"model_path\": \"huggingface/autoformer-tourism-monthly\", \"fit_strategy\": \"minimal\"}, \"eval_params\": {\"horizon\": 12}, \"created_at\": \"2026-12-03T07:19:05.255263+00:00\", \"spec\": {\"task\": \"forecasting\", \"dataset_id\": \"airline\", \"algorithm_id\": \"registered-forecasting-HFTransformersForecaster\", \"preprocessor_id\": \"none\", \"params\": {\"model_path\": \"huggingface/autoformer-tourism-monthly\", \"fit_strategy\": \"minimal\", \"horizon\": 12}, \"preprocessor_params\": {}}, \"artifacts\": {\"model\": \"model.zip\", \"preprocessor\": null}}}, \"preprocessor\": {\"id\": \"none\", \"name\": \"Identity / none\", \"task\": \"all\", \"module\": null, \"enabled\": true, \"curated\": true, \"params\": {}}, \"duration_ms\": 21720.2, \"log\": [\"Selected dataset: Airline\", \"Selected preprocessor: Identity / none\", \"Selected model: bench-forecasting-hftransformers-airline-12 (sktime backend, algorithm: registered-forecasting-HFTransformersForecaster, created: 2026-12-03T07:19:05.255263+00:00)\", \"Loaded local forecasting dataset Airline (144 rows)\", \"Finished in 21720.2 ms\"]}, \"error\": null}\n"
+}

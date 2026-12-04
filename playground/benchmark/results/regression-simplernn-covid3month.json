@@ -1,0 +1,30 @@
+{
+  "id": "regression-simplernn-covid3month",
+  "task": "regression",
+  "ran_at": "2026-12-03T10:45:10.299567+00:00",
+  "train_command": "libraryts train --algorithm registered-regression-SimpleRNNRegressor --dataset covid-3month --model-id bench-regression-simplernn-covid3month --param n_epochs=20 --param batch_size=16 --param random_state=0 --param dropout=0 --param units=6",
+  "run_command": "libraryts run --model-id bench-regression-simplernn-covid3month --compact",
+  "python": "/opt/sktime-venv/bin/python",
+  "returncode": 0,
+  "duration_s": 40.57,
+  "values": {
+    "RMSE": 89.90716245998557
+  },
+  "per_metric": {
+    "RMSE": {
+      "gt": 89.907162,
+      "value": 89.90716245998557,
+      "delta": 0.0,
+      "delta_rel": 0.0,
+      "status": "reproduced"
+    }
+  },
+  "status": "reproduced",
+  "metrics": {
+    "MAE": 30.486730558431294,
+    "RMSE": 89.90716245998557,
+    "R²": -4059302.5799303753
+  },
+  "error": null,
+  "stdout_tail": "\", \"algorithm_id\": \"sktime-trained:bench-regression-simplernn-covid3month\", \"preprocessor_id\": \"none\", \"params\": {}}, \"task\": \"regression\", \"dataset\": {\"id\": \"covid-3month\", \"name\": \"Covid3Month\", \"task\": \"regression\", \"source\": \"local\", \"loader\": \"sktime.datasets.load_covid_3month\", \"enabled\": true, \"default\": true}, \"algorithm\": {\"id\": \"sktime-trained:bench-regression-simplernn-covid3month\", \"name\": \"SimpleRNNRegressor (trained: bench-regression-simplernn-covid3month)\", \"task\": \"regression\", \"module\": \"sktime.regression.deep_learning.rnn._rnn_tf.SimpleRNNRegressor\", \"curated\": false, \"trained\": true, \"backend\": \"sktime\", \"model_dir\": \"/chatts/Project/sktime/playground/models/bench-regression-simplernn-covid3month\", \"manifest\": {\"model_id\": \"bench-regression-simplernn-covid3month\", \"backend\": \"sktime\", \"task\": \"regression\", \"algorithm_id\": \"registered-regression-SimpleRNNRegressor\", \"algorithm_name\": \"SimpleRNNRegressor\", \"module\": \"sktime.regression.deep_learning.rnn._rnn_tf.SimpleRNNRegressor\", \"params\": {\"n_epochs\": 20, \"batch_size\": 16, \"random_state\": 0, \"dropout\": 0, \"units\": 6}, \"eval_params\": {}, \"created_at\": \"2026-12-03T10:44:51.494676+00:00\", \"spec\": {\"task\": \"regression\", \"dataset_id\": \"covid-3month\", \"algorithm_id\": \"registered-regression-SimpleRNNRegressor\", \"preprocessor_id\": \"none\", \"params\": {\"n_epochs\": 20, \"batch_size\": 16, \"random_state\": 0, \"dropout\": 0, \"units\": 6}, \"preprocessor_params\": {}}, \"artifacts\": {\"model\": \"model.zip\", \"preprocessor\": null}}}, \"preprocessor\": {\"id\": \"none\", \"name\": \"Identity / none\", \"task\": \"all\", \"module\": null, \"enabled\": true, \"curated\": true, \"params\": {}}, \"duration_ms\": 15795.5, \"log\": [\"Selected dataset: Covid3Month\", \"Selected preprocessor: Identity / none\", \"Selected model: bench-regression-simplernn-covid3month (sktime backend, algorithm: registered-regression-SimpleRNNRegressor, created: 2026-12-03T10:44:51.494676+00:00)\", \"Loaded Covid3Month train=140 test=61\", \"Finished in 15795.5 ms\"]}, \"error\": null}\n"
+}

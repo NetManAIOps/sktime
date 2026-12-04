@@ -1,0 +1,46 @@
+{
+  "id": "forecasting-sf-autoces-airline-12",
+  "task": "forecasting",
+  "ran_at": "2026-12-03T06:53:42.849393+00:00",
+  "train_command": "libraryts train --algorithm registered-forecasting-StatsForecastAutoCES --dataset airline --model-id bench-forecasting-sf-autoces-airline-12 --param horizon=12 --param season_length=12 --param context_window=36",
+  "run_command": "libraryts run --model-id bench-forecasting-sf-autoces-airline-12 --compact",
+  "python": "/opt/sktime-venv/bin/python",
+  "returncode": 0,
+  "duration_s": 115.32,
+  "values": {
+    "MSE": 213.58164806112958,
+    "MAE": 10.105740865071615,
+    "MAPE": 0.021562630724885803
+  },
+  "per_metric": {
+    "MSE": {
+      "gt": 213.5816,
+      "value": 213.58164806112958,
+      "delta": 4.8e-05,
+      "delta_rel": 0.0,
+      "status": "reproduced"
+    },
+    "MAE": {
+      "gt": 10.1057,
+      "value": 10.105740865071615,
+      "delta": 4.1e-05,
+      "delta_rel": 4e-06,
+      "status": "reproduced"
+    },
+    "MAPE": {
+      "gt": 0.0216,
+      "value": 0.021562630724885803,
+      "delta": -3.7e-05,
+      "delta_rel": 0.00173,
+      "status": "reproduced"
+    }
+  },
+  "status": "reproduced",
+  "metrics": {
+    "MAE": 10.105740865071615,
+    "MSE": 213.58164806112958,
+    "MAPE": 0.021562630724885803
+  },
+  "error": null,
+  "stdout_tail": "{\"task\": \"forecasting\", \"dataset_id\": \"airline\", \"algorithm_id\": \"sktime-trained:bench-forecasting-sf-autoces-airline-12\", \"preprocessor_id\": \"none\", \"params\": {}}, \"task\": \"forecasting\", \"dataset\": {\"id\": \"airline\", \"name\": \"Airline\", \"task\": \"forecasting\", \"source\": \"local\", \"loader\": \"sktime.datasets.load_airline\", \"enabled\": true, \"default\": true}, \"algorithm\": {\"id\": \"sktime-trained:bench-forecasting-sf-autoces-airline-12\", \"name\": \"StatsForecastAutoCES (trained: bench-forecasting-sf-autoces-airline-12)\", \"task\": \"forecasting\", \"module\": \"sktime.forecasting.statsforecast.StatsForecastAutoCES\", \"curated\": false, \"trained\": true, \"backend\": \"sktime\", \"model_dir\": \"/chatts/Project/sktime/playground/models/bench-forecasting-sf-autoces-airline-12\", \"manifest\": {\"model_id\": \"bench-forecasting-sf-autoces-airline-12\", \"backend\": \"sktime\", \"task\": \"forecasting\", \"algorithm_id\": \"registered-forecasting-StatsForecastAutoCES\", \"algorithm_name\": \"StatsForecastAutoCES\", \"module\": \"sktime.forecasting.statsforecast.StatsForecastAutoCES\", \"params\": {\"season_length\": 12}, \"eval_params\": {\"horizon\": 12, \"context_window\": 36}, \"created_at\": \"2026-12-03T06:53:05.187355+00:00\", \"spec\": {\"task\": \"forecasting\", \"dataset_id\": \"airline\", \"algorithm_id\": \"registered-forecasting-StatsForecastAutoCES\", \"preprocessor_id\": \"none\", \"params\": {\"horizon\": 12, \"season_length\": 12, \"context_window\": 36}, \"preprocessor_params\": {}}, \"artifacts\": {\"model\": \"model.zip\", \"preprocessor\": null}}}, \"preprocessor\": {\"id\": \"none\", \"name\": \"Identity / none\", \"task\": \"all\", \"module\": null, \"enabled\": true, \"curated\": true, \"params\": {}}, \"duration_ms\": 33724.9, \"log\": [\"Selected dataset: Airline\", \"Selected preprocessor: Identity / none\", \"Selected model: bench-forecasting-sf-autoces-airline-12 (sktime backend, algorithm: registered-forecasting-StatsForecastAutoCES, created: 2026-12-03T06:53:05.187355+00:00)\", \"Loaded local forecasting dataset Airline (144 rows)\", \"Finished in 33724.9 ms\"]}, \"error\": null}\n"
+}

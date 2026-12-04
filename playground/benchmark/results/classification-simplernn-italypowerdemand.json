@@ -1,0 +1,29 @@
+{
+  "id": "classification-simplernn-italypowerdemand",
+  "task": "classification",
+  "ran_at": "2026-12-03T10:49:09.937953+00:00",
+  "train_command": "libraryts train --algorithm registered-classification-SimpleRNNClassifier --dataset italy-power-demand --model-id bench-classification-simplernn-italypowerdemand --param n_epochs=10 --param batch_size=16 --param random_state=0 --param dropout=0 --param units=6",
+  "run_command": "libraryts run --model-id bench-classification-simplernn-italypowerdemand --compact",
+  "python": "/opt/sktime-venv/bin/python",
+  "returncode": 0,
+  "duration_s": 35.23,
+  "values": {
+    "Accuracy": 0.5519922254616132
+  },
+  "per_metric": {
+    "Accuracy": {
+      "gt": 0.551992,
+      "value": 0.5519922254616132,
+      "delta": 0.0,
+      "delta_rel": 0.0,
+      "status": "reproduced"
+    }
+  },
+  "status": "reproduced",
+  "metrics": {
+    "Accuracy": 0.5519922254616132,
+    "Macro F1": 0.535126050420168
+  },
+  "error": null,
+  "stdout_tail": "s\": {}}, \"task\": \"classification\", \"dataset\": {\"id\": \"italy-power-demand\", \"name\": \"ItalyPowerDemand\", \"task\": \"classification\", \"source\": \"local\", \"loader\": \"sktime.datasets.load_italy_power_demand\", \"enabled\": true}, \"algorithm\": {\"id\": \"sktime-trained:bench-classification-simplernn-italypowerdemand\", \"name\": \"SimpleRNNClassifier (trained: bench-classification-simplernn-italypowerdemand)\", \"task\": \"classification\", \"module\": \"sktime.classification.deep_learning.rnn._rnn_tf.SimpleRNNClassifier\", \"curated\": false, \"trained\": true, \"backend\": \"sktime\", \"model_dir\": \"/chatts/Project/sktime/playground/models/bench-classification-simplernn-italypowerdemand\", \"manifest\": {\"model_id\": \"bench-classification-simplernn-italypowerdemand\", \"backend\": \"sktime\", \"task\": \"classification\", \"algorithm_id\": \"registered-classification-SimpleRNNClassifier\", \"algorithm_name\": \"SimpleRNNClassifier\", \"module\": \"sktime.classification.deep_learning.rnn._rnn_tf.SimpleRNNClassifier\", \"params\": {\"n_epochs\": 10, \"batch_size\": 16, \"random_state\": 0, \"dropout\": 0, \"units\": 6}, \"eval_params\": {}, \"created_at\": \"2026-12-03T10:48:53.247487+00:00\", \"spec\": {\"task\": \"classification\", \"dataset_id\": \"italy-power-demand\", \"algorithm_id\": \"registered-classification-SimpleRNNClassifier\", \"preprocessor_id\": \"none\", \"params\": {\"n_epochs\": 10, \"batch_size\": 16, \"random_state\": 0, \"dropout\": 0, \"units\": 6}, \"preprocessor_params\": {}}, \"artifacts\": {\"model\": \"model.zip\", \"preprocessor\": null}}}, \"preprocessor\": {\"id\": \"none\", \"name\": \"Identity / none\", \"task\": \"all\", \"module\": null, \"enabled\": true, \"curated\": true, \"params\": {}}, \"duration_ms\": 14097.7, \"log\": [\"Selected dataset: ItalyPowerDemand\", \"Selected preprocessor: Identity / none\", \"Selected model: bench-classification-simplernn-italypowerdemand (sktime backend, algorithm: registered-classification-SimpleRNNClassifier, created: 2026-12-03T10:48:53.247487+00:00)\", \"Loaded ItalyPowerDemand train=67 test=1029\", \"Finished in 14097.7 ms\"]}, \"error\": null}\n"
+}

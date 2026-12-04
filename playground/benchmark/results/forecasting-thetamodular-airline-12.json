@@ -1,0 +1,46 @@
+{
+  "id": "forecasting-thetamodular-airline-12",
+  "task": "forecasting",
+  "ran_at": "2026-12-03T06:57:52.830311+00:00",
+  "train_command": "libraryts train --algorithm registered-forecasting-ThetaModularForecaster --dataset airline --model-id bench-forecasting-thetamodular-airline-12 --param horizon=12 --param context_window=36",
+  "run_command": "libraryts run --model-id bench-forecasting-thetamodular-airline-12 --compact",
+  "python": "/opt/sktime-venv/bin/python",
+  "returncode": 0,
+  "duration_s": 41.16,
+  "values": {
+    "MSE": 9381.831343366097,
+    "MAE": 70.44528651309345,
+    "MAPE": 0.13200596514092558
+  },
+  "per_metric": {
+    "MSE": {
+      "gt": 9381.8313,
+      "value": 9381.831343366097,
+      "delta": 4.3e-05,
+      "delta_rel": 0.0,
+      "status": "reproduced"
+    },
+    "MAE": {
+      "gt": 70.4453,
+      "value": 70.44528651309345,
+      "delta": -1.3e-05,
+      "delta_rel": 0.0,
+      "status": "reproduced"
+    },
+    "MAPE": {
+      "gt": 0.132,
+      "value": 0.13200596514092558,
+      "delta": 6e-06,
+      "delta_rel": 4.5e-05,
+      "status": "reproduced"
+    }
+  },
+  "status": "reproduced",
+  "metrics": {
+    "MAE": 70.44528651309345,
+    "MSE": 9381.831343366097,
+    "MAPE": 0.13200596514092558
+  },
+  "error": null,
+  "stdout_tail": "_id\": \"68cc8c04746e\", \"spec\": {\"task\": \"forecasting\", \"dataset_id\": \"airline\", \"algorithm_id\": \"sktime-trained:bench-forecasting-thetamodular-airline-12\", \"preprocessor_id\": \"none\", \"params\": {}}, \"task\": \"forecasting\", \"dataset\": {\"id\": \"airline\", \"name\": \"Airline\", \"task\": \"forecasting\", \"source\": \"local\", \"loader\": \"sktime.datasets.load_airline\", \"enabled\": true, \"default\": true}, \"algorithm\": {\"id\": \"sktime-trained:bench-forecasting-thetamodular-airline-12\", \"name\": \"ThetaModularForecaster (trained: bench-forecasting-thetamodular-airline-12)\", \"task\": \"forecasting\", \"module\": \"sktime.forecasting.theta.ThetaModularForecaster\", \"curated\": false, \"trained\": true, \"backend\": \"sktime\", \"model_dir\": \"/chatts/Project/sktime/playground/models/bench-forecasting-thetamodular-airline-12\", \"manifest\": {\"model_id\": \"bench-forecasting-thetamodular-airline-12\", \"backend\": \"sktime\", \"task\": \"forecasting\", \"algorithm_id\": \"registered-forecasting-ThetaModularForecaster\", \"algorithm_name\": \"ThetaModularForecaster\", \"module\": \"sktime.forecasting.theta.ThetaModularForecaster\", \"params\": {}, \"eval_params\": {\"horizon\": 12, \"context_window\": 36}, \"created_at\": \"2026-12-03T06:57:33.577613+00:00\", \"spec\": {\"task\": \"forecasting\", \"dataset_id\": \"airline\", \"algorithm_id\": \"registered-forecasting-ThetaModularForecaster\", \"preprocessor_id\": \"none\", \"params\": {\"horizon\": 12, \"context_window\": 36}, \"preprocessor_params\": {}}, \"artifacts\": {\"model\": \"model.zip\", \"preprocessor\": null}}}, \"preprocessor\": {\"id\": \"none\", \"name\": \"Identity / none\", \"task\": \"all\", \"module\": null, \"enabled\": true, \"curated\": true, \"params\": {}}, \"duration_ms\": 17214.5, \"log\": [\"Selected dataset: Airline\", \"Selected preprocessor: Identity / none\", \"Selected model: bench-forecasting-thetamodular-airline-12 (sktime backend, algorithm: registered-forecasting-ThetaModularForecaster, created: 2026-12-03T06:57:33.577613+00:00)\", \"Loaded local forecasting dataset Airline (144 rows)\", \"Finished in 17214.5 ms\"]}, \"error\": null}\n"
+}

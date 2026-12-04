@@ -1,0 +1,29 @@
+{
+  "id": "classification-individualboss-italypowerdemand",
+  "task": "classification",
+  "ran_at": "2026-12-03T10:35:44.714478+00:00",
+  "train_command": "libraryts train --algorithm registered-classification-IndividualBOSS --dataset italy-power-demand --model-id bench-classification-individualboss-italypowerdemand --param random_state=0 --param alphabet_size=2 --param n_jobs=1 --param window_size=10 --param word_length=8",
+  "run_command": "libraryts run --model-id bench-classification-individualboss-italypowerdemand --compact",
+  "python": "/opt/sktime-venv/bin/python",
+  "returncode": 0,
+  "duration_s": 27.5,
+  "values": {
+    "Accuracy": 0.8746355685131195
+  },
+  "per_metric": {
+    "Accuracy": {
+      "gt": 0.874636,
+      "value": 0.8746355685131195,
+      "delta": -0.0,
+      "delta_rel": 0.0,
+      "status": "reproduced"
+    }
+  },
+  "status": "reproduced",
+  "metrics": {
+    "Accuracy": 0.8746355685131195,
+    "Macro F1": 0.8743388735266358
+  },
+  "error": null,
+  "stdout_tail": "{}}, \"task\": \"classification\", \"dataset\": {\"id\": \"italy-power-demand\", \"name\": \"ItalyPowerDemand\", \"task\": \"classification\", \"source\": \"local\", \"loader\": \"sktime.datasets.load_italy_power_demand\", \"enabled\": true}, \"algorithm\": {\"id\": \"sktime-trained:bench-classification-individualboss-italypowerdemand\", \"name\": \"IndividualBOSS (trained: bench-classification-individualboss-italypowerdemand)\", \"task\": \"classification\", \"module\": \"sktime.classification.dictionary_based._boss.IndividualBOSS\", \"curated\": false, \"trained\": true, \"backend\": \"sktime\", \"model_dir\": \"/chatts/Project/sktime/playground/models/bench-classification-individualboss-italypowerdemand\", \"manifest\": {\"model_id\": \"bench-classification-individualboss-italypowerdemand\", \"backend\": \"sktime\", \"task\": \"classification\", \"algorithm_id\": \"registered-classification-IndividualBOSS\", \"algorithm_name\": \"IndividualBOSS\", \"module\": \"sktime.classification.dictionary_based._boss.IndividualBOSS\", \"params\": {\"random_state\": 0, \"alphabet_size\": 2, \"n_jobs\": 1, \"window_size\": 10, \"word_length\": 8}, \"eval_params\": {}, \"created_at\": \"2026-12-03T10:35:32.612914+00:00\", \"spec\": {\"task\": \"classification\", \"dataset_id\": \"italy-power-demand\", \"algorithm_id\": \"registered-classification-IndividualBOSS\", \"preprocessor_id\": \"none\", \"params\": {\"random_state\": 0, \"alphabet_size\": 2, \"n_jobs\": 1, \"window_size\": 10, \"word_length\": 8}, \"preprocessor_params\": {}}, \"artifacts\": {\"model\": \"model.zip\", \"preprocessor\": null}}}, \"preprocessor\": {\"id\": \"none\", \"name\": \"Identity / none\", \"task\": \"all\", \"module\": null, \"enabled\": true, \"curated\": true, \"params\": {}}, \"duration_ms\": 10939.0, \"log\": [\"Selected dataset: ItalyPowerDemand\", \"Selected preprocessor: Identity / none\", \"Selected model: bench-classification-individualboss-italypowerdemand (sktime backend, algorithm: registered-classification-IndividualBOSS, created: 2026-12-03T10:35:32.612914+00:00)\", \"Loaded ItalyPowerDemand train=67 test=1029\", \"Finished in 10939.0 ms\"]}, \"error\": null}\n"
+}

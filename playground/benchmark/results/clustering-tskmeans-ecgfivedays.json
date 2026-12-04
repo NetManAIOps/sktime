@@ -1,0 +1,39 @@
+{
+  "id": "clustering-tskmeans-ecgfivedays",
+  "task": "clustering",
+  "ran_at": "2026-12-03T07:17:14.527967+00:00",
+  "train_command": "libraryts train --algorithm ts-kmeans --dataset ecgfivedays-cl --model-id bench-clustering-tskmeans-ecgfivedays --param n_clusters=2 --param random_state=42",
+  "run_command": "libraryts run --model-id bench-clustering-tskmeans-ecgfivedays --compact",
+  "python": "/opt/sktime-venv/bin/python",
+  "returncode": 0,
+  "duration_s": 91.74,
+  "values": {
+    "ARI": 0.071048427336169,
+    "NMI": 0.06418343276295446
+  },
+  "per_metric": {
+    "ARI": {
+      "gt": 0.074846,
+      "value": 0.071048427336169,
+      "delta": -0.003798,
+      "delta_rel": 0.050738,
+      "status": "reproduced"
+    },
+    "NMI": {
+      "gt": 0.068263,
+      "value": 0.06418343276295446,
+      "delta": -0.00408,
+      "delta_rel": 0.059762,
+      "status": "reproduced"
+    }
+  },
+  "status": "reproduced",
+  "metrics": {
+    "ARI": 0.071048427336169,
+    "NMI": 0.06418343276295446,
+    "Clusters": 2,
+    "Largest Cluster": 592
+  },
+  "error": null,
+  "stdout_tail": "eriesKMeans (trained: bench-clustering-tskmeans-ecgfivedays).\", \"run_id\": \"488259e98777\", \"spec\": {\"task\": \"clustering\", \"dataset_id\": \"ecgfivedays-cl\", \"algorithm_id\": \"sktime-trained:bench-clustering-tskmeans-ecgfivedays\", \"preprocessor_id\": \"none\", \"params\": {}}, \"task\": \"clustering\", \"dataset\": {\"id\": \"ecgfivedays-cl\", \"name\": \"ECGFiveDays (labels for ARI)\", \"task\": \"clustering\", \"source\": \"ucr_uea\", \"loader\": \"sktime.datasets.load_UCR_UEA_dataset\", \"ucr_name\": \"ECGFiveDays\", \"enabled\": true, \"online\": true}, \"algorithm\": {\"id\": \"sktime-trained:bench-clustering-tskmeans-ecgfivedays\", \"name\": \"TimeSeriesKMeans (trained: bench-clustering-tskmeans-ecgfivedays)\", \"task\": \"clustering\", \"module\": \"sktime.clustering.k_means.TimeSeriesKMeans\", \"curated\": false, \"trained\": true, \"backend\": \"sktime\", \"model_dir\": \"/chatts/Project/sktime/playground/models/bench-clustering-tskmeans-ecgfivedays\", \"manifest\": {\"model_id\": \"bench-clustering-tskmeans-ecgfivedays\", \"backend\": \"sktime\", \"task\": \"clustering\", \"algorithm_id\": \"ts-kmeans\", \"algorithm_name\": \"TimeSeriesKMeans\", \"module\": \"sktime.clustering.k_means.TimeSeriesKMeans\", \"params\": {\"n_clusters\": 2, \"random_state\": 42}, \"eval_params\": {}, \"created_at\": \"2026-12-03T07:16:58.149854+00:00\", \"spec\": {\"task\": \"clustering\", \"dataset_id\": \"ecgfivedays-cl\", \"algorithm_id\": \"ts-kmeans\", \"preprocessor_id\": \"none\", \"params\": {\"n_clusters\": 2, \"random_state\": 42}, \"preprocessor_params\": {}}, \"artifacts\": {\"model\": \"model.zip\", \"preprocessor\": null}}}, \"preprocessor\": {\"id\": \"none\", \"name\": \"Identity / none\", \"task\": \"all\", \"module\": null, \"enabled\": true, \"curated\": true, \"params\": {}}, \"duration_ms\": 14784.1, \"log\": [\"Selected dataset: ECGFiveDays (labels for ARI)\", \"Selected preprocessor: Identity / none\", \"Selected model: bench-clustering-tskmeans-ecgfivedays (sktime backend, algorithm: ts-kmeans, created: 2026-12-03T07:16:58.149854+00:00)\", \"Loaded UCR/UEA ECGFiveDays train=23 test=861\", \"Finished in 14784.1 ms\"]}, \"error\": null}\n"
+}

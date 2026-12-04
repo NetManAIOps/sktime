@@ -1,0 +1,46 @@
+{
+  "id": "forecasting-sf-autotbats-airline-12",
+  "task": "forecasting",
+  "ran_at": "2026-12-03T06:55:10.651351+00:00",
+  "train_command": "libraryts train --algorithm registered-forecasting-StatsForecastAutoTBATS --dataset airline --model-id bench-forecasting-sf-autotbats-airline-12 --param horizon=12 --param seasonal_periods=12 --param bc_lower_bound=0 --param bc_upper_bound=1 --param context_window=36",
+  "run_command": "libraryts run --model-id bench-forecasting-sf-autotbats-airline-12 --compact",
+  "python": "/opt/sktime-venv/bin/python",
+  "returncode": 0,
+  "duration_s": 87.72,
+  "values": {
+    "MSE": 631.0587566114197,
+    "MAE": 20.02855132564433,
+    "MAPE": 0.045559043628492196
+  },
+  "per_metric": {
+    "MSE": {
+      "gt": 631.0588,
+      "value": 631.0587566114197,
+      "delta": -4.3e-05,
+      "delta_rel": 0.0,
+      "status": "reproduced"
+    },
+    "MAE": {
+      "gt": 20.0286,
+      "value": 20.02855132564433,
+      "delta": -4.9e-05,
+      "delta_rel": 2e-06,
+      "status": "reproduced"
+    },
+    "MAPE": {
+      "gt": 0.0456,
+      "value": 0.045559043628492196,
+      "delta": -4.1e-05,
+      "delta_rel": 0.000898,
+      "status": "reproduced"
+    }
+  },
+  "status": "reproduced",
+  "metrics": {
+    "MAE": 20.02855132564433,
+    "MSE": 631.0587566114197,
+    "MAPE": 0.045559043628492196
+  },
+  "error": null,
+  "stdout_tail": "ine-12\", \"preprocessor_id\": \"none\", \"params\": {}}, \"task\": \"forecasting\", \"dataset\": {\"id\": \"airline\", \"name\": \"Airline\", \"task\": \"forecasting\", \"source\": \"local\", \"loader\": \"sktime.datasets.load_airline\", \"enabled\": true, \"default\": true}, \"algorithm\": {\"id\": \"sktime-trained:bench-forecasting-sf-autotbats-airline-12\", \"name\": \"StatsForecastAutoTBATS (trained: bench-forecasting-sf-autotbats-airline-12)\", \"task\": \"forecasting\", \"module\": \"sktime.forecasting.statsforecast.StatsForecastAutoTBATS\", \"curated\": false, \"trained\": true, \"backend\": \"sktime\", \"model_dir\": \"/chatts/Project/sktime/playground/models/bench-forecasting-sf-autotbats-airline-12\", \"manifest\": {\"model_id\": \"bench-forecasting-sf-autotbats-airline-12\", \"backend\": \"sktime\", \"task\": \"forecasting\", \"algorithm_id\": \"registered-forecasting-StatsForecastAutoTBATS\", \"algorithm_name\": \"StatsForecastAutoTBATS\", \"module\": \"sktime.forecasting.statsforecast.StatsForecastAutoTBATS\", \"params\": {\"seasonal_periods\": 12, \"bc_lower_bound\": 0, \"bc_upper_bound\": 1}, \"eval_params\": {\"horizon\": 12, \"context_window\": 36}, \"created_at\": \"2026-12-03T06:54:49.411466+00:00\", \"spec\": {\"task\": \"forecasting\", \"dataset_id\": \"airline\", \"algorithm_id\": \"registered-forecasting-StatsForecastAutoTBATS\", \"preprocessor_id\": \"none\", \"params\": {\"horizon\": 12, \"seasonal_periods\": 12, \"bc_lower_bound\": 0, \"bc_upper_bound\": 1, \"context_window\": 36}, \"preprocessor_params\": {}}, \"artifacts\": {\"model\": \"model.zip\", \"preprocessor\": null}}}, \"preprocessor\": {\"id\": \"none\", \"name\": \"Identity / none\", \"task\": \"all\", \"module\": null, \"enabled\": true, \"curated\": true, \"params\": {}}, \"duration_ms\": 17968.0, \"log\": [\"Selected dataset: Airline\", \"Selected preprocessor: Identity / none\", \"Selected model: bench-forecasting-sf-autotbats-airline-12 (sktime backend, algorithm: registered-forecasting-StatsForecastAutoTBATS, created: 2026-12-03T06:54:49.411466+00:00)\", \"Loaded local forecasting dataset Airline (144 rows)\", \"Finished in 17968.0 ms\"]}, \"error\": null}\n"
+}

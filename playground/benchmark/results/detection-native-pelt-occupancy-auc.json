@@ -1,0 +1,32 @@
+{
+  "id": "detection-native-pelt-occupancy-auc",
+  "task": "anomaly_detection",
+  "ran_at": "2026-12-03T10:25:29.814286+00:00",
+  "train_command": "libraryts train --algorithm PELT --dataset tsb-occupancy --model-id bench-detection-native-pelt-occupancy-auc",
+  "run_command": "libraryts run --model-id bench-detection-native-pelt-occupancy-auc --compact",
+  "python": "/opt/sktime-venv/bin/python",
+  "returncode": 0,
+  "duration_s": 88.03,
+  "values": {
+    "AUC-ROC": 0.47645354021304087
+  },
+  "per_metric": {
+    "AUC-ROC": {
+      "gt": 0.4765,
+      "value": 0.47645354021304087,
+      "delta": -4.6e-05,
+      "delta_rel": 9.8e-05,
+      "status": "reproduced"
+    }
+  },
+  "status": "reproduced",
+  "metrics": {
+    "AUC-ROC": 0.47645354021304087,
+    "Precision": 0.42788753725115153,
+    "Recall": 0.23258667020750368,
+    "F1": 0.25611166910380256,
+    "Series": 10
+  },
+  "error": null,
+  "stdout_tail": "/models/bench-detection-native-pelt-occupancy-auc\", \"manifest\": {\"model_id\": \"bench-detection-native-pelt-occupancy-auc\", \"backend\": \"sktime\", \"task\": \"anomaly_detection\", \"algorithm_id\": \"registered-anomaly_detection-PELT\", \"algorithm_name\": \"PELT\", \"module\": \"skchange.change_detectors._pelt.PELT\", \"params\": {}, \"eval_params\": {}, \"created_at\": \"2026-12-03T10:25:10.130638+00:00\", \"spec\": {\"task\": \"anomaly_detection\", \"dataset_id\": \"tsb-occupancy\", \"algorithm_id\": \"registered-anomaly_detection-PELT\", \"preprocessor_id\": \"none\", \"params\": {}, \"preprocessor_params\": {}}, \"multiseries\": true, \"series\": [{\"name\": \"room-occupancy-0.test.csv@1.out\", \"artifact\": \"series/0000/model.zip\"}, {\"name\": \"room-occupancy-0.test.csv@2.out\", \"artifact\": \"series/0001/model.zip\"}, {\"name\": \"room-occupancy-0.test.csv@3.out\", \"artifact\": \"series/0002/model.zip\"}, {\"name\": \"room-occupancy-0.test.csv@4.out\", \"artifact\": \"series/0003/model.zip\"}, {\"name\": \"room-occupancy-0.test.csv@5.out\", \"artifact\": \"series/0004/model.zip\"}, {\"name\": \"room-occupancy-1.test.csv@3.out\", \"artifact\": \"series/0005/model.zip\"}, {\"name\": \"room-occupancy-1.test.csv@4.out\", \"artifact\": \"series/0006/model.zip\"}, {\"name\": \"room-occupancy.train.csv@3.out\", \"artifact\": \"series/0007/model.zip\"}, {\"name\": \"room-occupancy.train.csv@4.out\", \"artifact\": \"series/0008/model.zip\"}, {\"name\": \"room-occupancy.train.csv@5.out\", \"artifact\": \"series/0009/model.zip\"}], \"artifacts\": {\"model\": null, \"preprocessor\": null}}}, \"preprocessor\": {\"id\": \"none\", \"name\": \"Identity / none\", \"task\": \"all\", \"module\": null, \"enabled\": true, \"curated\": true, \"params\": {}}, \"duration_ms\": 17212.5, \"log\": [\"Selected dataset: TSB-UAD Occupancy (10 series)\", \"Selected preprocessor: Identity / none\", \"Selected model: bench-detection-native-pelt-occupancy-auc (sktime backend, algorithm: registered-anomaly_detection-PELT, created: 2026-12-03T10:25:10.130638+00:00)\", \"Multi-series eval: 10 series, AUC-ROC=0.4765\", \"Finished in 17212.5 ms\"]}, \"error\": null}\n"
+}

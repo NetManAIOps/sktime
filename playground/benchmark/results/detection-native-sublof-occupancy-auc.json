@@ -1,0 +1,32 @@
+{
+  "id": "detection-native-sublof-occupancy-auc",
+  "task": "anomaly_detection",
+  "ran_at": "2026-12-03T10:29:29.935505+00:00",
+  "train_command": "libraryts train --algorithm SubLOF --dataset tsb-occupancy --model-id bench-detection-native-sublof-occupancy-auc --param win_len=8 --param n_neighbors=20 --param n_jobs=4",
+  "run_command": "libraryts run --model-id bench-detection-native-sublof-occupancy-auc --compact",
+  "python": "/opt/sktime-venv/bin/python",
+  "returncode": 0,
+  "duration_s": 21.88,
+  "values": {
+    "AUC-ROC": 0.5910139954421768
+  },
+  "per_metric": {
+    "AUC-ROC": {
+      "gt": 0.591,
+      "value": 0.5910139954421768,
+      "delta": 1.4e-05,
+      "delta_rel": 2.4e-05,
+      "status": "reproduced"
+    }
+  },
+  "status": "reproduced",
+  "metrics": {
+    "AUC-ROC": 0.5910139954421768,
+    "Precision": 0.4284433014398171,
+    "Recall": 0.015176018746224151,
+    "F1": 0.029242336358631566,
+    "Series": 10
+  },
+  "error": null,
+  "stdout_tail": "-native-sublof-occupancy-auc\", \"backend\": \"sktime\", \"task\": \"anomaly_detection\", \"algorithm_id\": \"registered-anomaly_detection-SubLOF\", \"algorithm_name\": \"SubLOF\", \"module\": \"sktime.detection.sub_lof.SubLOF\", \"params\": {\"win_len\": 8, \"n_neighbors\": 20, \"n_jobs\": 4}, \"eval_params\": {}, \"created_at\": \"2026-12-03T10:29:20.437230+00:00\", \"spec\": {\"task\": \"anomaly_detection\", \"dataset_id\": \"tsb-occupancy\", \"algorithm_id\": \"registered-anomaly_detection-SubLOF\", \"preprocessor_id\": \"none\", \"params\": {\"win_len\": 8, \"n_neighbors\": 20, \"n_jobs\": 4}, \"preprocessor_params\": {}}, \"multiseries\": true, \"series\": [{\"name\": \"room-occupancy-0.test.csv@1.out\", \"artifact\": \"series/0000/model.zip\"}, {\"name\": \"room-occupancy-0.test.csv@2.out\", \"artifact\": \"series/0001/model.zip\"}, {\"name\": \"room-occupancy-0.test.csv@3.out\", \"artifact\": \"series/0002/model.zip\"}, {\"name\": \"room-occupancy-0.test.csv@4.out\", \"artifact\": \"series/0003/model.zip\"}, {\"name\": \"room-occupancy-0.test.csv@5.out\", \"artifact\": \"series/0004/model.zip\"}, {\"name\": \"room-occupancy-1.test.csv@3.out\", \"artifact\": \"series/0005/model.zip\"}, {\"name\": \"room-occupancy-1.test.csv@4.out\", \"artifact\": \"series/0006/model.zip\"}, {\"name\": \"room-occupancy.train.csv@3.out\", \"artifact\": \"series/0007/model.zip\"}, {\"name\": \"room-occupancy.train.csv@4.out\", \"artifact\": \"series/0008/model.zip\"}, {\"name\": \"room-occupancy.train.csv@5.out\", \"artifact\": \"series/0009/model.zip\"}], \"artifacts\": {\"model\": null, \"preprocessor\": null}}}, \"preprocessor\": {\"id\": \"none\", \"name\": \"Identity / none\", \"task\": \"all\", \"module\": null, \"enabled\": true, \"curated\": true, \"params\": {}}, \"duration_ms\": 8645.7, \"log\": [\"Selected dataset: TSB-UAD Occupancy (10 series)\", \"Selected preprocessor: Identity / none\", \"Selected model: bench-detection-native-sublof-occupancy-auc (sktime backend, algorithm: registered-anomaly_detection-SubLOF, created: 2026-12-03T10:29:20.437230+00:00)\", \"Multi-series eval: 10 series, AUC-ROC=0.5910\", \"Finished in 8645.7 ms\"]}, \"error\": null}\n"
+}

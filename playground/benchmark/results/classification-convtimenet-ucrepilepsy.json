@@ -1,0 +1,29 @@
+{
+  "id": "classification-convtimenet-ucrepilepsy",
+  "task": "classification",
+  "ran_at": "2026-12-03T08:48:44.933904+00:00",
+  "train_command": "libraryts train --algorithm ConvTimeNetClassifier --dataset ucr-epilepsy --model-id bench-classification-convtimenet-ucrepilepsy --param d_model=64 --param patch_size=8 --param patch_stride=4 --param num_epochs=100 --param batch_size=8 --param device=cpu --param random_state=0",
+  "run_command": "libraryts run --model-id bench-classification-convtimenet-ucrepilepsy --compact",
+  "python": "/opt/sktime-venv/bin/python",
+  "returncode": 0,
+  "duration_s": 19.6,
+  "values": {
+    "Accuracy": 0.7536231884057971
+  },
+  "per_metric": {
+    "Accuracy": {
+      "gt": 0.988,
+      "value": 0.7536231884057971,
+      "delta": -0.234377,
+      "delta_rel": 0.237223,
+      "status": "deviation"
+    }
+  },
+  "status": "deviation",
+  "metrics": {
+    "Accuracy": 0.7536231884057971,
+    "Macro F1": 0.7166961644780593
+  },
+  "error": null,
+  "stdout_tail": "cation\", \"source\": \"ucr_uea\", \"loader\": \"sktime.datasets.load_UCR_UEA_dataset\", \"ucr_name\": \"Epilepsy\", \"enabled\": true, \"online\": true}, \"algorithm\": {\"id\": \"sktime-trained:bench-classification-convtimenet-ucrepilepsy\", \"name\": \"ConvTimeNetClassifier (trained: bench-classification-convtimenet-ucrepilepsy)\", \"task\": \"classification\", \"module\": \"sktime.classification.deep_learning.convtimenet.ConvTimeNetClassifier\", \"curated\": false, \"trained\": true, \"backend\": \"sktime\", \"model_dir\": \"/chatts/Project/sktime/playground/models/bench-classification-convtimenet-ucrepilepsy\", \"manifest\": {\"model_id\": \"bench-classification-convtimenet-ucrepilepsy\", \"backend\": \"sktime\", \"task\": \"classification\", \"algorithm_id\": \"registered-classification-ConvTimeNetClassifier\", \"algorithm_name\": \"ConvTimeNetClassifier\", \"module\": \"sktime.classification.deep_learning.convtimenet.ConvTimeNetClassifier\", \"params\": {\"d_model\": 64, \"patch_size\": 8, \"patch_stride\": 4, \"num_epochs\": 100, \"batch_size\": 8, \"device\": \"cpu\", \"random_state\": 0}, \"eval_params\": {}, \"created_at\": \"2026-12-03T07:44:05.331428+00:00\", \"spec\": {\"task\": \"classification\", \"dataset_id\": \"ucr-epilepsy\", \"algorithm_id\": \"registered-classification-ConvTimeNetClassifier\", \"preprocessor_id\": \"none\", \"params\": {\"d_model\": 64, \"patch_size\": 8, \"patch_stride\": 4, \"num_epochs\": 100, \"batch_size\": 8, \"device\": \"cpu\", \"random_state\": 0}, \"preprocessor_params\": {}}, \"artifacts\": {\"model\": \"model.zip\", \"preprocessor\": null}}}, \"preprocessor\": {\"id\": \"none\", \"name\": \"Identity / none\", \"task\": \"all\", \"module\": null, \"enabled\": true, \"curated\": true, \"params\": {}}, \"duration_ms\": 18389.9, \"log\": [\"Selected dataset: UCR/UEA Epilepsy\", \"Selected preprocessor: Identity / none\", \"Selected model: bench-classification-convtimenet-ucrepilepsy (sktime backend, algorithm: registered-classification-ConvTimeNetClassifier, created: 2026-12-03T07:44:05.331428+00:00)\", \"Loaded UCR/UEA Epilepsy train=137 test=138\", \"Finished in 18389.9 ms\"]}, \"error\": null}\n"
+}

@@ -1,0 +1,32 @@
+{
+  "id": "detection-native-subocsvm-occupancy-auc",
+  "task": "anomaly_detection",
+  "ran_at": "2026-12-03T10:30:20.143363+00:00",
+  "train_command": "libraryts train --algorithm SubOCSVM --dataset tsb-occupancy --model-id bench-detection-native-subocsvm-occupancy-auc --param win_len=64 --param nu=0.5",
+  "run_command": "libraryts run --model-id bench-detection-native-subocsvm-occupancy-auc --compact",
+  "python": "/opt/sktime-venv/bin/python",
+  "returncode": 0,
+  "duration_s": 50.16,
+  "values": {
+    "AUC-ROC": 0.6983482997985234
+  },
+  "per_metric": {
+    "AUC-ROC": {
+      "gt": 0.6983,
+      "value": 0.6983482997985234,
+      "delta": 4.8e-05,
+      "delta_rel": 6.9e-05,
+      "status": "reproduced"
+    }
+  },
+  "status": "reproduced",
+  "metrics": {
+    "AUC-ROC": 0.6983482997985234,
+    "Precision": 0.458130081300813,
+    "Recall": 0.014522952680847417,
+    "F1": 0.02810253655090762,
+    "Series": 10
+  },
+  "error": null,
+  "stdout_tail": "_id\": \"bench-detection-native-subocsvm-occupancy-auc\", \"backend\": \"sktime\", \"task\": \"anomaly_detection\", \"algorithm_id\": \"registered-anomaly_detection-SubOCSVM\", \"algorithm_name\": \"SubOCSVM\", \"module\": \"sktime.detection.sub_ocsvm.SubOCSVM\", \"params\": {\"win_len\": 64, \"nu\": 0.5}, \"eval_params\": {}, \"created_at\": \"2026-12-03T10:29:54.262567+00:00\", \"spec\": {\"task\": \"anomaly_detection\", \"dataset_id\": \"tsb-occupancy\", \"algorithm_id\": \"registered-anomaly_detection-SubOCSVM\", \"preprocessor_id\": \"none\", \"params\": {\"win_len\": 64, \"nu\": 0.5}, \"preprocessor_params\": {}}, \"multiseries\": true, \"series\": [{\"name\": \"room-occupancy-0.test.csv@1.out\", \"artifact\": \"series/0000/model.zip\"}, {\"name\": \"room-occupancy-0.test.csv@2.out\", \"artifact\": \"series/0001/model.zip\"}, {\"name\": \"room-occupancy-0.test.csv@3.out\", \"artifact\": \"series/0002/model.zip\"}, {\"name\": \"room-occupancy-0.test.csv@4.out\", \"artifact\": \"series/0003/model.zip\"}, {\"name\": \"room-occupancy-0.test.csv@5.out\", \"artifact\": \"series/0004/model.zip\"}, {\"name\": \"room-occupancy-1.test.csv@3.out\", \"artifact\": \"series/0005/model.zip\"}, {\"name\": \"room-occupancy-1.test.csv@4.out\", \"artifact\": \"series/0006/model.zip\"}, {\"name\": \"room-occupancy.train.csv@3.out\", \"artifact\": \"series/0007/model.zip\"}, {\"name\": \"room-occupancy.train.csv@4.out\", \"artifact\": \"series/0008/model.zip\"}, {\"name\": \"room-occupancy.train.csv@5.out\", \"artifact\": \"series/0009/model.zip\"}], \"artifacts\": {\"model\": null, \"preprocessor\": null}}}, \"preprocessor\": {\"id\": \"none\", \"name\": \"Identity / none\", \"task\": \"all\", \"module\": null, \"enabled\": true, \"curated\": true, \"params\": {}}, \"duration_ms\": 25067.8, \"log\": [\"Selected dataset: TSB-UAD Occupancy (10 series)\", \"Selected preprocessor: Identity / none\", \"Selected model: bench-detection-native-subocsvm-occupancy-auc (sktime backend, algorithm: registered-anomaly_detection-SubOCSVM, created: 2026-12-03T10:29:54.262567+00:00)\", \"Multi-series eval: 10 series, AUC-ROC=0.6983\", \"Finished in 25067.8 ms\"]}, \"error\": null}\n"
+}

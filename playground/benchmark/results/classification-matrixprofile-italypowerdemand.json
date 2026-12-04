@@ -1,0 +1,29 @@
+{
+  "id": "classification-matrixprofile-italypowerdemand",
+  "task": "classification",
+  "ran_at": "2026-12-03T10:35:54.226445+00:00",
+  "train_command": "libraryts train --algorithm registered-classification-MatrixProfileClassifier --dataset italy-power-demand --model-id bench-classification-matrixprofile-italypowerdemand --param subsequence_length=5 --param random_state=0 --param n_jobs=1",
+  "run_command": "libraryts run --model-id bench-classification-matrixprofile-italypowerdemand --compact",
+  "python": "/opt/sktime-venv/bin/python",
+  "returncode": 0,
+  "duration_s": 30.62,
+  "values": {
+    "Accuracy": 0.8931000971817298
+  },
+  "per_metric": {
+    "Accuracy": {
+      "gt": 0.8931,
+      "value": 0.8931000971817298,
+      "delta": 0.0,
+      "delta_rel": 0.0,
+      "status": "reproduced"
+    }
+  },
+  "status": "reproduced",
+  "metrics": {
+    "Accuracy": 0.8931000971817298,
+    "Macro F1": 0.8927231025854879
+  },
+  "error": null,
+  "stdout_tail": " \"dataset\": {\"id\": \"italy-power-demand\", \"name\": \"ItalyPowerDemand\", \"task\": \"classification\", \"source\": \"local\", \"loader\": \"sktime.datasets.load_italy_power_demand\", \"enabled\": true}, \"algorithm\": {\"id\": \"sktime-trained:bench-classification-matrixprofile-italypowerdemand\", \"name\": \"MatrixProfileClassifier (trained: bench-classification-matrixprofile-italypowerdemand)\", \"task\": \"classification\", \"module\": \"sktime.classification.feature_based._matrix_profile_classifier.MatrixProfileClassifier\", \"curated\": false, \"trained\": true, \"backend\": \"sktime\", \"model_dir\": \"/chatts/Project/sktime/playground/models/bench-classification-matrixprofile-italypowerdemand\", \"manifest\": {\"model_id\": \"bench-classification-matrixprofile-italypowerdemand\", \"backend\": \"sktime\", \"task\": \"classification\", \"algorithm_id\": \"registered-classification-MatrixProfileClassifier\", \"algorithm_name\": \"MatrixProfileClassifier\", \"module\": \"sktime.classification.feature_based._matrix_profile_classifier.MatrixProfileClassifier\", \"params\": {\"subsequence_length\": 5, \"random_state\": 0, \"n_jobs\": 1}, \"eval_params\": {}, \"created_at\": \"2026-12-03T10:35:41.983102+00:00\", \"spec\": {\"task\": \"classification\", \"dataset_id\": \"italy-power-demand\", \"algorithm_id\": \"registered-classification-MatrixProfileClassifier\", \"preprocessor_id\": \"none\", \"params\": {\"subsequence_length\": 5, \"random_state\": 0, \"n_jobs\": 1}, \"preprocessor_params\": {}}, \"artifacts\": {\"model\": \"model.zip\", \"preprocessor\": null}}}, \"preprocessor\": {\"id\": \"none\", \"name\": \"Identity / none\", \"task\": \"all\", \"module\": null, \"enabled\": true, \"curated\": true, \"params\": {}}, \"duration_ms\": 11378.9, \"log\": [\"Selected dataset: ItalyPowerDemand\", \"Selected preprocessor: Identity / none\", \"Selected model: bench-classification-matrixprofile-italypowerdemand (sktime backend, algorithm: registered-classification-MatrixProfileClassifier, created: 2026-12-03T10:35:41.983102+00:00)\", \"Loaded ItalyPowerDemand train=67 test=1029\", \"Finished in 11378.9 ms\"]}, \"error\": null}\n"
+}

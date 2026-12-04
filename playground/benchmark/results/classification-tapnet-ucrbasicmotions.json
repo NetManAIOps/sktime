@@ -1,0 +1,29 @@
+{
+  "id": "classification-tapnet-ucrbasicmotions",
+  "task": "classification",
+  "ran_at": "2026-12-03T08:48:44.884529+00:00",
+  "train_command": "libraryts train --algorithm TapNetClassifier --dataset ucr-basicmotions --model-id bench-classification-tapnet-ucrbasicmotions --param n_epochs=300 --param batch_size=16 --param random_state=0",
+  "run_command": "libraryts run --model-id bench-classification-tapnet-ucrbasicmotions --compact",
+  "python": "/opt/sktime-venv/bin/python",
+  "returncode": 0,
+  "duration_s": 43.19,
+  "values": {
+    "Accuracy": 0.975
+  },
+  "per_metric": {
+    "Accuracy": {
+      "gt": 1.0,
+      "value": 0.975,
+      "delta": -0.025,
+      "delta_rel": 0.025,
+      "status": "reproduced"
+    }
+  },
+  "status": "reproduced",
+  "metrics": {
+    "Accuracy": 0.975,
+    "Macro F1": 0.974937343358396
+  },
+  "error": null,
+  "stdout_tail": "-ucrbasicmotions\", \"preprocessor_id\": \"none\", \"params\": {}}, \"task\": \"classification\", \"dataset\": {\"id\": \"ucr-basicmotions\", \"name\": \"UCR/UEA BasicMotions\", \"task\": \"classification\", \"source\": \"ucr_uea\", \"loader\": \"sktime.datasets.load_UCR_UEA_dataset\", \"ucr_name\": \"BasicMotions\", \"enabled\": true, \"online\": true}, \"algorithm\": {\"id\": \"sktime-trained:bench-classification-tapnet-ucrbasicmotions\", \"name\": \"TapNetClassifier (trained: bench-classification-tapnet-ucrbasicmotions)\", \"task\": \"classification\", \"module\": \"sktime.classification.deep_learning.tapnet.TapNetClassifier\", \"curated\": false, \"trained\": true, \"backend\": \"sktime\", \"model_dir\": \"/chatts/Project/sktime/playground/models/bench-classification-tapnet-ucrbasicmotions\", \"manifest\": {\"model_id\": \"bench-classification-tapnet-ucrbasicmotions\", \"backend\": \"sktime\", \"task\": \"classification\", \"algorithm_id\": \"registered-classification-TapNetClassifier\", \"algorithm_name\": \"TapNetClassifier\", \"module\": \"sktime.classification.deep_learning.tapnet.TapNetClassifier\", \"params\": {\"n_epochs\": 300, \"batch_size\": 16, \"random_state\": 0}, \"eval_params\": {}, \"created_at\": \"2026-12-03T07:26:30.453138+00:00\", \"spec\": {\"task\": \"classification\", \"dataset_id\": \"ucr-basicmotions\", \"algorithm_id\": \"registered-classification-TapNetClassifier\", \"preprocessor_id\": \"none\", \"params\": {\"n_epochs\": 300, \"batch_size\": 16, \"random_state\": 0}, \"preprocessor_params\": {}}, \"artifacts\": {\"model\": \"model.zip\", \"preprocessor\": null}}}, \"preprocessor\": {\"id\": \"none\", \"name\": \"Identity / none\", \"task\": \"all\", \"module\": null, \"enabled\": true, \"curated\": true, \"params\": {}}, \"duration_ms\": 32772.3, \"log\": [\"Selected dataset: UCR/UEA BasicMotions\", \"Selected preprocessor: Identity / none\", \"Selected model: bench-classification-tapnet-ucrbasicmotions (sktime backend, algorithm: registered-classification-TapNetClassifier, created: 2026-12-03T07:26:30.453138+00:00)\", \"Loaded UCR/UEA BasicMotions train=40 test=40\", \"Finished in 32772.3 ms\"]}, \"error\": null}\n"
+}

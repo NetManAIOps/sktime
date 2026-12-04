@@ -78,6 +78,8 @@ def coerce(value: str):
 
 
 def fmt_value(value) -> str:
+    if isinstance(value, (dict, list)):
+        return shlex.quote(json.dumps(value, separators=(",", ":")))
     if isinstance(value, float) and math.isfinite(value) and value == int(value) and abs(value) < 1e15:
         return str(int(value))
     return str(value)

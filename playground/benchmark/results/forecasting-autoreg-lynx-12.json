@@ -1,0 +1,46 @@
+{
+  "id": "forecasting-autoreg-lynx-12",
+  "task": "forecasting",
+  "ran_at": "2026-12-03T06:48:54.176841+00:00",
+  "train_command": "libraryts train --algorithm registered-forecasting-AutoREG --dataset lynx --model-id bench-forecasting-autoreg-lynx-12 --param horizon=12 --param lags=12 --param context_window=36",
+  "run_command": "libraryts run --model-id bench-forecasting-autoreg-lynx-12 --compact",
+  "python": "/opt/sktime-venv/bin/python",
+  "returncode": 0,
+  "duration_s": 38.45,
+  "values": {
+    "MSE": 415187.80816662917,
+    "MAE": 465.41993800081946,
+    "MAPE": 0.22248885964380224
+  },
+  "per_metric": {
+    "MSE": {
+      "gt": 415187.8082,
+      "value": 415187.80816662917,
+      "delta": -3.3e-05,
+      "delta_rel": 0.0,
+      "status": "reproduced"
+    },
+    "MAE": {
+      "gt": 465.4199,
+      "value": 465.41993800081946,
+      "delta": 3.8e-05,
+      "delta_rel": 0.0,
+      "status": "reproduced"
+    },
+    "MAPE": {
+      "gt": 0.2225,
+      "value": 0.22248885964380224,
+      "delta": -1.1e-05,
+      "delta_rel": 5e-05,
+      "status": "reproduced"
+    }
+  },
+  "status": "reproduced",
+  "metrics": {
+    "MAE": 465.41993800081946,
+    "MSE": 415187.80816662917,
+    "MAPE": 0.22248885964380224
+  },
+  "error": null,
+  "stdout_tail": "0081946, \"MSE\": 415187.80816662917, \"MAPE\": 0.22248885964380224}, \"summary\": \"Forecasted 12 steps with AutoREG (trained: bench-forecasting-autoreg-lynx-12).\", \"run_id\": \"887f11fd3383\", \"spec\": {\"task\": \"forecasting\", \"dataset_id\": \"lynx\", \"algorithm_id\": \"sktime-trained:bench-forecasting-autoreg-lynx-12\", \"preprocessor_id\": \"none\", \"params\": {}}, \"task\": \"forecasting\", \"dataset\": {\"id\": \"lynx\", \"name\": \"Lynx\", \"task\": \"forecasting\", \"source\": \"local\", \"loader\": \"sktime.datasets.load_lynx\", \"enabled\": true}, \"algorithm\": {\"id\": \"sktime-trained:bench-forecasting-autoreg-lynx-12\", \"name\": \"AutoREG (trained: bench-forecasting-autoreg-lynx-12)\", \"task\": \"forecasting\", \"module\": \"sktime.forecasting.auto_reg.AutoREG\", \"curated\": false, \"trained\": true, \"backend\": \"sktime\", \"model_dir\": \"/chatts/Project/sktime/playground/models/bench-forecasting-autoreg-lynx-12\", \"manifest\": {\"model_id\": \"bench-forecasting-autoreg-lynx-12\", \"backend\": \"sktime\", \"task\": \"forecasting\", \"algorithm_id\": \"registered-forecasting-AutoREG\", \"algorithm_name\": \"AutoREG\", \"module\": \"sktime.forecasting.auto_reg.AutoREG\", \"params\": {\"lags\": 12}, \"eval_params\": {\"horizon\": 12, \"context_window\": 36}, \"created_at\": \"2026-12-03T06:48:35.963473+00:00\", \"spec\": {\"task\": \"forecasting\", \"dataset_id\": \"lynx\", \"algorithm_id\": \"registered-forecasting-AutoREG\", \"preprocessor_id\": \"none\", \"params\": {\"horizon\": 12, \"lags\": 12, \"context_window\": 36}, \"preprocessor_params\": {}}, \"artifacts\": {\"model\": \"model.zip\", \"preprocessor\": null}}}, \"preprocessor\": {\"id\": \"none\", \"name\": \"Identity / none\", \"task\": \"all\", \"module\": null, \"enabled\": true, \"curated\": true, \"params\": {}}, \"duration_ms\": 15884.2, \"log\": [\"Selected dataset: Lynx\", \"Selected preprocessor: Identity / none\", \"Selected model: bench-forecasting-autoreg-lynx-12 (sktime backend, algorithm: registered-forecasting-AutoREG, created: 2026-12-03T06:48:35.963473+00:00)\", \"Loaded local forecasting dataset Lynx (114 rows)\", \"Finished in 15884.2 ms\"]}, \"error\": null}\n"
+}

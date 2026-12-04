@@ -1,0 +1,29 @@
+{
+  "id": "classification-mvtstransformer-ucruwavegesturelibrary",
+  "task": "classification",
+  "ran_at": "2026-12-03T08:48:44.906099+00:00",
+  "train_command": "libraryts train --algorithm MVTSTransformerClassifier --dataset ucr-uwavegesturelibrary --model-id bench-classification-mvtstransformer-ucruwavegesturelibrary --param d_model=64 --param n_heads=8 --param num_layers=1 --param dim_feedforward=256 --param norm=LayerNorm --param num_epochs=100 --param batch_size=32 --param verbose=False --param random_state=0",
+  "run_command": "libraryts run --model-id bench-classification-mvtstransformer-ucruwavegesturelibrary --compact",
+  "python": "/opt/sktime-venv/bin/python",
+  "returncode": 0,
+  "duration_s": 28.46,
+  "values": {
+    "Accuracy": 0.85625
+  },
+  "per_metric": {
+    "Accuracy": {
+      "gt": 0.903,
+      "value": 0.85625,
+      "delta": -0.04675,
+      "delta_rel": 0.051772,
+      "status": "deviation"
+    }
+  },
+  "status": "deviation",
+  "metrics": {
+    "Accuracy": 0.85625,
+    "Macro F1": 0.8542082306661243
+  },
+  "error": null,
+  "stdout_tail": "ary\", \"name\": \"MVTSTransformerClassifier (trained: bench-classification-mvtstransformer-ucruwavegesturelibrary)\", \"task\": \"classification\", \"module\": \"sktime.classification.deep_learning.mvts_transformer.MVTSTransformerClassifier\", \"curated\": false, \"trained\": true, \"backend\": \"sktime\", \"model_dir\": \"/chatts/Project/sktime/playground/models/bench-classification-mvtstransformer-ucruwavegesturelibrary\", \"manifest\": {\"model_id\": \"bench-classification-mvtstransformer-ucruwavegesturelibrary\", \"backend\": \"sktime\", \"task\": \"classification\", \"algorithm_id\": \"registered-classification-MVTSTransformerClassifier\", \"algorithm_name\": \"MVTSTransformerClassifier\", \"module\": \"sktime.classification.deep_learning.mvts_transformer.MVTSTransformerClassifier\", \"params\": {\"d_model\": 64, \"n_heads\": 8, \"num_layers\": 1, \"dim_feedforward\": 256, \"norm\": \"LayerNorm\", \"num_epochs\": 100, \"batch_size\": 32, \"verbose\": false, \"random_state\": 0}, \"eval_params\": {}, \"created_at\": \"2026-12-03T07:35:28.475279+00:00\", \"spec\": {\"task\": \"classification\", \"dataset_id\": \"ucr-uwavegesturelibrary\", \"algorithm_id\": \"registered-classification-MVTSTransformerClassifier\", \"preprocessor_id\": \"none\", \"params\": {\"d_model\": 64, \"n_heads\": 8, \"num_layers\": 1, \"dim_feedforward\": 256, \"norm\": \"LayerNorm\", \"num_epochs\": 100, \"batch_size\": 32, \"verbose\": false, \"random_state\": 0}, \"preprocessor_params\": {}}, \"artifacts\": {\"model\": \"model.zip\", \"preprocessor\": null}}}, \"preprocessor\": {\"id\": \"none\", \"name\": \"Identity / none\", \"task\": \"all\", \"module\": null, \"enabled\": true, \"curated\": true, \"params\": {}}, \"duration_ms\": 27449.7, \"log\": [\"Selected dataset: UCR/UEA UWaveGestureLibrary\", \"Selected preprocessor: Identity / none\", \"Selected model: bench-classification-mvtstransformer-ucruwavegesturelibrary (sktime backend, algorithm: registered-classification-MVTSTransformerClassifier, created: 2026-12-03T07:35:28.475279+00:00)\", \"Loaded UCR/UEA UWaveGestureLibrary train=120 test=320\", \"Finished in 27449.7 ms\"]}, \"error\": null}\n"
+}

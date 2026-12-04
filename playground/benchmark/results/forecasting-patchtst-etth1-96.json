@@ -1,0 +1,39 @@
+{
+  "id": "forecasting-patchtst-etth1-96",
+  "task": "forecasting",
+  "ran_at": "2026-12-03T07:47:38.086924+00:00",
+  "train_command": "libraryts train --algorithm registered-forecasting-PatchTSTForecaster --dataset hf-etth1 --model-id bench-forecasting-patchtst-etth1-96 --param seq_len=336 --param pred_len=96 --param patch_length=16 --param patch_stride=8 --param num_epochs=4 --param batch_size=64 --param lr=0.0005 --param horizon=96 --param eval_mode=rolling --param train_fraction=0.496 --param test_start_fraction=0.661 --param test_end_fraction=0.827",
+  "run_command": "libraryts run --model-id bench-forecasting-patchtst-etth1-96 --compact",
+  "python": "/opt/sktime-venv/bin/python",
+  "returncode": 0,
+  "duration_s": 23.27,
+  "values": {
+    "MSE": 0.6807761352812958,
+    "MAE": 0.5473072497915956
+  },
+  "per_metric": {
+    "MSE": {
+      "gt": 0.375,
+      "value": 0.6807761352812958,
+      "delta": 0.305776,
+      "delta_rel": 0.815403,
+      "status": "deviation"
+    },
+    "MAE": {
+      "gt": 0.399,
+      "value": 0.5473072497915956,
+      "delta": 0.148307,
+      "delta_rel": 0.371697,
+      "status": "deviation"
+    }
+  },
+  "status": "deviation",
+  "metrics": {
+    "MAE": 0.5473072497915956,
+    "MSE": 0.6807761352812958,
+    "MAPE": 14.07719334891395,
+    "Windows": 2797
+  },
+  "error": null,
+  "stdout_tail": "\"task\": \"forecasting\", \"module\": \"sktime.forecasting.patch_tst.PatchTSTForecaster\", \"curated\": false, \"trained\": true, \"backend\": \"sktime\", \"model_dir\": \"/chatts/Project/sktime/playground/models/bench-forecasting-patchtst-etth1-96\", \"manifest\": {\"model_id\": \"bench-forecasting-patchtst-etth1-96\", \"backend\": \"sktime\", \"task\": \"forecasting\", \"algorithm_id\": \"registered-forecasting-PatchTSTForecaster\", \"algorithm_name\": \"PatchTSTForecaster\", \"module\": \"sktime.forecasting.patch_tst.PatchTSTForecaster\", \"params\": {\"seq_len\": 336, \"pred_len\": 96, \"patch_length\": 16, \"patch_stride\": 8, \"num_epochs\": 4, \"batch_size\": 64, \"lr\": 0.0005}, \"eval_params\": {\"horizon\": 96, \"eval_mode\": \"rolling\", \"train_fraction\": 0.496, \"test_start_fraction\": 0.661, \"test_end_fraction\": 0.827}, \"created_at\": \"2026-12-03T07:20:43.136352+00:00\", \"spec\": {\"task\": \"forecasting\", \"dataset_id\": \"hf-etth1\", \"algorithm_id\": \"registered-forecasting-PatchTSTForecaster\", \"preprocessor_id\": \"none\", \"params\": {\"seq_len\": 336, \"pred_len\": 96, \"patch_length\": 16, \"patch_stride\": 8, \"num_epochs\": 4, \"batch_size\": 64, \"lr\": 0.0005, \"horizon\": 96, \"eval_mode\": \"rolling\", \"train_fraction\": 0.496, \"test_start_fraction\": 0.661, \"test_end_fraction\": 0.827}, \"preprocessor_params\": {}}, \"artifacts\": {\"model\": \"model.zip\", \"preprocessor\": null}}}, \"preprocessor\": {\"id\": \"none\", \"name\": \"Identity / none\", \"task\": \"all\", \"module\": null, \"enabled\": true, \"curated\": true, \"params\": {}}, \"duration_ms\": 21385.3, \"log\": [\"Selected dataset: THU-ANM ETTh1\", \"Selected preprocessor: Identity / none\", \"Selected model: bench-forecasting-patchtst-etth1-96 (sktime backend, algorithm: registered-forecasting-PatchTSTForecaster, created: 2026-12-03T07:20:43.136352+00:00)\", \"Loaded Hugging Face config ETTh1 (17420 rows x 7 channels)\", \"Normalized time index to RangeIndex for reproducible forecasting\", \"Rolling eval: fit on 8640 rows, 2797 windows (test region [11514, 14406) of 17420, horizon=96)\", \"Finished in 21385.3 ms\"]}, \"error\": null}\n"
+}

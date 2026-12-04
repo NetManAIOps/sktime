@@ -1,0 +1,46 @@
+{
+  "id": "forecasting-directtimeseries-airline-12",
+  "task": "forecasting",
+  "ran_at": "2026-12-03T10:33:21.925312+00:00",
+  "train_command": "libraryts train --algorithm registered-forecasting-DirectTimeSeriesRegressionForecaster --dataset airline --model-id bench-forecasting-directtimeseries-airline-12 --param horizon=12 --param estimator='{\"estimator\":{\"algorithm_id\":\"registered-regression-KNeighborsTimeSeriesRegressor\",\"params\":{\"distance\":\"euclidean\"}}}' --param context_window=36 --param window_length=10",
+  "run_command": "libraryts run --model-id bench-forecasting-directtimeseries-airline-12 --compact",
+  "python": "/opt/sktime-venv/bin/python",
+  "returncode": 0,
+  "duration_s": 29.54,
+  "values": {
+    "MSE": 2571.3333333333335,
+    "MAE": 47.833333333333336,
+    "MAPE": 0.09987532920823484
+  },
+  "per_metric": {
+    "MSE": {
+      "gt": 2571.333333,
+      "value": 2571.3333333333335,
+      "delta": 0.0,
+      "delta_rel": 0.0,
+      "status": "reproduced"
+    },
+    "MAE": {
+      "gt": 47.833333,
+      "value": 47.833333333333336,
+      "delta": 0.0,
+      "delta_rel": 0.0,
+      "status": "reproduced"
+    },
+    "MAPE": {
+      "gt": 0.099875,
+      "value": 0.09987532920823484,
+      "delta": 0.0,
+      "delta_rel": 3e-06,
+      "status": "reproduced"
+    }
+  },
+  "status": "reproduced",
+  "metrics": {
+    "MAE": 47.833333333333336,
+    "MSE": 2571.3333333333335,
+    "MAPE": 0.09987532920823484
+  },
+  "error": null,
+  "stdout_tail": "ies-airline-12\", \"name\": \"DirectTimeSeriesRegressionForecaster (trained: bench-forecasting-directtimeseries-airline-12)\", \"task\": \"forecasting\", \"module\": \"sktime.forecasting.compose._reduce.DirectTimeSeriesRegressionForecaster\", \"curated\": false, \"trained\": true, \"backend\": \"sktime\", \"model_dir\": \"/chatts/Project/sktime/playground/models/bench-forecasting-directtimeseries-airline-12\", \"manifest\": {\"model_id\": \"bench-forecasting-directtimeseries-airline-12\", \"backend\": \"sktime\", \"task\": \"forecasting\", \"algorithm_id\": \"registered-forecasting-DirectTimeSeriesRegressionForecaster\", \"algorithm_name\": \"DirectTimeSeriesRegressionForecaster\", \"module\": \"sktime.forecasting.compose._reduce.DirectTimeSeriesRegressionForecaster\", \"params\": {\"estimator\": {\"estimator\": {\"algorithm_id\": \"registered-regression-KNeighborsTimeSeriesRegressor\", \"params\": {\"distance\": \"euclidean\"}}}, \"window_length\": 10}, \"eval_params\": {\"horizon\": 12, \"context_window\": 36}, \"created_at\": \"2026-12-03T10:33:08.812913+00:00\", \"spec\": {\"task\": \"forecasting\", \"dataset_id\": \"airline\", \"algorithm_id\": \"registered-forecasting-DirectTimeSeriesRegressionForecaster\", \"preprocessor_id\": \"none\", \"params\": {\"horizon\": 12, \"estimator\": {\"estimator\": {\"algorithm_id\": \"registered-regression-KNeighborsTimeSeriesRegressor\", \"params\": {\"distance\": \"euclidean\"}}}, \"context_window\": 36, \"window_length\": 10}, \"preprocessor_params\": {}}, \"artifacts\": {\"model\": \"model.zip\", \"preprocessor\": null}}}, \"preprocessor\": {\"id\": \"none\", \"name\": \"Identity / none\", \"task\": \"all\", \"module\": null, \"enabled\": true, \"curated\": true, \"params\": {}}, \"duration_ms\": 12069.4, \"log\": [\"Selected dataset: Airline\", \"Selected preprocessor: Identity / none\", \"Selected model: bench-forecasting-directtimeseries-airline-12 (sktime backend, algorithm: registered-forecasting-DirectTimeSeriesRegressionForecaster, created: 2026-12-03T10:33:08.812913+00:00)\", \"Loaded local forecasting dataset Airline (144 rows)\", \"Finished in 12069.4 ms\"]}, \"error\": null}\n"
+}

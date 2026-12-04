@@ -1,0 +1,32 @@
+{
+  "id": "detection-native-hbos-dodgers-auc",
+  "task": "anomaly_detection",
+  "ran_at": "2026-12-03T09:13:33.347377+00:00",
+  "train_command": "libraryts train --algorithm HBOS --dataset tsb-dodgers --model-id bench-detection-native-hbos-dodgers-auc --param contamination=0.1 --param n_bins=10",
+  "run_command": "libraryts run --model-id bench-detection-native-hbos-dodgers-auc --compact",
+  "python": "/opt/sktime-venv/bin/python",
+  "returncode": 0,
+  "duration_s": 140.49,
+  "values": {
+    "AUC-ROC": 0.3544
+  },
+  "per_metric": {
+    "AUC-ROC": {
+      "gt": 0.3,
+      "value": 0.3544,
+      "delta": 0.0544,
+      "delta_rel": 0.181256,
+      "status": "reproduced"
+    }
+  },
+  "status": "reproduced",
+  "metrics": {
+    "AUC-ROC": 0.35437669297619495,
+    "Precision": 0.06637168141592921,
+    "Recall": 0.016037063435495366,
+    "F1": 0.025832376578645233,
+    "Series": 1
+  },
+  "error": null,
+  "stdout_tail": ": {\"id\": \"none\", \"name\": \"Identity / none\", \"task\": \"all\", \"module\": null, \"enabled\": true, \"curated\": true, \"params\": {}}, \"duration_ms\": 10794.0, \"log\": [\"Selected dataset: TSB-UAD Dodgers (1 series)\", \"Selected preprocessor: Identity / none\", \"Selected model: bench-detection-native-hbos-dodgers-auc (sktime backend, algorithm: registered-anomaly_detection-HBOS, created: 2026-12-03T09:13:20.398962+00:00)\", \"Multi-series eval: 1 series, AUC-ROC=0.3544\", \"Finished in 10794.0 ms\"]}, \"error\": null}"
+}

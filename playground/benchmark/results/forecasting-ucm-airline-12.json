@@ -1,0 +1,46 @@
+{
+  "id": "forecasting-ucm-airline-12",
+  "task": "forecasting",
+  "ran_at": "2026-12-03T06:59:03.887458+00:00",
+  "train_command": "libraryts train --algorithm registered-forecasting-UnobservedComponents --dataset airline --model-id bench-forecasting-ucm-airline-12 --param horizon=12 --param context_window=36 --param disp=0 --param full_output=1 --param maxiter=50",
+  "run_command": "libraryts run --model-id bench-forecasting-ucm-airline-12 --compact",
+  "python": "/opt/sktime-venv/bin/python",
+  "returncode": 0,
+  "duration_s": 34.76,
+  "values": {
+    "MSE": 232274.16666666666,
+    "MAE": 476.1666666666667,
+    "MAPE": 1.0
+  },
+  "per_metric": {
+    "MSE": {
+      "gt": 232274.1667,
+      "value": 232274.16666666666,
+      "delta": -3.3e-05,
+      "delta_rel": 0.0,
+      "status": "reproduced"
+    },
+    "MAE": {
+      "gt": 476.1667,
+      "value": 476.1666666666667,
+      "delta": -3.3e-05,
+      "delta_rel": 0.0,
+      "status": "reproduced"
+    },
+    "MAPE": {
+      "gt": 1.0,
+      "value": 1.0,
+      "delta": 0.0,
+      "delta_rel": 0.0,
+      "status": "reproduced"
+    }
+  },
+  "status": "reproduced",
+  "metrics": {
+    "MAE": 476.1666666666667,
+    "MSE": 232274.16666666666,
+    "MAPE": 1.0
+  },
+  "error": null,
+  "stdout_tail": ": {\"task\": \"forecasting\", \"dataset_id\": \"airline\", \"algorithm_id\": \"sktime-trained:bench-forecasting-ucm-airline-12\", \"preprocessor_id\": \"none\", \"params\": {}}, \"task\": \"forecasting\", \"dataset\": {\"id\": \"airline\", \"name\": \"Airline\", \"task\": \"forecasting\", \"source\": \"local\", \"loader\": \"sktime.datasets.load_airline\", \"enabled\": true, \"default\": true}, \"algorithm\": {\"id\": \"sktime-trained:bench-forecasting-ucm-airline-12\", \"name\": \"UnobservedComponents (trained: bench-forecasting-ucm-airline-12)\", \"task\": \"forecasting\", \"module\": \"sktime.forecasting.structural.UnobservedComponents\", \"curated\": false, \"trained\": true, \"backend\": \"sktime\", \"model_dir\": \"/chatts/Project/sktime/playground/models/bench-forecasting-ucm-airline-12\", \"manifest\": {\"model_id\": \"bench-forecasting-ucm-airline-12\", \"backend\": \"sktime\", \"task\": \"forecasting\", \"algorithm_id\": \"registered-forecasting-UnobservedComponents\", \"algorithm_name\": \"UnobservedComponents\", \"module\": \"sktime.forecasting.structural.UnobservedComponents\", \"params\": {\"disp\": 0, \"full_output\": 1, \"maxiter\": 50}, \"eval_params\": {\"horizon\": 12, \"context_window\": 36}, \"created_at\": \"2026-12-03T06:58:47.686967+00:00\", \"spec\": {\"task\": \"forecasting\", \"dataset_id\": \"airline\", \"algorithm_id\": \"registered-forecasting-UnobservedComponents\", \"preprocessor_id\": \"none\", \"params\": {\"horizon\": 12, \"context_window\": 36, \"disp\": 0, \"full_output\": 1, \"maxiter\": 50}, \"preprocessor_params\": {}}, \"artifacts\": {\"model\": \"model.zip\", \"preprocessor\": null}}}, \"preprocessor\": {\"id\": \"none\", \"name\": \"Identity / none\", \"task\": \"all\", \"module\": null, \"enabled\": true, \"curated\": true, \"params\": {}}, \"duration_ms\": 14436.3, \"log\": [\"Selected dataset: Airline\", \"Selected preprocessor: Identity / none\", \"Selected model: bench-forecasting-ucm-airline-12 (sktime backend, algorithm: registered-forecasting-UnobservedComponents, created: 2026-12-03T06:58:47.686967+00:00)\", \"Loaded local forecasting dataset Airline (144 rows)\", \"Finished in 14436.3 ms\"]}, \"error\": null}\n"
+}
