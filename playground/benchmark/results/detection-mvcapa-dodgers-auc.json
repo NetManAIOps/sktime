@@ -1,0 +1,32 @@
+{
+  "id": "detection-mvcapa-dodgers-auc",
+  "task": "anomaly_detection",
+  "ran_at": "2026-12-16T10:52:17.997185+00:00",
+  "train_command": "libraryts train --algorithm registered-anomaly_detection-MVCAPA --dataset tsb-dodgers --model-id bench-detection-mvcapa-dodgers-auc --param min_segment_length=5 --param max_segment_length=200 --param collective_penalty_scale=2 --param point_penalty_scale=2",
+  "run_command": "libraryts run --model-id bench-detection-mvcapa-dodgers-auc --compact",
+  "python": "/opt/sktime-venv/bin/python",
+  "returncode": 0,
+  "duration_s": 167.54,
+  "values": {
+    "AUC-ROC": 0.48867724248508426
+  },
+  "per_metric": {
+    "AUC-ROC": {
+      "gt": 0.488677,
+      "value": 0.48867724248508426,
+      "delta": 0.0,
+      "delta_rel": 0.0,
+      "status": "reproduced"
+    }
+  },
+  "status": "reproduced",
+  "metrics": {
+    "AUC-ROC": 0.48867724248508426,
+    "Precision": 0.10907516662303929,
+    "Recall": 0.9652530292230934,
+    "F1": 0.19600180913613752,
+    "Series": 1
+  },
+  "error": null,
+  "stdout_tail": "ask\": \"anomaly_detection\", \"dataset\": {\"id\": \"tsb-dodgers\", \"name\": \"TSB-UAD Dodgers (1 series)\", \"task\": \"anomaly_detection\", \"source\": \"tsb_uad\", \"series_dir\": \"TSB-UAD-Public/Dodgers\", \"enabled\": true}, \"algorithm\": {\"id\": \"sktime-trained:bench-detection-mvcapa-dodgers-auc\", \"name\": \"MVCAPA (trained: bench-detection-mvcapa-dodgers-auc)\", \"task\": \"anomaly_detection\", \"module\": \"sktime.detection.skchange_aseg.mvcapa.MVCAPA\", \"curated\": false, \"trained\": true, \"backend\": \"sktime\", \"model_dir\": \"/chatts/Project/sktime/playground/models/bench-detection-mvcapa-dodgers-auc\", \"manifest\": {\"model_id\": \"bench-detection-mvcapa-dodgers-auc\", \"backend\": \"sktime\", \"task\": \"anomaly_detection\", \"algorithm_id\": \"registered-anomaly_detection-MVCAPA\", \"algorithm_name\": \"MVCAPA\", \"module\": \"sktime.detection.skchange_aseg.mvcapa.MVCAPA\", \"params\": {\"min_segment_length\": 5, \"max_segment_length\": 200, \"collective_penalty_scale\": 2, \"point_penalty_scale\": 2}, \"eval_params\": {}, \"created_at\": \"2026-12-16T10:50:12.965982+00:00\", \"spec\": {\"task\": \"anomaly_detection\", \"dataset_id\": \"tsb-dodgers\", \"algorithm_id\": \"registered-anomaly_detection-MVCAPA\", \"preprocessor_id\": \"none\", \"params\": {\"min_segment_length\": 5, \"max_segment_length\": 200, \"collective_penalty_scale\": 2, \"point_penalty_scale\": 2}, \"preprocessor_params\": {}}, \"multiseries\": true, \"series\": [{\"name\": \"101-freeway-traffic.test.out\", \"artifact\": \"series/0000/model.zip\"}], \"artifacts\": {\"model\": null, \"preprocessor\": null}}}, \"preprocessor\": {\"id\": \"none\", \"name\": \"Identity / none\", \"task\": \"all\", \"module\": null, \"enabled\": true, \"curated\": true, \"params\": {}}, \"duration_ms\": 118252.9, \"log\": [\"Selected dataset: TSB-UAD Dodgers (1 series)\", \"Selected preprocessor: Identity / none\", \"Selected model: bench-detection-mvcapa-dodgers-auc (sktime backend, algorithm: registered-anomaly_detection-MVCAPA, created: 2026-12-16T10:50:12.965982+00:00)\", \"Multi-series eval: 1 series, AUC-ROC=0.4887\", \"Finished in 118252.9 ms\"]}, \"error\": null}\n"
+}

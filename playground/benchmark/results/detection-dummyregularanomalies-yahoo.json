@@ -1,0 +1,33 @@
+{
+  "id": "detection-dummyregularanomalies-yahoo",
+  "task": "anomaly_detection",
+  "ran_at": "2026-12-16T07:52:22.742079+00:00",
+  "train_command": "libraryts train --algorithm registered-anomaly_detection-DummyRegularAnomalies --dataset yahoo --model-id bench-detection-dummyregularanomalies-yahoo --param step_size=50",
+  "run_command": "libraryts run --model-id bench-detection-dummyregularanomalies-yahoo --metric auc_roc --compact",
+  "python": "/opt/sktime-venv/bin/python",
+  "returncode": 0,
+  "duration_s": 22.0,
+  "values": {
+    "AUC-ROC": 0.48992950654582074
+  },
+  "per_metric": {
+    "AUC-ROC": {
+      "gt": 0.48993,
+      "value": 0.48992950654582074,
+      "delta": -0.0,
+      "delta_rel": 1e-06,
+      "status": "reproduced"
+    }
+  },
+  "status": "reproduced",
+  "metrics": {
+    "Precision": 0.0,
+    "Recall": 0.0,
+    "F1": 0.0,
+    "Detected": 20,
+    "Ground Truth": 7,
+    "AUC-ROC": 0.48992950654582074
+  },
+  "error": null,
+  "stdout_tail": "anomaly_detection\", \"dataset_id\": \"yahoo\", \"algorithm_id\": \"sktime-trained:bench-detection-dummyregularanomalies-yahoo\", \"preprocessor_id\": \"none\", \"params\": {}}, \"task\": \"anomaly_detection\", \"dataset\": {\"id\": \"yahoo\", \"name\": \"Yahoo Anomaly\", \"task\": \"anomaly_detection\", \"source\": \"local\", \"path\": \"sktime/datasets/data/yahoo/yahoo.csv\", \"enabled\": true, \"default\": true}, \"algorithm\": {\"id\": \"sktime-trained:bench-detection-dummyregularanomalies-yahoo\", \"name\": \"DummyRegularAnomalies (trained: bench-detection-dummyregularanomalies-yahoo)\", \"task\": \"anomaly_detection\", \"module\": \"sktime.detection.dummy._dummy_regular_an.DummyRegularAnomalies\", \"curated\": false, \"trained\": true, \"backend\": \"sktime\", \"model_dir\": \"/chatts/Project/sktime/playground/models/bench-detection-dummyregularanomalies-yahoo\", \"manifest\": {\"model_id\": \"bench-detection-dummyregularanomalies-yahoo\", \"backend\": \"sktime\", \"task\": \"anomaly_detection\", \"algorithm_id\": \"registered-anomaly_detection-DummyRegularAnomalies\", \"algorithm_name\": \"DummyRegularAnomalies\", \"module\": \"sktime.detection.dummy._dummy_regular_an.DummyRegularAnomalies\", \"params\": {\"step_size\": 50}, \"eval_params\": {}, \"created_at\": \"2026-12-16T07:52:13.198147+00:00\", \"spec\": {\"task\": \"anomaly_detection\", \"dataset_id\": \"yahoo\", \"algorithm_id\": \"registered-anomaly_detection-DummyRegularAnomalies\", \"preprocessor_id\": \"none\", \"params\": {\"step_size\": 50}, \"preprocessor_params\": {}}, \"artifacts\": {\"model\": \"model.zip\", \"preprocessor\": null}}}, \"preprocessor\": {\"id\": \"none\", \"name\": \"Identity / none\", \"task\": \"all\", \"module\": null, \"enabled\": true, \"curated\": true, \"params\": {}}, \"duration_ms\": 8068.0, \"log\": [\"Selected dataset: Yahoo Anomaly\", \"Selected preprocessor: Identity / none\", \"Selected model: bench-detection-dummyregularanomalies-yahoo (sktime backend, algorithm: registered-anomaly_detection-DummyRegularAnomalies, created: 2026-12-16T07:52:13.198147+00:00)\", \"Loaded Yahoo Anomaly rows=1000\", \"Finished in 8068.0 ms\"]}, \"error\": null}\n"
+}

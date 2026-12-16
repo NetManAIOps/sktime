@@ -1,0 +1,33 @@
+{
+  "id": "detection-devad-fcvae-yahoo",
+  "task": "anomaly_detection",
+  "ran_at": "2026-12-16T07:50:46.601460+00:00",
+  "train_command": "libraryts train --algorithm registered-anomaly_detection-DevADFCVAEDetector --dataset yahoo --model-id bench-detection-devad-fcvae-yahoo --param epochs=3 --param batch_size=64 --param seed=2026 --param threshold_quantile=0.99",
+  "run_command": "libraryts run --model-id bench-detection-devad-fcvae-yahoo --metric auc_roc --compact",
+  "python": "/opt/sktime-venv/bin/python",
+  "returncode": 0,
+  "duration_s": 37.39,
+  "values": {
+    "AUC-ROC": 1.0
+  },
+  "per_metric": {
+    "AUC-ROC": {
+      "gt": 1.0,
+      "value": 1.0,
+      "delta": 0.0,
+      "delta_rel": 0.0,
+      "status": "reproduced"
+    }
+  },
+  "status": "reproduced",
+  "metrics": {
+    "Precision": 0.7,
+    "Recall": 1.0,
+    "F1": 0.8235294117647058,
+    "Detected": 10,
+    "Ground Truth": 7,
+    "AUC-ROC": 1.0
+  },
+  "error": null,
+  "stdout_tail": "38126203417778015, 0.17271126806735992, 0.04215535521507263, -0.013774774968624115, -0.029392175376415253, -0.026800090447068214, 0.0051592388190329075, 0.11103339493274689, 0.28894442319869995, 0.3912860155105591, 0.4451098144054413]}, \"run_id\": \"d5920ae440da\", \"spec\": {\"task\": \"anomaly_detection\", \"dataset_id\": \"yahoo\", \"algorithm_id\": \"devad-trained:bench-detection-devad-fcvae-yahoo\", \"preprocessor_id\": \"none\", \"params\": {}}, \"task\": \"anomaly_detection\", \"dataset\": {\"id\": \"yahoo\", \"name\": \"Yahoo Anomaly\", \"task\": \"anomaly_detection\", \"source\": \"local\", \"path\": \"sktime/datasets/data/yahoo/yahoo.csv\", \"enabled\": true, \"default\": true}, \"algorithm\": {\"id\": \"devad-trained:bench-detection-devad-fcvae-yahoo\", \"name\": \"fcvae (trained: bench-detection-devad-fcvae-yahoo)\", \"task\": \"anomaly_detection\", \"subtype\": \"point_anomaly\", \"module\": \"sktime.libs.devad\", \"curated\": false, \"trained\": true, \"model_dir\": \"/chatts/Project/sktime/playground/models/bench-detection-devad-fcvae-yahoo\", \"manifest\": {\"model_id\": \"bench-detection-devad-fcvae-yahoo\", \"family\": \"fcvae\", \"params\": {\"batch_size\": 64, \"win_len\": 64, \"latent_dim\": 8, \"condition_emb_dim\": 16, \"d_model\": 256, \"d_inner\": 512, \"n_head\": 8, \"kernel_size\": 16, \"stride\": 8, \"dropout_rate\": 0.05, \"mcmc_rate\": 0.2, \"mcmc_value\": -5, \"mcmc_mode\": 2, \"scale_mode\": \"zscore\", \"sliding_window_size\": 1, \"lr\": 0.0005, \"epochs\": 3, \"missing_data_rate\": 0.0, \"point_ano_rate\": 0.0, \"seg_ano_rate\": 0.0, \"early_stop_patience\": 7, \"early_stop_delta\": 0.0}, \"seed\": 2026, \"device\": \"cpu\", \"best_epoch\": 3}}, \"preprocessor\": {\"id\": \"none\", \"name\": \"Identity / none\", \"task\": \"all\", \"module\": null, \"enabled\": true, \"curated\": true, \"params\": {}}, \"duration_ms\": 12245.2, \"log\": [\"Selected dataset: Yahoo Anomaly\", \"Selected preprocessor: Identity / none\", \"Selected model: bench-detection-devad-fcvae-yahoo (DevAD family: fcvae, best_epoch=3)\", \"Threshold quantile: 0.99\", \"Loaded Yahoo Anomaly rows=1000\", \"Finished in 12245.2 ms\"]}, \"error\": null}\n"
+}

@@ -1,0 +1,29 @@
+{
+  "id": "classification-signatureclf-italypowerdemand",
+  "task": "classification",
+  "ran_at": "2026-12-16T10:51:08.699892+00:00",
+  "train_command": "libraryts train --algorithm registered-classification-SignatureClassifier --dataset italy-power-demand --model-id bench-classification-signatureclf-italypowerdemand --param depth=3 --param random_state=0 --param window_depth=3",
+  "run_command": "libraryts run --model-id bench-classification-signatureclf-italypowerdemand --compact",
+  "python": "/opt/sktime-venv/bin/python",
+  "returncode": 0,
+  "duration_s": 98.24,
+  "values": {
+    "Accuracy": 0.9397473275024295
+  },
+  "per_metric": {
+    "Accuracy": {
+      "gt": 0.939747,
+      "value": 0.9397473275024295,
+      "delta": 0.0,
+      "delta_rel": 0.0,
+      "status": "reproduced"
+    }
+  },
+  "status": "reproduced",
+  "metrics": {
+    "Accuracy": 0.9397473275024295,
+    "Macro F1": 0.939747270598013
+  },
+  "error": null,
+  "stdout_tail": "sor_id\": \"none\", \"params\": {}}, \"task\": \"classification\", \"dataset\": {\"id\": \"italy-power-demand\", \"name\": \"ItalyPowerDemand\", \"task\": \"classification\", \"source\": \"local\", \"loader\": \"sktime.datasets.load_italy_power_demand\", \"enabled\": true}, \"algorithm\": {\"id\": \"sktime-trained:bench-classification-signatureclf-italypowerdemand\", \"name\": \"SignatureClassifier (trained: bench-classification-signatureclf-italypowerdemand)\", \"task\": \"classification\", \"module\": \"sktime.classification.feature_based._signature_classifier.SignatureClassifier\", \"curated\": false, \"trained\": true, \"backend\": \"sktime\", \"model_dir\": \"/chatts/Project/sktime/playground/models/bench-classification-signatureclf-italypowerdemand\", \"manifest\": {\"model_id\": \"bench-classification-signatureclf-italypowerdemand\", \"backend\": \"sktime\", \"task\": \"classification\", \"algorithm_id\": \"registered-classification-SignatureClassifier\", \"algorithm_name\": \"SignatureClassifier\", \"module\": \"sktime.classification.feature_based._signature_classifier.SignatureClassifier\", \"params\": {\"depth\": 3, \"random_state\": 0, \"window_depth\": 3}, \"eval_params\": {}, \"created_at\": \"2026-12-16T10:50:19.832916+00:00\", \"spec\": {\"task\": \"classification\", \"dataset_id\": \"italy-power-demand\", \"algorithm_id\": \"registered-classification-SignatureClassifier\", \"preprocessor_id\": \"none\", \"params\": {\"depth\": 3, \"random_state\": 0, \"window_depth\": 3}, \"preprocessor_params\": {}}, \"artifacts\": {\"model\": \"model.zip\", \"preprocessor\": null}}}, \"preprocessor\": {\"id\": \"none\", \"name\": \"Identity / none\", \"task\": \"all\", \"module\": null, \"enabled\": true, \"curated\": true, \"params\": {}}, \"duration_ms\": 44636.2, \"log\": [\"Selected dataset: ItalyPowerDemand\", \"Selected preprocessor: Identity / none\", \"Selected model: bench-classification-signatureclf-italypowerdemand (sktime backend, algorithm: registered-classification-SignatureClassifier, created: 2026-12-16T10:50:19.832916+00:00)\", \"Loaded ItalyPowerDemand train=67 test=1029\", \"Finished in 44636.2 ms\"]}, \"error\": null}\n"
+}

@@ -608,6 +608,166 @@
       "metrics": {
         "RMSE": 0.140703
       }
+    },
+    {
+      "id": "regression-dummy-covid3month",
+      "algorithm": "registered-regression-DummyRegressor",
+      "algorithm_name": "DummyRegressor",
+      "dataset": "covid-3month",
+      "dataset_name": "Covid3Month (TSER)",
+      "window": "default split",
+      "metrics": {
+        "RMSE": 0.04472
+      },
+      "settings": "LibraryTS baseline run of DummyRegressor on Covid3Month (TSER).",
+      "source": {
+        "title": "libraryts baseline run (no public per-dataset values)",
+        "venue": "libraryts benchmark, this repository",
+        "url": "https://www.sktime.net/en/stable/api_reference/auto_generated/sktime.regression.dummy.DummyRegressor.html",
+        "locator": "Measured 2026-12-16 via `libraryts train` + `libraryts run --model-id bench-regression-dummy-covid3month` on local catalog dataset; no public per-dataset values exist for this estimator/protocol"
+      },
+      "tolerance": {
+        "type": "relative",
+        "value": 0.05
+      },
+      "notes": "Deterministic baseline verification of DummyRegressor compositor/estimator.",
+      "spec_params": {
+        "strategy": "mean"
+      },
+      "train_command": "libraryts train --algorithm registered-regression-DummyRegressor --dataset covid-3month --model-id bench-regression-dummy-covid3month --param strategy=mean",
+      "run_command": "libraryts run --model-id bench-regression-dummy-covid3month --compact"
+    },
+    {
+      "id": "regression-multiplex-covid3month",
+      "algorithm": "registered-regression-MultiplexRegressor",
+      "algorithm_name": "MultiplexRegressor",
+      "dataset": "covid-3month",
+      "dataset_name": "Covid3Month (TSER)",
+      "window": "default split",
+      "metrics": {
+        "RMSE": 0.05306
+      },
+      "settings": "LibraryTS baseline run of MultiplexRegressor on Covid3Month (TSER).",
+      "source": {
+        "title": "libraryts baseline run (no public per-dataset values)",
+        "venue": "libraryts benchmark, this repository",
+        "url": "https://www.sktime.net/en/stable/api_reference/auto_generated/sktime.regression.compose.MultiplexRegressor.html",
+        "locator": "Measured 2026-12-16 via `libraryts train` + `libraryts run --model-id bench-regression-multiplex-covid3month` on local catalog dataset; no public per-dataset values exist for this estimator/protocol"
+      },
+      "tolerance": {
+        "type": "relative",
+        "value": 0.05
+      },
+      "notes": "Deterministic baseline verification of MultiplexRegressor compositor/estimator.",
+      "spec_params": {
+        "regressors": [
+          {
+            "name": "knn",
+            "estimator": {
+              "algorithm_id": "registered-regression-KNeighborsTimeSeriesRegressor",
+              "params": {
+                "distance": "euclidean"
+              }
+            }
+          },
+          {
+            "name": "dummy",
+            "estimator": {
+              "algorithm_id": "registered-regression-DummyRegressor"
+            }
+          }
+        ],
+        "selected_regressor": "knn"
+      },
+      "train_command": "libraryts train --algorithm registered-regression-MultiplexRegressor --dataset covid-3month --model-id bench-regression-multiplex-covid3month --param regressors='[{\"name\":\"knn\",\"estimator\":{\"algorithm_id\":\"registered-regression-KNeighborsTimeSeriesRegressor\",\"params\":{\"distance\":\"euclidean\"}}},{\"name\":\"dummy\",\"estimator\":{\"algorithm_id\":\"registered-regression-DummyRegressor\"}}]' --param selected_regressor=knn",
+      "run_command": "libraryts run --model-id bench-regression-multiplex-covid3month --compact"
+    },
+    {
+      "id": "regression-tsrgridsearch-covid3month",
+      "algorithm": "registered-regression-TSRGridSearchCV",
+      "algorithm_name": "TSRGridSearchCV",
+      "dataset": "covid-3month",
+      "dataset_name": "Covid3Month (TSER)",
+      "window": "default split",
+      "metrics": {
+        "RMSE": 0.043592
+      },
+      "settings": "LibraryTS baseline run of TSRGridSearchCV on Covid3Month (TSER).",
+      "source": {
+        "title": "libraryts baseline run (no public per-dataset values)",
+        "venue": "libraryts benchmark, this repository",
+        "url": "https://www.sktime.net/en/stable/api_reference/auto_generated/sktime.regression.model_selection.TSRGridSearchCV.html",
+        "locator": "Measured 2026-12-16 via `libraryts train` + `libraryts run --model-id bench-regression-tsrgridsearch-covid3month` on local catalog dataset; no public per-dataset values exist for this estimator/protocol"
+      },
+      "tolerance": {
+        "type": "relative",
+        "value": 0.05
+      },
+      "notes": "Deterministic baseline verification of TSRGridSearchCV compositor/estimator.",
+      "spec_params": {
+        "estimator": {
+          "estimator": {
+            "algorithm_id": "registered-regression-KNeighborsTimeSeriesRegressor",
+            "params": {
+              "distance": "euclidean"
+            }
+          }
+        },
+        "param_grid": {
+          "n_neighbors": [
+            1,
+            3
+          ]
+        },
+        "cv": 2
+      },
+      "train_command": "libraryts train --algorithm registered-regression-TSRGridSearchCV --dataset covid-3month --model-id bench-regression-tsrgridsearch-covid3month --param estimator='{\"estimator\":{\"algorithm_id\":\"registered-regression-KNeighborsTimeSeriesRegressor\",\"params\":{\"distance\":\"euclidean\"}}}' --param param_grid='{\"n_neighbors\":[1,3]}' --param cv=2 --param verbose=0",
+      "run_command": "libraryts run --model-id bench-regression-tsrgridsearch-covid3month --compact"
+    },
+    {
+      "id": "regression-pipeline-covid3month",
+      "algorithm": "registered-regression-RegressorPipeline",
+      "algorithm_name": "RegressorPipeline",
+      "dataset": "covid-3month",
+      "dataset_name": "Covid3Month (TSER)",
+      "window": "default split",
+      "metrics": {
+        "RMSE": 0.05306
+      },
+      "settings": "LibraryTS baseline run of RegressorPipeline on Covid3Month (TSER).",
+      "source": {
+        "title": "libraryts baseline run (no public per-dataset values)",
+        "venue": "libraryts benchmark, this repository",
+        "url": "https://www.sktime.net/en/stable/api_reference/auto_generated/sktime.regression.compose.RegressorPipeline.html",
+        "locator": "Measured 2026-12-16 via `libraryts train` + `libraryts run --model-id bench-regression-pipeline-covid3month` on local catalog dataset; no public per-dataset values exist for this estimator/protocol"
+      },
+      "tolerance": {
+        "type": "relative",
+        "value": 0.05
+      },
+      "notes": "Deterministic baseline verification of RegressorPipeline compositor/estimator.",
+      "spec_params": {
+        "regressor": {
+          "estimator": {
+            "algorithm_id": "registered-regression-KNeighborsTimeSeriesRegressor",
+            "params": {
+              "distance": "euclidean"
+            }
+          }
+        },
+        "transformers": [
+          {
+            "estimator": {
+              "module": "sktime.transformations.series.exponent.ExponentTransformer",
+              "params": {
+                "power": 1.0
+              }
+            }
+          }
+        ]
+      },
+      "train_command": "libraryts train --algorithm registered-regression-RegressorPipeline --dataset covid-3month --model-id bench-regression-pipeline-covid3month --param regressor='{\"estimator\":{\"algorithm_id\":\"registered-regression-KNeighborsTimeSeriesRegressor\",\"params\":{\"distance\":\"euclidean\"}}}' --param transformers='[{\"estimator\":{\"module\":\"sktime.transformations.series.exponent.ExponentTransformer\",\"params\":{\"power\":1.0}}}]'",
+      "run_command": "libraryts run --model-id bench-regression-pipeline-covid3month --compact"
     }
   ]
 }

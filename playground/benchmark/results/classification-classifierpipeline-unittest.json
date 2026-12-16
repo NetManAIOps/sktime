@@ -1,0 +1,29 @@
+{
+  "id": "classification-classifierpipeline-unittest",
+  "task": "classification",
+  "ran_at": "2026-12-16T07:55:17.128821+00:00",
+  "train_command": "libraryts train --algorithm registered-classification-ClassifierPipeline --dataset unit-test --model-id bench-classification-classifierpipeline-unittest --param classifier='{\"estimator\":{\"algorithm_id\":\"registered-classification-KNeighborsTimeSeriesClassifier\",\"params\":{\"distance\":\"euclidean\"}}}' --param transformers='[{\"estimator\":{\"module\":\"sktime.transformations.series.exponent.ExponentTransformer\",\"params\":{\"power\":1.0}}}]'",
+  "run_command": "libraryts run --model-id bench-classification-classifierpipeline-unittest --compact",
+  "python": "/opt/sktime-venv/bin/python",
+  "returncode": 0,
+  "duration_s": 30.76,
+  "values": {
+    "Accuracy": 0.8636363636363636
+  },
+  "per_metric": {
+    "Accuracy": {
+      "gt": 0.863636,
+      "value": 0.8636363636363636,
+      "delta": 0.0,
+      "delta_rel": 0.0,
+      "status": "reproduced"
+    }
+  },
+  "status": "reproduced",
+  "metrics": {
+    "Accuracy": 0.8636363636363636,
+    "Macro F1": 0.8610526315789473
+  },
+  "error": null,
+  "stdout_tail": "lassification-classifierpipeline-unittest)\", \"task\": \"classification\", \"module\": \"sktime.classification.compose._pipeline.ClassifierPipeline\", \"curated\": false, \"trained\": true, \"backend\": \"sktime\", \"model_dir\": \"/chatts/Project/sktime/playground/models/bench-classification-classifierpipeline-unittest\", \"manifest\": {\"model_id\": \"bench-classification-classifierpipeline-unittest\", \"backend\": \"sktime\", \"task\": \"classification\", \"algorithm_id\": \"registered-classification-ClassifierPipeline\", \"algorithm_name\": \"ClassifierPipeline\", \"module\": \"sktime.classification.compose._pipeline.ClassifierPipeline\", \"params\": {\"classifier\": {\"estimator\": {\"algorithm_id\": \"registered-classification-KNeighborsTimeSeriesClassifier\", \"params\": {\"distance\": \"euclidean\"}}}, \"transformers\": [{\"estimator\": {\"module\": \"sktime.transformations.series.exponent.ExponentTransformer\", \"params\": {\"power\": 1.0}}}]}, \"eval_params\": {}, \"created_at\": \"2026-12-16T07:55:02.332413+00:00\", \"spec\": {\"task\": \"classification\", \"dataset_id\": \"unit-test\", \"algorithm_id\": \"registered-classification-ClassifierPipeline\", \"preprocessor_id\": \"none\", \"params\": {\"classifier\": {\"estimator\": {\"algorithm_id\": \"registered-classification-KNeighborsTimeSeriesClassifier\", \"params\": {\"distance\": \"euclidean\"}}}, \"transformers\": [{\"estimator\": {\"module\": \"sktime.transformations.series.exponent.ExponentTransformer\", \"params\": {\"power\": 1.0}}}]}, \"preprocessor_params\": {}}, \"artifacts\": {\"model\": \"model.zip\", \"preprocessor\": null}}}, \"preprocessor\": {\"id\": \"none\", \"name\": \"Identity / none\", \"task\": \"all\", \"module\": null, \"enabled\": true, \"curated\": true, \"params\": {}}, \"duration_ms\": 13651.4, \"log\": [\"Selected dataset: UnitTest\", \"Selected preprocessor: Identity / none\", \"Selected model: bench-classification-classifierpipeline-unittest (sktime backend, algorithm: registered-classification-ClassifierPipeline, created: 2026-12-16T07:55:02.332413+00:00)\", \"Loaded UnitTest train=20 test=22\", \"Finished in 13651.4 ms\"]}, \"error\": null}\n"
+}

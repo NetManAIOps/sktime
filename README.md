@@ -10,8 +10,8 @@
 </p>
 
 <p align="center">
-  <a href="https://netmanaiops.github.io/sktime/benchmark/"><img src="https://img.shields.io/badge/Benchmark%20Leaderboard-786%20claims%20%C2%B7%2088.8%25%20reproduced-10b981?style=flat-square" alt="Benchmark Leaderboard" /></a>
-  <a href="playground/benchmark/state.json"><img src="https://img.shields.io/badge/Catalog-327%20algorithms%20%C2%B7%206%20tasks-3b82f6?style=flat-square" alt="Catalog Algorithms" /></a>
+  <a href="https://netmanaiops.github.io/sktime/benchmark/"><img src="https://img.shields.io/badge/Benchmark%20Leaderboard-910%20claims%20%C2%B7%2092.2%25%20reproduced-10b981?style=flat-square" alt="Benchmark Leaderboard" /></a>
+  <a href="playground/benchmark/state.json"><img src="https://img.shields.io/badge/Catalog-315%2F327%20covered%20(96.3%25)%20%C2%B7%206%20tasks-3b82f6?style=flat-square" alt="Catalog Algorithms" /></a>
   <a href="pyproject.toml"><img src="https://img.shields.io/badge/Python-3.10%20%E2%80%93%203.13-6366f1?style=flat-square" alt="Python Versions" /></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-BSD%203--Clause-0f172a?style=flat-square" alt="BSD 3-Clause License" /></a>
 </p>
@@ -43,13 +43,13 @@ View the live interactive leaderboard at **[https://netmanaiops.github.io/sktime
 
 | Task | Tracked Claims | Reproduced | Deviation | Catalog Coverage | Highlights |
 | --- | ---: | ---: | ---: | :---: | --- |
-| **Forecasting** | 183 | 154 | 29 | 73 / 140 | `DLinear`, `NLinear`, `FEDformer`, `SCINet`, `ConvTimeNet`, `PatchTST`, `TimesNet`, `iTransformer`, `TinyTimeMixer`, `Chronos-Bolt`, `MOMENT`, `Time-MoE`, `AutoARIMA`, `AutoETS`, `Theta`, `MAPA`, reduction/`skforecast` |
-| **Classification** | 249 | 230 | 19 | 46 / 66 | `ROCKET`, `MiniRocket`, `HIVE-COTE v1/v2`, `Arsenal`, `DrCIF`, `CIF`, `MUSE`, `ProximityForest`, `ElasticEnsemble`, `ShapeletTransform`, `InceptionTime`, `ResNet`, `TapNet`, `CNTC`, `MOMENT` |
-| **Clustering** | 220 | 196 | 24 | 6 / 11 | `k-Shape`, `TimeSeriesKMeans` (Holder et al. 2024 & Javed et al. 2020), `k-Medoids`, `Agglomerative`, `TimeSeriesDBSCAN` |
-| **Anomaly Detection** | 106 | 93 | 13 | 45 / 84 | All 15 native `LibraryTS-AD` deep models + `IForest`, `LOF`, `HBOS`, `OCSVM`, `COPOD`, `ECOD`, `CBLOF`, `KNN`, `MCD`, `SubLOF`, `SubOCSVM`, `SubPCA`, `CAPA`, `ClaSP`, `PELT`, `GaussianHMM` |
-| **Regression** | 21 | 20 | 1 | 18 / 22 | All 17 standalone regressors (`Rocket`, `TimeSeriesForest`, `InceptionTime`, `FCN`, `CNN`, `ResNet`, `TapNet`, `LSTMFCN`, `MACNN`, `MCDCNN`, `CNTC`, `MLP`, `SimpleRNN`, k-NN) |
-| **Causal Discovery** | 7 | 5 | 2 | 3 / 4 | `NOTEARS`, `PC`, `GES` on continuous Sachs (n=7466, 20-edge DAG) |
-| **Total** | **786** | **698** | **88** | **191 / 327** | **88.8% claim reproduction · 97.4% (186/191) enabled standalone algorithms covered** |
+| **Forecasting** | 242 | 228 | 14 | 132 / 139 (95.0%) | `DLinear`, `NLinear`, `FEDformer`, `Autoformer`, `SCINet`, `ConvTimeNet`, `PatchTST`, `TimesNet`, `iTransformer`, `TinyTimeMixer`, `Chronos-Bolt`, `MOMENT`, `Time-MoE`, `Time-LLM`, `AutoARIMA`, `AutoETS`, `BATS`/`TBATS`, `AutoTS`, `EnbPI`, `CINN`, natively adapted Darts / NeuralForecast / PyTorch Forecasting / Prophetverse / Greykite / PyKAN / Skforecast / HCrystalBall / OptCV |
+| **Classification** | 270 | 252 | 18 | 67 / 67 (100.0%) | All 67 catalog classifiers: `ROCKET`, `MiniRocket`, `HIVE-COTE v1/v2`, `Arsenal`, `DrCIF`, `CIF`, `MUSE`, `ProximityForest`, `ElasticEnsemble`, `ShapeletTransform`, `InceptionTime`, `ResNet`, `TapNet`, `CNTC`, `ConvTimeNet`, `MOMENT`, `FreshPRINCE`, `SignatureClassifier`, `MrSEQL`, `MrSQM`, `TSCOptCV`, all pipelines/ensembles/CV |
+| **Clustering** | 224 | 200 | 24 | 10 / 11 (90.9%) | `k-Shape`, `TimeSeriesKMeans` (Holder et al. 2024 & Javed et al. 2020), `k-Medoids`, `Agglomerative`, `TimeSeriesDBSCAN`, `TimeSeriesKernelKMeans`, `TimeSeriesKvisibility`, `ClustererPipeline`, `SklearnClustererPipeline` |
+| **Anomaly Detection** | 141 | 128 | 13 | 80 / 84 (95.2%) | All 15 native `LibraryTS-AD` deep models + all 19 `DevAD*` adapters + PyOD/subspace/changepoint/HMM detectors (`CAPA`, `MVCAPA`, `ClaSP`, `PELT`, `CircularBinarySegmentation`, `MovingWindow`, `BinarySegmentation`, `DetectorPipeline`, `StatThresholdAnomaliser`, etc.) |
+| **Regression** | 25 | 24 | 1 | 22 / 22 (100.0%) | All 22 catalog regressors including all 17 standalone regressors + `DummyRegressor`, `MultiplexRegressor`, `RegressorPipeline`, `TSRGridSearchCV` |
+| **Causal Discovery** | 8 | 7 | 1 | 4 / 4 (100.0%) | All 4 causal discoverers: `NOTEARS`, `PC`, `GES`, `PCMCI` on continuous Sachs (n=7466, 20-edge DAG) |
+| **Total** | **910** | **839** | **71** | **315 / 327 (96.3%)** | **92.2% claim reproduction · 97.5% (315/323) enabled algorithms covered · all 6 tasks ≥ 90%** |
 
 ---
 

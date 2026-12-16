@@ -1,0 +1,29 @@
+{
+  "id": "classification-tscoptcv-italypowerdemand",
+  "task": "classification",
+  "ran_at": "2026-12-16T10:51:13.444906+00:00",
+  "train_command": "libraryts train --algorithm registered-classification-TSCOptCV --dataset italy-power-demand --model-id bench-classification-tscoptcv-italypowerdemand --param estimator='{\"estimator\":{\"algorithm_id\":\"registered-classification-KNeighborsTimeSeriesClassifier\",\"params\":{\"distance\":\"euclidean\"}}}' --param optimizer='{\"n_neighbors\":[1,3]}' --param cv=2",
+  "run_command": "libraryts run --model-id bench-classification-tscoptcv-italypowerdemand --compact",
+  "python": "/opt/sktime-venv/bin/python",
+  "returncode": 0,
+  "duration_s": 102.91,
+  "values": {
+    "Accuracy": 0.956268221574344
+  },
+  "per_metric": {
+    "Accuracy": {
+      "gt": 0.956268,
+      "value": 0.956268221574344,
+      "delta": 0.0,
+      "delta_rel": 0.0,
+      "status": "reproduced"
+    }
+  },
+  "status": "reproduced",
+  "metrics": {
+    "Accuracy": 0.956268221574344,
+    "Macro F1": 0.9562667346678567
+  },
+  "error": null,
+  "stdout_tail": ", \"loader\": \"sktime.datasets.load_italy_power_demand\", \"enabled\": true}, \"algorithm\": {\"id\": \"sktime-trained:bench-classification-tscoptcv-italypowerdemand\", \"name\": \"TSCOptCV (trained: bench-classification-tscoptcv-italypowerdemand)\", \"task\": \"classification\", \"module\": \"sktime.classification.model_selection._hyperactive.TSCOptCV\", \"curated\": false, \"trained\": true, \"backend\": \"sktime\", \"model_dir\": \"/chatts/Project/sktime/playground/models/bench-classification-tscoptcv-italypowerdemand\", \"manifest\": {\"model_id\": \"bench-classification-tscoptcv-italypowerdemand\", \"backend\": \"sktime\", \"task\": \"classification\", \"algorithm_id\": \"registered-classification-TSCOptCV\", \"algorithm_name\": \"TSCOptCV\", \"module\": \"sktime.classification.model_selection._hyperactive.TSCOptCV\", \"params\": {\"estimator\": {\"estimator\": {\"algorithm_id\": \"registered-classification-KNeighborsTimeSeriesClassifier\", \"params\": {\"distance\": \"euclidean\"}}}, \"optimizer\": {\"n_neighbors\": [1, 3]}, \"cv\": 2}, \"eval_params\": {}, \"created_at\": \"2026-12-16T10:50:26.504565+00:00\", \"spec\": {\"task\": \"classification\", \"dataset_id\": \"italy-power-demand\", \"algorithm_id\": \"registered-classification-TSCOptCV\", \"preprocessor_id\": \"none\", \"params\": {\"estimator\": {\"estimator\": {\"algorithm_id\": \"registered-classification-KNeighborsTimeSeriesClassifier\", \"params\": {\"distance\": \"euclidean\"}}}, \"optimizer\": {\"n_neighbors\": [1, 3]}, \"cv\": 2}, \"preprocessor_params\": {}}, \"artifacts\": {\"model\": \"model.zip\", \"preprocessor\": null}}}, \"preprocessor\": {\"id\": \"none\", \"name\": \"Identity / none\", \"task\": \"all\", \"module\": null, \"enabled\": true, \"curated\": true, \"params\": {}}, \"duration_ms\": 37622.4, \"log\": [\"Selected dataset: ItalyPowerDemand\", \"Selected preprocessor: Identity / none\", \"Selected model: bench-classification-tscoptcv-italypowerdemand (sktime backend, algorithm: registered-classification-TSCOptCV, created: 2026-12-16T10:50:26.504565+00:00)\", \"Loaded ItalyPowerDemand train=67 test=1029\", \"Finished in 37622.4 ms\"]}, \"error\": null}\n"
+}

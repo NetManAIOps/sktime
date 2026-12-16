@@ -1,0 +1,29 @@
+{
+  "id": "classification-mrsqm-italypowerdemand",
+  "task": "classification",
+  "ran_at": "2026-12-16T10:51:05.834403+00:00",
+  "train_command": "libraryts train --algorithm registered-classification-MrSQM --dataset italy-power-demand --model-id bench-classification-mrsqm-italypowerdemand --param random_state=0 --param features_per_rep=500 --param nsax=1 --param nsfa=0 --param selection_per_rep=2000",
+  "run_command": "libraryts run --model-id bench-classification-mrsqm-italypowerdemand --compact",
+  "python": "/opt/sktime-venv/bin/python",
+  "returncode": 0,
+  "duration_s": 95.39,
+  "values": {
+    "Accuracy": 0.8134110787172012
+  },
+  "per_metric": {
+    "Accuracy": {
+      "gt": 0.813411,
+      "value": 0.8134110787172012,
+      "delta": 0.0,
+      "delta_rel": 0.0,
+      "status": "reproduced"
+    }
+  },
+  "status": "reproduced",
+  "metrics": {
+    "Accuracy": 0.8134110787172012,
+    "Macro F1": 0.8129870129870129
+  },
+  "error": null,
+  "stdout_tail": "\": \"sktime-trained:bench-classification-mrsqm-italypowerdemand\", \"preprocessor_id\": \"none\", \"params\": {}}, \"task\": \"classification\", \"dataset\": {\"id\": \"italy-power-demand\", \"name\": \"ItalyPowerDemand\", \"task\": \"classification\", \"source\": \"local\", \"loader\": \"sktime.datasets.load_italy_power_demand\", \"enabled\": true}, \"algorithm\": {\"id\": \"sktime-trained:bench-classification-mrsqm-italypowerdemand\", \"name\": \"MrSQM (trained: bench-classification-mrsqm-italypowerdemand)\", \"task\": \"classification\", \"module\": \"sktime.classification.shapelet_based._mrsqm.MrSQM\", \"curated\": false, \"trained\": true, \"backend\": \"sktime\", \"model_dir\": \"/chatts/Project/sktime/playground/models/bench-classification-mrsqm-italypowerdemand\", \"manifest\": {\"model_id\": \"bench-classification-mrsqm-italypowerdemand\", \"backend\": \"sktime\", \"task\": \"classification\", \"algorithm_id\": \"registered-classification-MrSQM\", \"algorithm_name\": \"MrSQM\", \"module\": \"sktime.classification.shapelet_based._mrsqm.MrSQM\", \"params\": {\"random_state\": 0, \"features_per_rep\": 500, \"nsax\": 1, \"nsfa\": 0, \"selection_per_rep\": 2000}, \"eval_params\": {}, \"created_at\": \"2026-12-16T10:50:15.726943+00:00\", \"spec\": {\"task\": \"classification\", \"dataset_id\": \"italy-power-demand\", \"algorithm_id\": \"registered-classification-MrSQM\", \"preprocessor_id\": \"none\", \"params\": {\"random_state\": 0, \"features_per_rep\": 500, \"nsax\": 1, \"nsfa\": 0, \"selection_per_rep\": 2000}, \"preprocessor_params\": {}}, \"artifacts\": {\"model\": \"model.zip\", \"preprocessor\": null}}}, \"preprocessor\": {\"id\": \"none\", \"name\": \"Identity / none\", \"task\": \"all\", \"module\": null, \"enabled\": true, \"curated\": true, \"params\": {}}, \"duration_ms\": 45936.4, \"log\": [\"Selected dataset: ItalyPowerDemand\", \"Selected preprocessor: Identity / none\", \"Selected model: bench-classification-mrsqm-italypowerdemand (sktime backend, algorithm: registered-classification-MrSQM, created: 2026-12-16T10:50:15.726943+00:00)\", \"Loaded ItalyPowerDemand train=67 test=1029\", \"Finished in 45936.4 ms\"]}, \"error\": null}\n"
+}

@@ -1,0 +1,46 @@
+{
+  "id": "forecasting-nfdilatedrnn-airline-12",
+  "task": "forecasting",
+  "ran_at": "2026-12-16T10:54:16.726628+00:00",
+  "train_command": "libraryts train --algorithm registered-forecasting-NeuralForecastDilatedRNN --dataset airline --model-id bench-forecasting-nfdilatedrnn-airline-12 --param horizon=12 --param max_steps=30 --param random_seed=42 --param batch_size=32 --param context_size=10 --param context_window=36 --param decoder_hidden_size=200 --param decoder_layers=2 --param early_stop_patience_steps=-1 --param encoder_hidden_size=200 --param inference_input_size=-1 --param input_size=-1 --param learning_rate=0.001 --param num_lr_decays=3 --param num_workers_loader=0 --param step_size=1 --param val_check_steps=100",
+  "run_command": "libraryts run --model-id bench-forecasting-nfdilatedrnn-airline-12 --compact",
+  "python": "/opt/sktime-venv/bin/python",
+  "returncode": 0,
+  "duration_s": 122.67,
+  "values": {
+    "MSE": 12404.685032354668,
+    "MAE": 91.16717020670573,
+    "MAPE": 0.17806411090213817
+  },
+  "per_metric": {
+    "MSE": {
+      "gt": 12404.685032,
+      "value": 12404.685032354668,
+      "delta": 0.0,
+      "delta_rel": 0.0,
+      "status": "reproduced"
+    },
+    "MAE": {
+      "gt": 91.16717,
+      "value": 91.16717020670573,
+      "delta": 0.0,
+      "delta_rel": 0.0,
+      "status": "reproduced"
+    },
+    "MAPE": {
+      "gt": 0.178064,
+      "value": 0.17806411090213817,
+      "delta": 0.0,
+      "delta_rel": 1e-06,
+      "status": "reproduced"
+    }
+  },
+  "status": "reproduced",
+  "metrics": {
+    "MAE": 91.16717020670573,
+    "MSE": 12404.685032354668,
+    "MAPE": 0.17806411090213817
+  },
+  "error": null,
+  "stdout_tail": "model_dir\": \"/chatts/Project/sktime/playground/models/bench-forecasting-nfdilatedrnn-airline-12\", \"manifest\": {\"model_id\": \"bench-forecasting-nfdilatedrnn-airline-12\", \"backend\": \"sktime\", \"task\": \"forecasting\", \"algorithm_id\": \"registered-forecasting-NeuralForecastDilatedRNN\", \"algorithm_name\": \"NeuralForecastDilatedRNN\", \"module\": \"sktime.forecasting.neuralforecast.NeuralForecastDilatedRNN\", \"params\": {\"max_steps\": 30, \"random_seed\": 42, \"batch_size\": 32, \"context_size\": 10, \"decoder_hidden_size\": 200, \"decoder_layers\": 2, \"early_stop_patience_steps\": -1, \"encoder_hidden_size\": 200, \"inference_input_size\": -1, \"input_size\": -1, \"learning_rate\": 0.001, \"num_lr_decays\": 3, \"num_workers_loader\": 0, \"step_size\": 1, \"val_check_steps\": 100}, \"eval_params\": {\"horizon\": 12, \"context_window\": 36}, \"created_at\": \"2026-12-16T10:53:25.770554+00:00\", \"spec\": {\"task\": \"forecasting\", \"dataset_id\": \"airline\", \"algorithm_id\": \"registered-forecasting-NeuralForecastDilatedRNN\", \"preprocessor_id\": \"none\", \"params\": {\"horizon\": 12, \"max_steps\": 30, \"random_seed\": 42, \"batch_size\": 32, \"context_size\": 10, \"context_window\": 36, \"decoder_hidden_size\": 200, \"decoder_layers\": 2, \"early_stop_patience_steps\": -1, \"encoder_hidden_size\": 200, \"inference_input_size\": -1, \"input_size\": -1, \"learning_rate\": 0.001, \"num_lr_decays\": 3, \"num_workers_loader\": 0, \"step_size\": 1, \"val_check_steps\": 100}, \"preprocessor_params\": {}}, \"artifacts\": {\"model\": \"model.zip\", \"preprocessor\": null}}}, \"preprocessor\": {\"id\": \"none\", \"name\": \"Identity / none\", \"task\": \"all\", \"module\": null, \"enabled\": true, \"curated\": true, \"params\": {}}, \"duration_ms\": 40055.4, \"log\": [\"Selected dataset: Airline\", \"Selected preprocessor: Identity / none\", \"Selected model: bench-forecasting-nfdilatedrnn-airline-12 (sktime backend, algorithm: registered-forecasting-NeuralForecastDilatedRNN, created: 2026-12-16T10:53:25.770554+00:00)\", \"Loaded local forecasting dataset Airline (144 rows)\", \"Finished in 40055.4 ms\"]}, \"error\": null}\n"
+}

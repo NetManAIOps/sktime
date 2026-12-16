@@ -1,0 +1,33 @@
+{
+  "id": "detection-pyoddetector-yahoo",
+  "task": "anomaly_detection",
+  "ran_at": "2026-12-16T07:53:09.663184+00:00",
+  "train_command": "libraryts train --algorithm registered-anomaly_detection-PyODDetector --dataset yahoo --model-id bench-detection-pyoddetector-yahoo --param estimator='{\"estimator\":{\"module\":\"pyod.models.ecod.ECOD\"}}'",
+  "run_command": "libraryts run --model-id bench-detection-pyoddetector-yahoo --metric auc_roc --compact",
+  "python": "/opt/sktime-venv/bin/python",
+  "returncode": 0,
+  "duration_s": 22.85,
+  "values": {
+    "AUC-ROC": 0.9196518486548697
+  },
+  "per_metric": {
+    "AUC-ROC": {
+      "gt": 0.919652,
+      "value": 0.9196518486548697,
+      "delta": -0.0,
+      "delta_rel": 0.0,
+      "status": "reproduced"
+    }
+  },
+  "status": "reproduced",
+  "metrics": {
+    "Precision": 0.05,
+    "Recall": 0.7142857142857143,
+    "F1": 0.09345794392523366,
+    "Detected": 100,
+    "Ground Truth": 7,
+    "AUC-ROC": 0.9196518486548697
+  },
+  "error": null,
+  "stdout_tail": "id\": \"7381a9447c16\", \"spec\": {\"task\": \"anomaly_detection\", \"dataset_id\": \"yahoo\", \"algorithm_id\": \"sktime-trained:bench-detection-pyoddetector-yahoo\", \"preprocessor_id\": \"none\", \"params\": {}}, \"task\": \"anomaly_detection\", \"dataset\": {\"id\": \"yahoo\", \"name\": \"Yahoo Anomaly\", \"task\": \"anomaly_detection\", \"source\": \"local\", \"path\": \"sktime/datasets/data/yahoo/yahoo.csv\", \"enabled\": true, \"default\": true}, \"algorithm\": {\"id\": \"sktime-trained:bench-detection-pyoddetector-yahoo\", \"name\": \"PyODDetector (trained: bench-detection-pyoddetector-yahoo)\", \"task\": \"anomaly_detection\", \"module\": \"sktime.detection.adapters._pyod.PyODDetector\", \"curated\": false, \"trained\": true, \"backend\": \"sktime\", \"model_dir\": \"/chatts/Project/sktime/playground/models/bench-detection-pyoddetector-yahoo\", \"manifest\": {\"model_id\": \"bench-detection-pyoddetector-yahoo\", \"backend\": \"sktime\", \"task\": \"anomaly_detection\", \"algorithm_id\": \"registered-anomaly_detection-PyODDetector\", \"algorithm_name\": \"PyODDetector\", \"module\": \"sktime.detection.adapters._pyod.PyODDetector\", \"params\": {\"estimator\": {\"estimator\": {\"module\": \"pyod.models.ecod.ECOD\"}}}, \"eval_params\": {}, \"created_at\": \"2026-12-16T07:52:59.364483+00:00\", \"spec\": {\"task\": \"anomaly_detection\", \"dataset_id\": \"yahoo\", \"algorithm_id\": \"registered-anomaly_detection-PyODDetector\", \"preprocessor_id\": \"none\", \"params\": {\"estimator\": {\"estimator\": {\"module\": \"pyod.models.ecod.ECOD\"}}}, \"preprocessor_params\": {}}, \"artifacts\": {\"model\": \"model.zip\", \"preprocessor\": null}}}, \"preprocessor\": {\"id\": \"none\", \"name\": \"Identity / none\", \"task\": \"all\", \"module\": null, \"enabled\": true, \"curated\": true, \"params\": {}}, \"duration_ms\": 8103.8, \"log\": [\"Selected dataset: Yahoo Anomaly\", \"Selected preprocessor: Identity / none\", \"Selected model: bench-detection-pyoddetector-yahoo (sktime backend, algorithm: registered-anomaly_detection-PyODDetector, created: 2026-12-16T07:52:59.364483+00:00)\", \"Loaded Yahoo Anomaly rows=1000\", \"Finished in 8103.8 ms\"]}, \"error\": null}\n"
+}

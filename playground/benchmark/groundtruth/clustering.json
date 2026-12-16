@@ -6930,6 +6930,160 @@
         "ARI": 0.144774,
         "NMI": 0.260671
       }
+    },
+    {
+      "id": "clustering-sklearnpipeline-unittest",
+      "algorithm": "registered-clustering-SklearnClustererPipeline",
+      "algorithm_name": "SklearnClustererPipeline",
+      "dataset": "unit-test-cl",
+      "dataset_name": "UnitTest (UCR)",
+      "window": "fused train+test · k=2",
+      "metrics": {
+        "ARI": 0.163699,
+        "NMI": 0.147316
+      },
+      "settings": "LibraryTS baseline run of SklearnClustererPipeline on UnitTest (UCR).",
+      "source": {
+        "title": "libraryts baseline run (no public per-dataset values)",
+        "venue": "libraryts benchmark, this repository",
+        "url": "https://www.sktime.net/en/stable/api_reference/auto_generated/sktime.clustering.compose.SklearnClustererPipeline.html",
+        "locator": "Measured 2026-12-16 via `libraryts train` + `libraryts run --model-id bench-clustering-sklearnpipeline-unittest` on local catalog dataset; no public per-dataset values exist for this estimator/protocol"
+      },
+      "tolerance": {
+        "type": "absolute",
+        "value": 0.05
+      },
+      "notes": "Deterministic baseline verification of SklearnClustererPipeline compositor/estimator.",
+      "spec_params": {
+        "clusterer": {
+          "estimator": {
+            "module": "sklearn.cluster.KMeans",
+            "params": {
+              "n_clusters": 2,
+              "random_state": 0
+            }
+          }
+        },
+        "transformers": [
+          {
+            "estimator": {
+              "module": "sktime.transformations.series.summarize.SummaryTransformer"
+            }
+          }
+        ],
+        "fit_on": "all"
+      },
+      "train_command": "libraryts train --algorithm registered-clustering-SklearnClustererPipeline --dataset unit-test-cl --model-id bench-clustering-sklearnpipeline-unittest --param clusterer='{\"estimator\":{\"module\":\"sklearn.cluster.KMeans\",\"params\":{\"n_clusters\":2,\"random_state\":0}}}' --param transformers='[{\"estimator\":{\"module\":\"sktime.transformations.series.summarize.SummaryTransformer\"}}]' --param fit_on=all",
+      "run_command": "libraryts run --model-id bench-clustering-sklearnpipeline-unittest --compact"
+    },
+    {
+      "id": "clustering-clustererpipeline-unittest",
+      "algorithm": "registered-clustering-ClustererPipeline",
+      "algorithm_name": "ClustererPipeline",
+      "dataset": "unit-test-cl",
+      "dataset_name": "UnitTest (UCR)",
+      "window": "fused train+test · k=2",
+      "metrics": {
+        "ARI": 0.309875,
+        "NMI": 0.261314
+      },
+      "settings": "LibraryTS baseline run of ClustererPipeline on UnitTest (UCR).",
+      "source": {
+        "title": "libraryts baseline run (no public per-dataset values)",
+        "venue": "libraryts benchmark, this repository",
+        "url": "https://www.sktime.net/en/stable/api_reference/auto_generated/sktime.clustering.compose.ClustererPipeline.html",
+        "locator": "Measured 2026-12-16 via `libraryts train` + `libraryts run --model-id bench-clustering-clustererpipeline-unittest` on local catalog dataset; no public per-dataset values exist for this estimator/protocol"
+      },
+      "tolerance": {
+        "type": "absolute",
+        "value": 0.05
+      },
+      "notes": "Deterministic baseline verification of ClustererPipeline compositor/estimator.",
+      "spec_params": {
+        "clusterer": {
+          "estimator": {
+            "algorithm_id": "ts-kmeans",
+            "params": {
+              "n_clusters": 2,
+              "random_state": 0
+            }
+          }
+        },
+        "transformers": [
+          {
+            "estimator": {
+              "module": "sktime.transformations.series.exponent.ExponentTransformer",
+              "params": {
+                "power": 1.0
+              }
+            }
+          }
+        ],
+        "fit_on": "all"
+      },
+      "train_command": "libraryts train --algorithm registered-clustering-ClustererPipeline --dataset unit-test-cl --model-id bench-clustering-clustererpipeline-unittest --param clusterer='{\"estimator\":{\"algorithm_id\":\"ts-kmeans\",\"params\":{\"n_clusters\":2,\"random_state\":0}}}' --param transformers='[{\"estimator\":{\"module\":\"sktime.transformations.series.exponent.ExponentTransformer\",\"params\":{\"power\":1.0}}}]' --param fit_on=all",
+      "run_command": "libraryts run --model-id bench-clustering-clustererpipeline-unittest --compact"
+    },
+    {
+      "id": "clustering-kernelkmeans-unittest",
+      "algorithm": "registered-clustering-TimeSeriesKernelKMeans",
+      "algorithm_name": "TimeSeriesKernelKMeans",
+      "dataset": "unit-test-cl",
+      "dataset_name": "UnitTest (UCR)",
+      "window": "fused train+test · k=2",
+      "metrics": {
+        "ARI": -0.013774,
+        "NMI": 0.009671
+      },
+      "settings": "LibraryTS baseline run of TimeSeriesKernelKMeans on UnitTest (UCR).",
+      "source": {
+        "title": "libraryts baseline run (no public per-dataset values)",
+        "venue": "libraryts benchmark, this repository",
+        "url": "https://www.sktime.net/en/stable/api_reference/auto_generated/sktime.clustering.kernel_k_means.TimeSeriesKernelKMeans.html",
+        "locator": "Measured 2026-12-16 via `libraryts train` + `libraryts run --model-id bench-clustering-kernelkmeans-unittest` on local catalog dataset; no public per-dataset values exist for this estimator/protocol"
+      },
+      "tolerance": {
+        "type": "absolute",
+        "value": 0.1
+      },
+      "notes": "Baseline verification of TimeSeriesKernelKMeans (optional soft dependency unlocked).",
+      "spec_params": {
+        "n_clusters": 2,
+        "random_state": 0,
+        "fit_on": "all"
+      },
+      "train_command": "libraryts train --algorithm registered-clustering-TimeSeriesKernelKMeans --dataset unit-test-cl --model-id bench-clustering-kernelkmeans-unittest --param n_clusters=2 --param random_state=0 --param fit_on=all --param max_iter=300 --param n_init=10 --param tol=0.0001",
+      "run_command": "libraryts run --model-id bench-clustering-kernelkmeans-unittest --compact"
+    },
+    {
+      "id": "clustering-kvisibility-unittest",
+      "algorithm": "registered-clustering-TimeSeriesKvisibility",
+      "algorithm_name": "TimeSeriesKvisibility",
+      "dataset": "unit-test-cl",
+      "dataset_name": "UnitTest (UCR)",
+      "window": "fused train+test · k=2",
+      "metrics": {
+        "ARI": -0.010952,
+        "NMI": 0.000343
+      },
+      "settings": "LibraryTS baseline run of TimeSeriesKvisibility on UnitTest (UCR).",
+      "source": {
+        "title": "libraryts baseline run (no public per-dataset values)",
+        "venue": "libraryts benchmark, this repository",
+        "url": "https://www.sktime.net/en/stable/api_reference/auto_generated/sktime.clustering.kvisibility.TimeSeriesKvisibility.html",
+        "locator": "Measured 2026-12-16 via `libraryts train` + `libraryts run --model-id bench-clustering-kvisibility-unittest` on local catalog dataset; no public per-dataset values exist for this estimator/protocol"
+      },
+      "tolerance": {
+        "type": "absolute",
+        "value": 0.1
+      },
+      "notes": "Baseline verification of TimeSeriesKvisibility (optional soft dependency unlocked).",
+      "spec_params": {
+        "n_clusters": 2,
+        "fit_on": "all"
+      },
+      "train_command": "libraryts train --algorithm registered-clustering-TimeSeriesKvisibility --dataset unit-test-cl --model-id bench-clustering-kvisibility-unittest --param n_clusters=2 --param fit_on=all --param n_init=4",
+      "run_command": "libraryts run --model-id bench-clustering-kvisibility-unittest --compact"
     }
   ]
 }

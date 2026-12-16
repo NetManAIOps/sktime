@@ -1,0 +1,46 @@
+{
+  "id": "forecasting-bagging-airline-12",
+  "task": "forecasting",
+  "ran_at": "2026-12-16T07:58:32.660675+00:00",
+  "train_command": "libraryts train --algorithm registered-forecasting-BaggingForecaster --dataset airline --model-id bench-forecasting-bagging-airline-12 --param horizon=12 --param bootstrap_transformer='{\"estimator\":{\"module\":\"sktime.transformations.bootstrap.MovingBlockBootstrapTransformer\",\"params\":{\"block_length\":12,\"n_series\":5,\"random_state\":0}}}' --param forecaster='{\"estimator\":{\"algorithm_id\":\"registered-forecasting-NaiveForecaster\",\"params\":{\"strategy\":\"last\",\"sp\":12}}}' --param sp=12 --param random_state=0 --param context_window=36",
+  "run_command": "libraryts run --model-id bench-forecasting-bagging-airline-12 --compact",
+  "python": "/opt/sktime-venv/bin/python",
+  "returncode": 0,
+  "duration_s": 29.96,
+  "values": {
+    "MSE": 37552.01388888888,
+    "MAE": 181.74999999999997,
+    "MAPE": 0.3728537988886413
+  },
+  "per_metric": {
+    "MSE": {
+      "gt": 37552.013889,
+      "value": 37552.01388888888,
+      "delta": -0.0,
+      "delta_rel": 0.0,
+      "status": "reproduced"
+    },
+    "MAE": {
+      "gt": 181.75,
+      "value": 181.74999999999997,
+      "delta": -0.0,
+      "delta_rel": 0.0,
+      "status": "reproduced"
+    },
+    "MAPE": {
+      "gt": 0.372854,
+      "value": 0.3728537988886413,
+      "delta": -0.0,
+      "delta_rel": 1e-06,
+      "status": "reproduced"
+    }
+  },
+  "status": "reproduced",
+  "metrics": {
+    "MAE": 181.74999999999997,
+    "MSE": 37552.01388888888,
+    "MAPE": 0.3728537988886413
+  },
+  "error": null,
+  "stdout_tail": "ned\": true, \"backend\": \"sktime\", \"model_dir\": \"/chatts/Project/sktime/playground/models/bench-forecasting-bagging-airline-12\", \"manifest\": {\"model_id\": \"bench-forecasting-bagging-airline-12\", \"backend\": \"sktime\", \"task\": \"forecasting\", \"algorithm_id\": \"registered-forecasting-BaggingForecaster\", \"algorithm_name\": \"BaggingForecaster\", \"module\": \"sktime.forecasting.compose._bagging.BaggingForecaster\", \"params\": {\"bootstrap_transformer\": {\"estimator\": {\"module\": \"sktime.transformations.bootstrap.MovingBlockBootstrapTransformer\", \"params\": {\"block_length\": 12, \"n_series\": 5, \"random_state\": 0}}}, \"forecaster\": {\"estimator\": {\"algorithm_id\": \"registered-forecasting-NaiveForecaster\", \"params\": {\"strategy\": \"last\", \"sp\": 12}}}, \"sp\": 12, \"random_state\": 0}, \"eval_params\": {\"horizon\": 12, \"context_window\": 36}, \"created_at\": \"2026-12-16T07:58:18.999760+00:00\", \"spec\": {\"task\": \"forecasting\", \"dataset_id\": \"airline\", \"algorithm_id\": \"registered-forecasting-BaggingForecaster\", \"preprocessor_id\": \"none\", \"params\": {\"horizon\": 12, \"bootstrap_transformer\": {\"estimator\": {\"module\": \"sktime.transformations.bootstrap.MovingBlockBootstrapTransformer\", \"params\": {\"block_length\": 12, \"n_series\": 5, \"random_state\": 0}}}, \"forecaster\": {\"estimator\": {\"algorithm_id\": \"registered-forecasting-NaiveForecaster\", \"params\": {\"strategy\": \"last\", \"sp\": 12}}}, \"sp\": 12, \"random_state\": 0, \"context_window\": 36}, \"preprocessor_params\": {}}, \"artifacts\": {\"model\": \"model.zip\", \"preprocessor\": null}}}, \"preprocessor\": {\"id\": \"none\", \"name\": \"Identity / none\", \"task\": \"all\", \"module\": null, \"enabled\": true, \"curated\": true, \"params\": {}}, \"duration_ms\": 12550.1, \"log\": [\"Selected dataset: Airline\", \"Selected preprocessor: Identity / none\", \"Selected model: bench-forecasting-bagging-airline-12 (sktime backend, algorithm: registered-forecasting-BaggingForecaster, created: 2026-12-16T07:58:18.999760+00:00)\", \"Loaded local forecasting dataset Airline (144 rows)\", \"Finished in 12550.1 ms\"]}, \"error\": null}\n"
+}

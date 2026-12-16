@@ -5888,7 +5888,7 @@
         "random_state": 0,
         "n_jobs": 1
       },
-      "train_command": "libraryts train --algorithm Arsenal --dataset italy-power-demand --model-id bench-classification-arsenal-italypowerdemand --param random_state=0 --param n_jobs=1",
+      "train_command": "libraryts train --algorithm Arsenal --dataset italy-power-demand --model-id bench-classification-arsenal-italypowerdemand --param random_state=0 --param n_jobs=1 --param contract_max_n_estimators=100 --param max_dilations_per_kernel=32 --param n_estimators=25 --param n_features_per_kernel=4 --param num_kernels=2000 --param time_limit_in_minutes=0",
       "run_command": "libraryts run --model-id bench-classification-arsenal-italypowerdemand --compact"
     },
     {
@@ -5917,7 +5917,7 @@
         "random_state": 0,
         "n_jobs": 32
       },
-      "train_command": "libraryts train --algorithm CanonicalIntervalForest --dataset ucr-coffee --model-id bench-classification-canonicalintervalforest-ucrcoffee --param random_state=0 --param n_jobs=32",
+      "train_command": "libraryts train --algorithm CanonicalIntervalForest --dataset ucr-coffee --model-id bench-classification-canonicalintervalforest-ucrcoffee --param random_state=0 --param n_jobs=32 --param att_subsample_size=8 --param min_interval=3 --param n_estimators=200",
       "run_command": "libraryts run --model-id bench-classification-canonicalintervalforest-ucrcoffee --compact"
     },
     {
@@ -5947,7 +5947,7 @@
         "random_state": 0,
         "n_jobs": 1
       },
-      "train_command": "libraryts train --algorithm ComposableTimeSeriesForestClassifier --dataset gunpoint --model-id bench-classification-composabletimeseriesforest-gunpoint --param n_estimators=200 --param random_state=0 --param n_jobs=1",
+      "train_command": "libraryts train --algorithm ComposableTimeSeriesForestClassifier --dataset gunpoint --model-id bench-classification-composabletimeseriesforest-gunpoint --param n_estimators=200 --param random_state=0 --param n_jobs=1 --param min_impurity_decrease=0 --param min_samples_leaf=1 --param min_samples_split=2 --param min_weight_fraction_leaf=0 --param verbose=0",
       "run_command": "libraryts run --model-id bench-classification-composabletimeseriesforest-gunpoint --compact"
     },
     {
@@ -5976,7 +5976,7 @@
         "random_state": 0,
         "n_jobs": 1
       },
-      "train_command": "libraryts train --algorithm ContractableBOSS --dataset italy-power-demand --model-id bench-classification-contractableboss-italypowerdemand --param random_state=0 --param n_jobs=1",
+      "train_command": "libraryts train --algorithm ContractableBOSS --dataset italy-power-demand --model-id bench-classification-contractableboss-italypowerdemand --param random_state=0 --param n_jobs=1 --param max_ensemble_size=50 --param max_win_len_prop=1 --param min_window=10 --param n_parameter_samples=250 --param time_limit_in_minutes=0",
       "run_command": "libraryts run --model-id bench-classification-contractableboss-italypowerdemand --compact"
     },
     {
@@ -6005,7 +6005,7 @@
         "random_state": 0,
         "n_jobs": 32
       },
-      "train_command": "libraryts train --algorithm DrCIF --dataset ucr-coffee --model-id bench-classification-drcif-ucrcoffee --param random_state=0 --param n_jobs=32",
+      "train_command": "libraryts train --algorithm DrCIF --dataset ucr-coffee --model-id bench-classification-drcif-ucrcoffee --param random_state=0 --param n_jobs=32 --param att_subsample_size=10 --param contract_max_n_estimators=500 --param min_interval=4 --param n_estimators=200 --param time_limit_in_minutes=0",
       "run_command": "libraryts run --model-id bench-classification-drcif-ucrcoffee --compact"
     },
     {
@@ -6035,7 +6035,7 @@
         "random_state": 0,
         "n_jobs": 16
       },
-      "train_command": "libraryts train --algorithm ElasticEnsemble --dataset ucr-chinatown --model-id bench-classification-elasticensemble-ucrchinatown --param proportion_of_param_options=0.1 --param random_state=0 --param n_jobs=16",
+      "train_command": "libraryts train --algorithm ElasticEnsemble --dataset ucr-chinatown --model-id bench-classification-elasticensemble-ucrchinatown --param proportion_of_param_options=0.1 --param random_state=0 --param n_jobs=16 --param proportion_train_for_test=1 --param proportion_train_in_param_finding=1 --param verbose=0",
       "run_command": "libraryts run --model-id bench-classification-elasticensemble-ucrchinatown --compact"
     },
     {
@@ -6065,7 +6065,7 @@
         "random_state": 0,
         "n_jobs": 32
       },
-      "train_command": "libraryts train --algorithm HIVECOTEV2 --dataset ucr-chinatown --model-id bench-classification-hivecotev2-ucrchinatown --param time_limit_in_minutes=4 --param random_state=0 --param n_jobs=32",
+      "train_command": "libraryts train --algorithm HIVECOTEV2 --dataset ucr-chinatown --model-id bench-classification-hivecotev2-ucrchinatown --param time_limit_in_minutes=4 --param random_state=0 --param n_jobs=32 --param verbose=0",
       "run_command": "libraryts run --model-id bench-classification-hivecotev2-ucrchinatown --compact"
     },
     {
@@ -6094,7 +6094,7 @@
         "random_state": 0,
         "n_jobs": 1
       },
-      "train_command": "libraryts train --algorithm MUSE --dataset ucr-basicmotions --model-id bench-classification-muse-ucrbasicmotions --param random_state=0 --param n_jobs=1",
+      "train_command": "libraryts train --algorithm MUSE --dataset ucr-basicmotions --model-id bench-classification-muse-ucrbasicmotions --param random_state=0 --param n_jobs=1 --param alphabet_size=4 --param p_threshold=0.05 --param window_inc=2",
       "run_command": "libraryts run --model-id bench-classification-muse-ucrbasicmotions --compact"
     },
     {
@@ -6123,7 +6123,7 @@
         "random_state": 0,
         "n_jobs": 32
       },
-      "train_command": "libraryts train --algorithm ProximityForest --dataset ucr-coffee --model-id bench-classification-proximityforest-ucrcoffee --param random_state=0 --param n_jobs=32",
+      "train_command": "libraryts train --algorithm ProximityForest --dataset ucr-coffee --model-id bench-classification-proximityforest-ucrcoffee --param random_state=0 --param n_jobs=32 --param n_estimators=100 --param n_stump_evaluations=5 --param verbosity=0",
       "run_command": "libraryts run --model-id bench-classification-proximityforest-ucrcoffee --compact"
     },
     {
@@ -6152,7 +6152,7 @@
         "random_state": 0,
         "n_jobs": 1
       },
-      "train_command": "libraryts train --algorithm ShapeletTransformClassifier --dataset italy-power-demand --model-id bench-classification-shapelettransform-italypowerdemand --param random_state=0 --param n_jobs=1",
+      "train_command": "libraryts train --algorithm ShapeletTransformClassifier --dataset italy-power-demand --model-id bench-classification-shapelettransform-italypowerdemand --param random_state=0 --param n_jobs=1 --param batch_size=100 --param n_shapelet_samples=10000 --param time_limit_in_minutes=0 --param transform_limit_in_minutes=0",
       "run_command": "libraryts run --model-id bench-classification-shapelettransform-italypowerdemand --compact"
     },
     {
@@ -6183,7 +6183,7 @@
         "activation_hidden": "sigmoid",
         "random_state": 0
       },
-      "train_command": "libraryts train --algorithm CNNClassifier --dataset italy-power-demand --model-id bench-classification-cnn-italypowerdemand --param n_epochs=500 --param batch_size=16 --param activation_hidden=sigmoid --param random_state=0",
+      "train_command": "libraryts train --algorithm CNNClassifier --dataset italy-power-demand --model-id bench-classification-cnn-italypowerdemand --param n_epochs=500 --param batch_size=16 --param activation_hidden=sigmoid --param random_state=0 --param avg_pool_size=3 --param kernel_size=7 --param n_conv_layers=2",
       "run_command": "libraryts run --model-id bench-classification-cnn-italypowerdemand --compact"
     },
     {
@@ -6243,7 +6243,7 @@
         "batch_size": 16,
         "random_state": 0
       },
-      "train_command": "libraryts train --algorithm MCDCNNClassifier --dataset italy-power-demand --model-id bench-classification-mcdcnn-italypowerdemand --param n_epochs=120 --param batch_size=16 --param random_state=0",
+      "train_command": "libraryts train --algorithm MCDCNNClassifier --dataset italy-power-demand --model-id bench-classification-mcdcnn-italypowerdemand --param n_epochs=120 --param batch_size=16 --param random_state=0 --param dense_units=732 --param kernel_size=5 --param pool_size=2",
       "run_command": "libraryts run --model-id bench-classification-mcdcnn-italypowerdemand --compact"
     },
     {
@@ -6333,7 +6333,7 @@
         "batch_size": 64,
         "random_state": 0
       },
-      "train_command": "libraryts train --algorithm InceptionTimeClassifier --dataset italy-power-demand --model-id bench-classification-inceptiontime-italypowerdemand --param n_epochs=300 --param batch_size=64 --param random_state=0",
+      "train_command": "libraryts train --algorithm InceptionTimeClassifier --dataset italy-power-demand --model-id bench-classification-inceptiontime-italypowerdemand --param n_epochs=300 --param batch_size=64 --param random_state=0 --param bottleneck_size=32 --param depth=6 --param kernel_size=40 --param n_filters=32",
       "run_command": "libraryts run --model-id bench-classification-inceptiontime-italypowerdemand --compact"
     },
     {
@@ -6363,7 +6363,7 @@
         "batch_size": 128,
         "random_state": 0
       },
-      "train_command": "libraryts train --algorithm LSTMFCNClassifier --dataset italy-power-demand --model-id bench-classification-lstmfcn-italypowerdemand --param n_epochs=300 --param batch_size=128 --param random_state=0",
+      "train_command": "libraryts train --algorithm LSTMFCNClassifier --dataset italy-power-demand --model-id bench-classification-lstmfcn-italypowerdemand --param n_epochs=300 --param batch_size=128 --param random_state=0 --param dropout=0.8 --param lstm_size=8 --param verbose=0",
       "run_command": "libraryts run --model-id bench-classification-lstmfcn-italypowerdemand --compact"
     },
     {
@@ -6393,7 +6393,7 @@
         "batch_size": 16,
         "random_state": 0
       },
-      "train_command": "libraryts train --algorithm CNTCClassifier --dataset italy-power-demand --model-id bench-classification-cntc-italypowerdemand --param n_epochs=300 --param batch_size=16 --param random_state=0",
+      "train_command": "libraryts train --algorithm CNTCClassifier --dataset italy-power-demand --model-id bench-classification-cntc-italypowerdemand --param n_epochs=300 --param batch_size=16 --param random_state=0 --param dense_size=64 --param lstm_size=8 --param rnn_size=64",
       "run_command": "libraryts run --model-id bench-classification-cntc-italypowerdemand --compact"
     },
     {
@@ -6425,7 +6425,7 @@
         "batch_size": 128,
         "random_state": 0
       },
-      "train_command": "libraryts train --algorithm GRUFCNNClassifier --dataset italy-power-demand --model-id bench-classification-grufcnn-italypowerdemand --param hidden_dim=8 --param gru_layers=1 --param num_epochs=150 --param batch_size=128 --param random_state=0",
+      "train_command": "libraryts train --algorithm GRUFCNNClassifier --dataset italy-power-demand --model-id bench-classification-grufcnn-italypowerdemand --param hidden_dim=8 --param gru_layers=1 --param num_epochs=150 --param batch_size=128 --param random_state=0 --param dropout=0 --param gru_dropout=0 --param lr=0.01",
       "run_command": "libraryts run --model-id bench-classification-grufcnn-italypowerdemand --compact"
     },
     {
@@ -6455,7 +6455,7 @@
         "batch_size": 8,
         "random_state": 0
       },
-      "train_command": "libraryts train --algorithm MACNNClassifier --dataset italy-power-demand --model-id bench-classification-macnn-italypowerdemand --param n_epochs=500 --param batch_size=8 --param random_state=0",
+      "train_command": "libraryts train --algorithm MACNNClassifier --dataset italy-power-demand --model-id bench-classification-macnn-italypowerdemand --param n_epochs=500 --param batch_size=8 --param random_state=0 --param pool_size=3 --param reduction=16 --param repeats=2 --param strides=2",
       "run_command": "libraryts run --model-id bench-classification-macnn-italypowerdemand --compact"
     },
     {
@@ -6485,7 +6485,7 @@
         "batch_size": 16,
         "random_state": 0
       },
-      "train_command": "libraryts train --algorithm TapNetClassifier --dataset ucr-basicmotions --model-id bench-classification-tapnet-ucrbasicmotions --param n_epochs=300 --param batch_size=16 --param random_state=0",
+      "train_command": "libraryts train --algorithm TapNetClassifier --dataset ucr-basicmotions --model-id bench-classification-tapnet-ucrbasicmotions --param n_epochs=300 --param batch_size=16 --param random_state=0 --param dilation=1 --param dropout=0.5 --param lstm_dropout=0.8",
       "run_command": "libraryts run --model-id bench-classification-tapnet-ucrbasicmotions --compact"
     },
     {
@@ -6521,7 +6521,7 @@
         "verbose": false,
         "random_state": 0
       },
-      "train_command": "libraryts train --algorithm MVTSTransformerClassifier --dataset ucr-uwavegesturelibrary --model-id bench-classification-mvtstransformer-ucruwavegesturelibrary --param d_model=64 --param n_heads=8 --param num_layers=1 --param dim_feedforward=256 --param norm=LayerNorm --param num_epochs=100 --param batch_size=32 --param verbose=False --param random_state=0",
+      "train_command": "libraryts train --algorithm MVTSTransformerClassifier --dataset ucr-uwavegesturelibrary --model-id bench-classification-mvtstransformer-ucruwavegesturelibrary --param d_model=64 --param n_heads=8 --param num_layers=1 --param dim_feedforward=256 --param norm=LayerNorm --param num_epochs=100 --param batch_size=32 --param verbose=False --param random_state=0 --param dropout=0.1 --param lr=0.001",
       "run_command": "libraryts run --model-id bench-classification-mvtstransformer-ucruwavegesturelibrary --compact"
     },
     {
@@ -6555,7 +6555,7 @@
         "device": "cpu",
         "random_state": 0
       },
-      "train_command": "libraryts train --algorithm ConvTimeNetClassifier --dataset ucr-epilepsy --model-id bench-classification-convtimenet-ucrepilepsy --param d_model=64 --param patch_size=8 --param patch_stride=4 --param num_epochs=100 --param batch_size=8 --param device=cpu --param random_state=0",
+      "train_command": "libraryts train --algorithm ConvTimeNetClassifier --dataset ucr-epilepsy --model-id bench-classification-convtimenet-ucrepilepsy --param d_model=64 --param patch_size=8 --param patch_stride=4 --param num_epochs=100 --param batch_size=8 --param device=cpu --param random_state=0 --param d_ff=128 --param dropout=0 --param dw_ks=3 --param lr=0.001",
       "run_command": "libraryts run --model-id bench-classification-convtimenet-ucrepilepsy --compact"
     },
     {
@@ -6585,7 +6585,7 @@
         "random_state": 0,
         "n_jobs": 32
       },
-      "train_command": "libraryts train --algorithm HIVECOTEV1 --dataset ucr-chinatown --model-id bench-classification-hivecotev1-ucrchinatown --param 'stc_params={\"transform_limit_in_minutes\":0.5}' --param random_state=0 --param n_jobs=32",
+      "train_command": "libraryts train --algorithm HIVECOTEV1 --dataset ucr-chinatown --model-id bench-classification-hivecotev1-ucrchinatown --param stc_params={\"transform_limit_in_minutes\":0.5} --param random_state=0 --param n_jobs=32 --param verbose=0",
       "run_command": "libraryts run --model-id bench-classification-hivecotev1-ucrchinatown --compact"
     },
     {
@@ -6598,7 +6598,7 @@
       "metrics": {
         "Accuracy": 0.911
       },
-      "settings": "UCR default train/test split (67/1029); AutonLab/MOMENT-1-large on CPU, epochs=1, batch_size=32, max_lr=0.0001",
+      "settings": "UCR default train/test split (67/1029); AutonLab/MOMENT-1-large on CPU, frozen encoder + 50-epoch linear head (batch_size=32, max_lr=0.01, train_val_split=0.0)",
       "source": {
         "title": "MOMENT: A Family of Open Time-series Foundation Models (Goswami et al.)",
         "venue": "ICML 2024 (arXiv:2402.03885)",
@@ -6609,14 +6609,16 @@
         "type": "absolute",
         "value": 0.04
       },
-      "notes": "Deviation (-0.4115): sktime MomentFMClassifier default epochs=1 linear-head fine-tuning (2 gradient steps with max_lr=1e-4 on 67 train series) vs paper's SVM fit on frozen MOMENT embeddings.",
+      "notes": "MOMENT-1-large linear probing on frozen embeddings (fixed upstream MomentFMClassifier input_mask wiring, masked patch pooling, per-batch OneCycleLR, and frozen-backbone embedding caching).",
       "spec_params": {
         "device": "cpu",
-        "epochs": 1,
+        "epochs": 50,
         "batch_size": 32,
-        "eval_batch_size": 64
+        "eval_batch_size": 128,
+        "max_lr": 0.01,
+        "train_val_split": 0.0
       },
-      "train_command": "libraryts train --algorithm MomentFMClassifier --dataset italy-power-demand --model-id bench-classification-momentfm-italypowerdemand --param device=cpu --param epochs=1 --param batch_size=32 --param eval_batch_size=64",
+      "train_command": "libraryts train --algorithm MomentFMClassifier --dataset italy-power-demand --model-id bench-classification-momentfm-italypowerdemand --param device=cpu --param epochs=50 --param batch_size=32 --param eval_batch_size=128 --param max_lr=0.01 --param train_val_split=0 --param head_dropout=0.1 --param max_norm=5 --param pct_start=0.3",
       "run_command": "libraryts run --model-id bench-classification-momentfm-italypowerdemand --compact"
     },
     {
@@ -6937,6 +6939,732 @@
       "metrics": {
         "Accuracy": 0.587949
       }
+    },
+    {
+      "id": "classification-dummy-unittest",
+      "algorithm": "registered-classification-DummyClassifier",
+      "algorithm_name": "DummyClassifier",
+      "dataset": "unit-test",
+      "dataset_name": "UnitTest (UCR)",
+      "window": "default split",
+      "metrics": {
+        "Accuracy": 0.545455
+      },
+      "settings": "LibraryTS baseline run of DummyClassifier on UnitTest (UCR).",
+      "source": {
+        "title": "libraryts baseline run (no public per-dataset values)",
+        "venue": "libraryts benchmark, this repository",
+        "url": "https://www.sktime.net/en/stable/api_reference/auto_generated/sktime.classification.dummy.DummyClassifier.html",
+        "locator": "Measured 2026-12-16 via `libraryts train` + `libraryts run --model-id bench-classification-dummy-unittest` on local catalog dataset; no public per-dataset values exist for this estimator/protocol"
+      },
+      "tolerance": {
+        "type": "absolute",
+        "value": 0.05
+      },
+      "notes": "Deterministic baseline verification of DummyClassifier compositor/estimator.",
+      "spec_params": {
+        "strategy": "prior"
+      },
+      "train_command": "libraryts train --algorithm registered-classification-DummyClassifier --dataset unit-test --model-id bench-classification-dummy-unittest --param strategy=prior",
+      "run_command": "libraryts run --model-id bench-classification-dummy-unittest --compact"
+    },
+    {
+      "id": "classification-bagging-unittest",
+      "algorithm": "registered-classification-BaggingClassifier",
+      "algorithm_name": "BaggingClassifier",
+      "dataset": "unit-test",
+      "dataset_name": "UnitTest (UCR)",
+      "window": "default split",
+      "metrics": {
+        "Accuracy": 0.818182
+      },
+      "settings": "LibraryTS baseline run of BaggingClassifier on UnitTest (UCR).",
+      "source": {
+        "title": "libraryts baseline run (no public per-dataset values)",
+        "venue": "libraryts benchmark, this repository",
+        "url": "https://www.sktime.net/en/stable/api_reference/auto_generated/sktime.classification.ensemble.BaggingClassifier.html",
+        "locator": "Measured 2026-12-16 via `libraryts train` + `libraryts run --model-id bench-classification-bagging-unittest` on local catalog dataset; no public per-dataset values exist for this estimator/protocol"
+      },
+      "tolerance": {
+        "type": "absolute",
+        "value": 0.05
+      },
+      "notes": "Deterministic baseline verification of BaggingClassifier compositor/estimator.",
+      "spec_params": {
+        "estimator": {
+          "estimator": {
+            "algorithm_id": "registered-classification-KNeighborsTimeSeriesClassifier",
+            "params": {
+              "distance": "euclidean"
+            }
+          }
+        },
+        "n_estimators": 5,
+        "random_state": 0
+      },
+      "train_command": "libraryts train --algorithm registered-classification-BaggingClassifier --dataset unit-test --model-id bench-classification-bagging-unittest --param estimator='{\"estimator\":{\"algorithm_id\":\"registered-classification-KNeighborsTimeSeriesClassifier\",\"params\":{\"distance\":\"euclidean\"}}}' --param n_estimators=5 --param random_state=0 --param n_features=1 --param n_samples=1",
+      "run_command": "libraryts run --model-id bench-classification-bagging-unittest --compact"
+    },
+    {
+      "id": "classification-columnensemble-unittest",
+      "algorithm": "registered-classification-ColumnEnsembleClassifier",
+      "algorithm_name": "ColumnEnsembleClassifier",
+      "dataset": "unit-test",
+      "dataset_name": "UnitTest (UCR)",
+      "window": "default split",
+      "metrics": {
+        "Accuracy": 0.863636
+      },
+      "settings": "LibraryTS baseline run of ColumnEnsembleClassifier on UnitTest (UCR).",
+      "source": {
+        "title": "libraryts baseline run (no public per-dataset values)",
+        "venue": "libraryts benchmark, this repository",
+        "url": "https://www.sktime.net/en/stable/api_reference/auto_generated/sktime.classification.compose.ColumnEnsembleClassifier.html",
+        "locator": "Measured 2026-12-16 via `libraryts train` + `libraryts run --model-id bench-classification-columnensemble-unittest` on local catalog dataset; no public per-dataset values exist for this estimator/protocol"
+      },
+      "tolerance": {
+        "type": "absolute",
+        "value": 0.05
+      },
+      "notes": "Deterministic baseline verification of ColumnEnsembleClassifier compositor/estimator.",
+      "spec_params": {
+        "estimators": [
+          {
+            "name": "knn",
+            "estimator": {
+              "algorithm_id": "registered-classification-KNeighborsTimeSeriesClassifier",
+              "params": {
+                "distance": "euclidean"
+              }
+            },
+            "columns": [
+              0
+            ]
+          }
+        ]
+      },
+      "train_command": "libraryts train --algorithm registered-classification-ColumnEnsembleClassifier --dataset unit-test --model-id bench-classification-columnensemble-unittest --param estimators='[{\"name\":\"knn\",\"estimator\":{\"algorithm_id\":\"registered-classification-KNeighborsTimeSeriesClassifier\",\"params\":{\"distance\":\"euclidean\"}},\"columns\":[0]}]'",
+      "run_command": "libraryts run --model-id bench-classification-columnensemble-unittest --compact"
+    },
+    {
+      "id": "classification-multiplex-unittest",
+      "algorithm": "registered-classification-MultiplexClassifier",
+      "algorithm_name": "MultiplexClassifier",
+      "dataset": "unit-test",
+      "dataset_name": "UnitTest (UCR)",
+      "window": "default split",
+      "metrics": {
+        "Accuracy": 0.863636
+      },
+      "settings": "LibraryTS baseline run of MultiplexClassifier on UnitTest (UCR).",
+      "source": {
+        "title": "libraryts baseline run (no public per-dataset values)",
+        "venue": "libraryts benchmark, this repository",
+        "url": "https://www.sktime.net/en/stable/api_reference/auto_generated/sktime.classification.compose.MultiplexClassifier.html",
+        "locator": "Measured 2026-12-16 via `libraryts train` + `libraryts run --model-id bench-classification-multiplex-unittest` on local catalog dataset; no public per-dataset values exist for this estimator/protocol"
+      },
+      "tolerance": {
+        "type": "absolute",
+        "value": 0.05
+      },
+      "notes": "Deterministic baseline verification of MultiplexClassifier compositor/estimator.",
+      "spec_params": {
+        "classifiers": [
+          {
+            "name": "knn",
+            "estimator": {
+              "algorithm_id": "registered-classification-KNeighborsTimeSeriesClassifier",
+              "params": {
+                "distance": "euclidean"
+              }
+            }
+          },
+          {
+            "name": "dummy",
+            "estimator": {
+              "algorithm_id": "registered-classification-DummyClassifier"
+            }
+          }
+        ],
+        "selected_classifier": "knn"
+      },
+      "train_command": "libraryts train --algorithm registered-classification-MultiplexClassifier --dataset unit-test --model-id bench-classification-multiplex-unittest --param classifiers='[{\"name\":\"knn\",\"estimator\":{\"algorithm_id\":\"registered-classification-KNeighborsTimeSeriesClassifier\",\"params\":{\"distance\":\"euclidean\"}}},{\"name\":\"dummy\",\"estimator\":{\"algorithm_id\":\"registered-classification-DummyClassifier\"}}]' --param selected_classifier=knn",
+      "run_command": "libraryts run --model-id bench-classification-multiplex-unittest --compact"
+    },
+    {
+      "id": "classification-probearly-unittest",
+      "algorithm": "registered-classification-ProbabilityThresholdEarlyClassifier",
+      "algorithm_name": "ProbabilityThresholdEarlyClassifier",
+      "dataset": "unit-test",
+      "dataset_name": "UnitTest (UCR)",
+      "window": "default split",
+      "metrics": {
+        "Accuracy": 0.863636
+      },
+      "settings": "LibraryTS baseline run of ProbabilityThresholdEarlyClassifier on UnitTest (UCR).",
+      "source": {
+        "title": "libraryts baseline run (no public per-dataset values)",
+        "venue": "libraryts benchmark, this repository",
+        "url": "https://www.sktime.net/en/stable/api_reference/auto_generated/sktime.classification.early_classification.ProbabilityThresholdEarlyClassifier.html",
+        "locator": "Measured 2026-12-16 via `libraryts train` + `libraryts run --model-id bench-classification-probearly-unittest` on local catalog dataset; no public per-dataset values exist for this estimator/protocol"
+      },
+      "tolerance": {
+        "type": "absolute",
+        "value": 0.05
+      },
+      "notes": "Deterministic baseline verification of ProbabilityThresholdEarlyClassifier compositor/estimator.",
+      "spec_params": {
+        "estimator": {
+          "estimator": {
+            "algorithm_id": "registered-classification-TimeSeriesForestClassifier",
+            "params": {
+              "n_estimators": 10,
+              "random_state": 0
+            }
+          }
+        },
+        "random_state": 0
+      },
+      "train_command": "libraryts train --algorithm registered-classification-ProbabilityThresholdEarlyClassifier --dataset unit-test --model-id bench-classification-probearly-unittest --param estimator='{\"estimator\":{\"algorithm_id\":\"registered-classification-TimeSeriesForestClassifier\",\"params\":{\"n_estimators\":10,\"random_state\":0}}}' --param random_state=0 --param consecutive_predictions=1 --param n_jobs=1 --param probability_threshold=0.85",
+      "run_command": "libraryts run --model-id bench-classification-probearly-unittest --compact"
+    },
+    {
+      "id": "classification-sklearnpipeline-unittest",
+      "algorithm": "registered-classification-SklearnClassifierPipeline",
+      "algorithm_name": "SklearnClassifierPipeline",
+      "dataset": "unit-test",
+      "dataset_name": "UnitTest (UCR)",
+      "window": "default split",
+      "metrics": {
+        "Accuracy": 0.818182
+      },
+      "settings": "LibraryTS baseline run of SklearnClassifierPipeline on UnitTest (UCR).",
+      "source": {
+        "title": "libraryts baseline run (no public per-dataset values)",
+        "venue": "libraryts benchmark, this repository",
+        "url": "https://www.sktime.net/en/stable/api_reference/auto_generated/sktime.classification.compose.SklearnClassifierPipeline.html",
+        "locator": "Measured 2026-12-16 via `libraryts train` + `libraryts run --model-id bench-classification-sklearnpipeline-unittest` on local catalog dataset; no public per-dataset values exist for this estimator/protocol"
+      },
+      "tolerance": {
+        "type": "absolute",
+        "value": 0.05
+      },
+      "notes": "Deterministic baseline verification of SklearnClassifierPipeline compositor/estimator.",
+      "spec_params": {
+        "classifier": {
+          "estimator": {
+            "module": "sklearn.ensemble.RandomForestClassifier",
+            "params": {
+              "n_estimators": 20,
+              "random_state": 0
+            }
+          }
+        },
+        "transformers": [
+          {
+            "estimator": {
+              "module": "sktime.transformations.series.summarize.SummaryTransformer"
+            }
+          }
+        ]
+      },
+      "train_command": "libraryts train --algorithm registered-classification-SklearnClassifierPipeline --dataset unit-test --model-id bench-classification-sklearnpipeline-unittest --param classifier='{\"estimator\":{\"module\":\"sklearn.ensemble.RandomForestClassifier\",\"params\":{\"n_estimators\":20,\"random_state\":0}}}' --param transformers='[{\"estimator\":{\"module\":\"sktime.transformations.series.summarize.SummaryTransformer\"}}]'",
+      "run_command": "libraryts run --model-id bench-classification-sklearnpipeline-unittest --compact"
+    },
+    {
+      "id": "classification-tscgridsearch-unittest",
+      "algorithm": "registered-classification-TSCGridSearchCV",
+      "algorithm_name": "TSCGridSearchCV",
+      "dataset": "unit-test",
+      "dataset_name": "UnitTest (UCR)",
+      "window": "default split",
+      "metrics": {
+        "Accuracy": 0.863636
+      },
+      "settings": "LibraryTS baseline run of TSCGridSearchCV on UnitTest (UCR).",
+      "source": {
+        "title": "libraryts baseline run (no public per-dataset values)",
+        "venue": "libraryts benchmark, this repository",
+        "url": "https://www.sktime.net/en/stable/api_reference/auto_generated/sktime.classification.model_selection.TSCGridSearchCV.html",
+        "locator": "Measured 2026-12-16 via `libraryts train` + `libraryts run --model-id bench-classification-tscgridsearch-unittest` on local catalog dataset; no public per-dataset values exist for this estimator/protocol"
+      },
+      "tolerance": {
+        "type": "absolute",
+        "value": 0.05
+      },
+      "notes": "Deterministic baseline verification of TSCGridSearchCV compositor/estimator.",
+      "spec_params": {
+        "estimator": {
+          "estimator": {
+            "algorithm_id": "registered-classification-KNeighborsTimeSeriesClassifier",
+            "params": {
+              "distance": "euclidean"
+            }
+          }
+        },
+        "param_grid": {
+          "n_neighbors": [
+            1,
+            3
+          ]
+        },
+        "cv": 2
+      },
+      "train_command": "libraryts train --algorithm registered-classification-TSCGridSearchCV --dataset unit-test --model-id bench-classification-tscgridsearch-unittest --param estimator='{\"estimator\":{\"algorithm_id\":\"registered-classification-KNeighborsTimeSeriesClassifier\",\"params\":{\"distance\":\"euclidean\"}}}' --param param_grid='{\"n_neighbors\":[1,3]}' --param cv=2 --param verbose=0",
+      "run_command": "libraryts run --model-id bench-classification-tscgridsearch-unittest --compact"
+    },
+    {
+      "id": "classification-weightedensemble-unittest",
+      "algorithm": "registered-classification-WeightedEnsembleClassifier",
+      "algorithm_name": "WeightedEnsembleClassifier",
+      "dataset": "unit-test",
+      "dataset_name": "UnitTest (UCR)",
+      "window": "default split",
+      "metrics": {
+        "Accuracy": 0.863636
+      },
+      "settings": "LibraryTS baseline run of WeightedEnsembleClassifier on UnitTest (UCR).",
+      "source": {
+        "title": "libraryts baseline run (no public per-dataset values)",
+        "venue": "libraryts benchmark, this repository",
+        "url": "https://www.sktime.net/en/stable/api_reference/auto_generated/sktime.classification.ensemble.WeightedEnsembleClassifier.html",
+        "locator": "Measured 2026-12-16 via `libraryts train` + `libraryts run --model-id bench-classification-weightedensemble-unittest` on local catalog dataset; no public per-dataset values exist for this estimator/protocol"
+      },
+      "tolerance": {
+        "type": "absolute",
+        "value": 0.05
+      },
+      "notes": "Deterministic baseline verification of WeightedEnsembleClassifier compositor/estimator.",
+      "spec_params": {
+        "classifiers": [
+          {
+            "name": "knn1",
+            "estimator": {
+              "algorithm_id": "registered-classification-KNeighborsTimeSeriesClassifier",
+              "params": {
+                "n_neighbors": 1,
+                "distance": "euclidean"
+              }
+            }
+          },
+          {
+            "name": "knn3",
+            "estimator": {
+              "algorithm_id": "registered-classification-KNeighborsTimeSeriesClassifier",
+              "params": {
+                "n_neighbors": 3,
+                "distance": "euclidean"
+              }
+            }
+          }
+        ],
+        "weights": [
+          1.0,
+          1.0
+        ]
+      },
+      "train_command": "libraryts train --algorithm registered-classification-WeightedEnsembleClassifier --dataset unit-test --model-id bench-classification-weightedensemble-unittest --param classifiers='[{\"name\":\"knn1\",\"estimator\":{\"algorithm_id\":\"registered-classification-KNeighborsTimeSeriesClassifier\",\"params\":{\"n_neighbors\":1,\"distance\":\"euclidean\"}}},{\"name\":\"knn3\",\"estimator\":{\"algorithm_id\":\"registered-classification-KNeighborsTimeSeriesClassifier\",\"params\":{\"n_neighbors\":3,\"distance\":\"euclidean\"}}}]' --param weights='[1.0,1.0]'",
+      "run_command": "libraryts run --model-id bench-classification-weightedensemble-unittest --compact"
+    },
+    {
+      "id": "classification-classifierpipeline-unittest",
+      "algorithm": "registered-classification-ClassifierPipeline",
+      "algorithm_name": "ClassifierPipeline",
+      "dataset": "unit-test",
+      "dataset_name": "UnitTest (UCR)",
+      "window": "default split",
+      "metrics": {
+        "Accuracy": 0.863636
+      },
+      "settings": "LibraryTS baseline run of ClassifierPipeline on UnitTest (UCR).",
+      "source": {
+        "title": "libraryts baseline run (no public per-dataset values)",
+        "venue": "libraryts benchmark, this repository",
+        "url": "https://www.sktime.net/en/stable/api_reference/auto_generated/sktime.classification.compose.ClassifierPipeline.html",
+        "locator": "Measured 2026-12-16 via `libraryts train` + `libraryts run --model-id bench-classification-classifierpipeline-unittest` on local catalog dataset; no public per-dataset values exist for this estimator/protocol"
+      },
+      "tolerance": {
+        "type": "absolute",
+        "value": 0.05
+      },
+      "notes": "Deterministic baseline verification of ClassifierPipeline compositor/estimator.",
+      "spec_params": {
+        "classifier": {
+          "estimator": {
+            "algorithm_id": "registered-classification-KNeighborsTimeSeriesClassifier",
+            "params": {
+              "distance": "euclidean"
+            }
+          }
+        },
+        "transformers": [
+          {
+            "estimator": {
+              "module": "sktime.transformations.series.exponent.ExponentTransformer",
+              "params": {
+                "power": 1.0
+              }
+            }
+          }
+        ]
+      },
+      "train_command": "libraryts train --algorithm registered-classification-ClassifierPipeline --dataset unit-test --model-id bench-classification-classifierpipeline-unittest --param classifier='{\"estimator\":{\"algorithm_id\":\"registered-classification-KNeighborsTimeSeriesClassifier\",\"params\":{\"distance\":\"euclidean\"}}}' --param transformers='[{\"estimator\":{\"module\":\"sktime.transformations.series.exponent.ExponentTransformer\",\"params\":{\"power\":1.0}}}]'",
+      "run_command": "libraryts run --model-id bench-classification-classifierpipeline-unittest --compact"
+    },
+    {
+      "id": "classification-bossvspyts-unittest",
+      "algorithm": "registered-classification-BOSSVSClassifierPyts",
+      "algorithm_name": "BOSSVSClassifierPyts",
+      "dataset": "unit-test",
+      "dataset_name": "UnitTest (UCR)",
+      "window": "default split",
+      "metrics": {
+        "Accuracy": 0.818182
+      },
+      "settings": "LibraryTS baseline run of BOSSVSClassifierPyts on UnitTest (UCR).",
+      "source": {
+        "title": "libraryts baseline run (no public per-dataset values)",
+        "venue": "libraryts benchmark, this repository",
+        "url": "https://www.sktime.net/en/stable/api_reference/auto_generated/sktime.classification.dictionary_based.BOSSVSClassifierPyts.html",
+        "locator": "Measured 2026-12-16 via `libraryts train` + `libraryts run --model-id bench-classification-bossvspyts-unittest` on local catalog dataset; no public per-dataset values exist for this estimator/protocol"
+      },
+      "tolerance": {
+        "type": "absolute",
+        "value": 0.05
+      },
+      "notes": "Baseline verification of BOSSVSClassifierPyts (optional soft dependency unlocked).",
+      "spec_params": {
+        "window_size": 8
+      },
+      "train_command": "libraryts train --algorithm registered-classification-BOSSVSClassifierPyts --dataset unit-test --model-id bench-classification-bossvspyts-unittest --param window_size=8 --param n_bins=4 --param window_step=1 --param word_size=4",
+      "run_command": "libraryts run --model-id bench-classification-bossvspyts-unittest --compact"
+    },
+    {
+      "id": "classification-knnpyts-unittest",
+      "algorithm": "registered-classification-KNeighborsTimeSeriesClassifierPyts",
+      "algorithm_name": "KNeighborsTimeSeriesClassifierPyts",
+      "dataset": "unit-test",
+      "dataset_name": "UnitTest (UCR)",
+      "window": "default split",
+      "metrics": {
+        "Accuracy": 0.863636
+      },
+      "settings": "LibraryTS baseline run of KNeighborsTimeSeriesClassifierPyts on UnitTest (UCR).",
+      "source": {
+        "title": "libraryts baseline run (no public per-dataset values)",
+        "venue": "libraryts benchmark, this repository",
+        "url": "https://www.sktime.net/en/stable/api_reference/auto_generated/sktime.classification.distance_based.KNeighborsTimeSeriesClassifierPyts.html",
+        "locator": "Measured 2026-12-16 via `libraryts train` + `libraryts run --model-id bench-classification-knnpyts-unittest` on local catalog dataset; no public per-dataset values exist for this estimator/protocol"
+      },
+      "tolerance": {
+        "type": "absolute",
+        "value": 0.05
+      },
+      "notes": "Baseline verification of KNeighborsTimeSeriesClassifierPyts (optional soft dependency unlocked).",
+      "spec_params": {
+        "n_neighbors": 1
+      },
+      "train_command": "libraryts train --algorithm registered-classification-KNeighborsTimeSeriesClassifierPyts --dataset unit-test --model-id bench-classification-knnpyts-unittest --param n_neighbors=1 --param leaf_size=30 --param n_jobs=1 --param p=2",
+      "run_command": "libraryts run --model-id bench-classification-knnpyts-unittest --compact"
+    },
+    {
+      "id": "classification-shapeletpyts-unittest",
+      "algorithm": "registered-classification-ShapeletLearningClassifierPyts",
+      "algorithm_name": "ShapeletLearningClassifierPyts",
+      "dataset": "unit-test",
+      "dataset_name": "UnitTest (UCR)",
+      "window": "default split",
+      "metrics": {
+        "Accuracy": 0.772727
+      },
+      "settings": "LibraryTS baseline run of ShapeletLearningClassifierPyts on UnitTest (UCR).",
+      "source": {
+        "title": "libraryts baseline run (no public per-dataset values)",
+        "venue": "libraryts benchmark, this repository",
+        "url": "https://www.sktime.net/en/stable/api_reference/auto_generated/sktime.classification.shapelet_based.ShapeletLearningClassifierPyts.html",
+        "locator": "Measured 2026-12-16 via `libraryts train` + `libraryts run --model-id bench-classification-shapeletpyts-unittest` on local catalog dataset; no public per-dataset values exist for this estimator/protocol"
+      },
+      "tolerance": {
+        "type": "absolute",
+        "value": 0.1
+      },
+      "notes": "Baseline verification of ShapeletLearningClassifierPyts (optional soft dependency unlocked).",
+      "spec_params": {
+        "max_iter": 20,
+        "random_state": 0
+      },
+      "train_command": "libraryts train --algorithm registered-classification-ShapeletLearningClassifierPyts --dataset unit-test --model-id bench-classification-shapeletpyts-unittest --param max_iter=20 --param random_state=0 --param C=1000 --param alpha=-100 --param intercept_scaling=1 --param learning_rate=1 --param min_shapelet_length=0.1 --param n_shapelets_per_size=0.2 --param shapelet_scale=3 --param tol=0.001 --param verbose=0",
+      "run_command": "libraryts run --model-id bench-classification-shapeletpyts-unittest --compact"
+    },
+    {
+      "id": "classification-knntslearn-unittest",
+      "algorithm": "registered-classification-KNeighborsTimeSeriesClassifierTslearn",
+      "algorithm_name": "KNeighborsTimeSeriesClassifierTslearn",
+      "dataset": "unit-test",
+      "dataset_name": "UnitTest (UCR)",
+      "window": "default split",
+      "metrics": {
+        "Accuracy": 0.863636
+      },
+      "settings": "LibraryTS baseline run of KNeighborsTimeSeriesClassifierTslearn on UnitTest (UCR).",
+      "source": {
+        "title": "libraryts baseline run (no public per-dataset values)",
+        "venue": "libraryts benchmark, this repository",
+        "url": "https://www.sktime.net/en/stable/api_reference/auto_generated/sktime.classification.distance_based.KNeighborsTimeSeriesClassifierTslearn.html",
+        "locator": "Measured 2026-12-16 via `libraryts train` + `libraryts run --model-id bench-classification-knntslearn-unittest` on local catalog dataset; no public per-dataset values exist for this estimator/protocol"
+      },
+      "tolerance": {
+        "type": "absolute",
+        "value": 0.05
+      },
+      "notes": "Baseline verification of KNeighborsTimeSeriesClassifierTslearn (optional soft dependency unlocked).",
+      "spec_params": {
+        "n_neighbors": 1,
+        "metric": "euclidean"
+      },
+      "train_command": "libraryts train --algorithm registered-classification-KNeighborsTimeSeriesClassifierTslearn --dataset unit-test --model-id bench-classification-knntslearn-unittest --param n_neighbors=1 --param metric=euclidean --param verbose=0",
+      "run_command": "libraryts run --model-id bench-classification-knntslearn-unittest --compact"
+    },
+    {
+      "id": "classification-shapelettslearn-unittest",
+      "algorithm": "registered-classification-ShapeletLearningClassifierTslearn",
+      "algorithm_name": "ShapeletLearningClassifierTslearn",
+      "dataset": "unit-test",
+      "dataset_name": "UnitTest (UCR)",
+      "window": "default split",
+      "metrics": {
+        "Accuracy": 0.590909
+      },
+      "settings": "LibraryTS baseline run of ShapeletLearningClassifierTslearn on UnitTest (UCR).",
+      "source": {
+        "title": "libraryts baseline run (no public per-dataset values)",
+        "venue": "libraryts benchmark, this repository",
+        "url": "https://www.sktime.net/en/stable/api_reference/auto_generated/sktime.classification.shapelet_based.ShapeletLearningClassifierTslearn.html",
+        "locator": "Measured 2026-12-16 via `libraryts train` + `libraryts run --model-id bench-classification-shapelettslearn-unittest` on local catalog dataset; no public per-dataset values exist for this estimator/protocol"
+      },
+      "tolerance": {
+        "type": "absolute",
+        "value": 0.1
+      },
+      "notes": "Baseline verification of ShapeletLearningClassifierTslearn (optional soft dependency unlocked).",
+      "spec_params": {
+        "max_iter": 10,
+        "random_state": 0
+      },
+      "train_command": "libraryts train --algorithm registered-classification-ShapeletLearningClassifierTslearn --dataset unit-test --model-id bench-classification-shapelettslearn-unittest --param max_iter=10 --param random_state=0 --param batch_size=256 --param shapelet_length=0.15 --param total_lengths=3 --param verbose=0 --param weight_regularizer=0",
+      "run_command": "libraryts run --model-id bench-classification-shapelettslearn-unittest --compact"
+    },
+    {
+      "id": "classification-svctslearn-unittest",
+      "algorithm": "registered-classification-TimeSeriesSVCTslearn",
+      "algorithm_name": "TimeSeriesSVCTslearn",
+      "dataset": "unit-test",
+      "dataset_name": "UnitTest (UCR)",
+      "window": "default split",
+      "metrics": {
+        "Accuracy": 0.454545
+      },
+      "settings": "LibraryTS baseline run of TimeSeriesSVCTslearn on UnitTest (UCR).",
+      "source": {
+        "title": "libraryts baseline run (no public per-dataset values)",
+        "venue": "libraryts benchmark, this repository",
+        "url": "https://www.sktime.net/en/stable/api_reference/auto_generated/sktime.classification.kernel_based.TimeSeriesSVCTslearn.html",
+        "locator": "Measured 2026-12-16 via `libraryts train` + `libraryts run --model-id bench-classification-svctslearn-unittest` on local catalog dataset; no public per-dataset values exist for this estimator/protocol"
+      },
+      "tolerance": {
+        "type": "absolute",
+        "value": 0.05
+      },
+      "notes": "Baseline verification of TimeSeriesSVCTslearn (optional soft dependency unlocked).",
+      "spec_params": {
+        "kernel": "rbf",
+        "random_state": 0
+      },
+      "train_command": "libraryts train --algorithm registered-classification-TimeSeriesSVCTslearn --dataset unit-test --model-id bench-classification-svctslearn-unittest --param kernel=rbf --param random_state=0 --param C=1 --param cache_size=200 --param coef0=0 --param degree=3 --param max_iter=-1 --param tol=0.001 --param verbose=0",
+      "run_command": "libraryts run --model-id bench-classification-svctslearn-unittest --compact"
+    },
+    {
+      "id": "classification-tsfresh-unittest",
+      "algorithm": "registered-classification-TSFreshClassifier",
+      "algorithm_name": "TSFreshClassifier",
+      "dataset": "unit-test",
+      "dataset_name": "UnitTest (UCR)",
+      "window": "default split",
+      "metrics": {
+        "Accuracy": 0.818182
+      },
+      "settings": "LibraryTS baseline run of TSFreshClassifier on UnitTest (UCR).",
+      "source": {
+        "title": "libraryts baseline run (no public per-dataset values)",
+        "venue": "libraryts benchmark, this repository",
+        "url": "https://www.sktime.net/en/stable/api_reference/auto_generated/sktime.classification.feature_based.TSFreshClassifier.html",
+        "locator": "Measured 2026-12-16 via `libraryts train` + `libraryts run --model-id bench-classification-tsfresh-unittest` on local catalog dataset; no public per-dataset values exist for this estimator/protocol"
+      },
+      "tolerance": {
+        "type": "absolute",
+        "value": 0.05
+      },
+      "notes": "Baseline verification of TSFreshClassifier (optional soft dependency unlocked).",
+      "spec_params": {
+        "default_fc_parameters": "minimal"
+      },
+      "train_command": "libraryts train --algorithm registered-classification-TSFreshClassifier --dataset unit-test --model-id bench-classification-tsfresh-unittest --param default_fc_parameters=minimal --param n_jobs=1 --param verbose=0",
+      "run_command": "libraryts run --model-id bench-classification-tsfresh-unittest --compact"
+    },
+    {
+      "id": "classification-freshprince-italypowerdemand",
+      "algorithm": "registered-classification-FreshPRINCE",
+      "algorithm_name": "FreshPRINCE",
+      "dataset": "italy-power-demand",
+      "dataset_name": "ItalyPowerDemand (UCR)",
+      "window": "default split",
+      "metrics": {
+        "Accuracy": 0.701652
+      },
+      "settings": "LibraryTS baseline run of FreshPRINCE on ItalyPowerDemand (UCR).",
+      "source": {
+        "title": "libraryts baseline run (no public per-dataset values)",
+        "venue": "libraryts benchmark, this repository",
+        "url": "https://www.sktime.net/en/stable/api_reference.html#FreshPRINCE",
+        "locator": "Measured 2026-12-16 via `libraryts train` + `libraryts run --model-id bench-classification-freshprince-italypowerdemand` on local catalog dataset; no public per-dataset values exist for this estimator/protocol"
+      },
+      "tolerance": {
+        "type": "absolute",
+        "value": 0.05
+      },
+      "notes": "Baseline verification of FreshPRINCE natively adapted to LibraryTS's fixed Python 3.12 runtime environment.",
+      "spec_params": {
+        "default_fc_parameters": "minimal",
+        "n_estimators": 20,
+        "random_state": 0
+      },
+      "train_command": "libraryts train --algorithm registered-classification-FreshPRINCE --dataset italy-power-demand --model-id bench-classification-freshprince-italypowerdemand --param default_fc_parameters=minimal --param n_estimators=20 --param random_state=0 --param n_jobs=1 --param verbose=0",
+      "run_command": "libraryts run --model-id bench-classification-freshprince-italypowerdemand --compact"
+    },
+    {
+      "id": "classification-mrseql-italypowerdemand",
+      "algorithm": "registered-classification-MrSEQL",
+      "algorithm_name": "MrSEQL",
+      "dataset": "italy-power-demand",
+      "dataset_name": "ItalyPowerDemand (UCR)",
+      "window": "default split",
+      "metrics": {
+        "Accuracy": 0.884354
+      },
+      "settings": "LibraryTS baseline run of MrSEQL on ItalyPowerDemand (UCR).",
+      "source": {
+        "title": "libraryts baseline run (no public per-dataset values)",
+        "venue": "libraryts benchmark, this repository",
+        "url": "https://www.sktime.net/en/stable/api_reference.html#MrSEQL",
+        "locator": "Measured 2026-12-16 via `libraryts train` + `libraryts run --model-id bench-classification-mrseql-italypowerdemand` on local catalog dataset; no public per-dataset values exist for this estimator/protocol"
+      },
+      "tolerance": {
+        "type": "absolute",
+        "value": 0.05
+      },
+      "notes": "Baseline verification of MrSEQL natively adapted to LibraryTS's fixed Python 3.12 runtime environment.",
+      "spec_params": {},
+      "train_command": "libraryts train --algorithm registered-classification-MrSEQL --dataset italy-power-demand --model-id bench-classification-mrseql-italypowerdemand ",
+      "run_command": "libraryts run --model-id bench-classification-mrseql-italypowerdemand --compact"
+    },
+    {
+      "id": "classification-mrsqm-italypowerdemand",
+      "algorithm": "registered-classification-MrSQM",
+      "algorithm_name": "MrSQM",
+      "dataset": "italy-power-demand",
+      "dataset_name": "ItalyPowerDemand (UCR)",
+      "window": "default split",
+      "metrics": {
+        "Accuracy": 0.813411
+      },
+      "settings": "LibraryTS baseline run of MrSQM on ItalyPowerDemand (UCR).",
+      "source": {
+        "title": "libraryts baseline run (no public per-dataset values)",
+        "venue": "libraryts benchmark, this repository",
+        "url": "https://www.sktime.net/en/stable/api_reference.html#MrSQM",
+        "locator": "Measured 2026-12-16 via `libraryts train` + `libraryts run --model-id bench-classification-mrsqm-italypowerdemand` on local catalog dataset; no public per-dataset values exist for this estimator/protocol"
+      },
+      "tolerance": {
+        "type": "absolute",
+        "value": 0.05
+      },
+      "notes": "Baseline verification of MrSQM natively adapted to LibraryTS's fixed Python 3.12 runtime environment.",
+      "spec_params": {
+        "random_state": 0
+      },
+      "train_command": "libraryts train --algorithm registered-classification-MrSQM --dataset italy-power-demand --model-id bench-classification-mrsqm-italypowerdemand --param random_state=0 --param features_per_rep=500 --param nsax=1 --param nsfa=0 --param selection_per_rep=2000",
+      "run_command": "libraryts run --model-id bench-classification-mrsqm-italypowerdemand --compact"
+    },
+    {
+      "id": "classification-signatureclf-italypowerdemand",
+      "algorithm": "registered-classification-SignatureClassifier",
+      "algorithm_name": "SignatureClassifier",
+      "dataset": "italy-power-demand",
+      "dataset_name": "ItalyPowerDemand (UCR)",
+      "window": "default split",
+      "metrics": {
+        "Accuracy": 0.939747
+      },
+      "settings": "LibraryTS baseline run of SignatureClassifier on ItalyPowerDemand (UCR).",
+      "source": {
+        "title": "libraryts baseline run (no public per-dataset values)",
+        "venue": "libraryts benchmark, this repository",
+        "url": "https://www.sktime.net/en/stable/api_reference.html#SignatureClassifier",
+        "locator": "Measured 2026-12-16 via `libraryts train` + `libraryts run --model-id bench-classification-signatureclf-italypowerdemand` on local catalog dataset; no public per-dataset values exist for this estimator/protocol"
+      },
+      "tolerance": {
+        "type": "absolute",
+        "value": 0.05
+      },
+      "notes": "Baseline verification of SignatureClassifier natively adapted to LibraryTS's fixed Python 3.12 runtime environment.",
+      "spec_params": {
+        "depth": 3,
+        "random_state": 0
+      },
+      "train_command": "libraryts train --algorithm registered-classification-SignatureClassifier --dataset italy-power-demand --model-id bench-classification-signatureclf-italypowerdemand --param depth=3 --param random_state=0 --param window_depth=3",
+      "run_command": "libraryts run --model-id bench-classification-signatureclf-italypowerdemand --compact"
+    },
+    {
+      "id": "classification-tscoptcv-italypowerdemand",
+      "algorithm": "registered-classification-TSCOptCV",
+      "algorithm_name": "TSCOptCV",
+      "dataset": "italy-power-demand",
+      "dataset_name": "ItalyPowerDemand (UCR)",
+      "window": "default split",
+      "metrics": {
+        "Accuracy": 0.956268
+      },
+      "settings": "LibraryTS baseline run of TSCOptCV on ItalyPowerDemand (UCR).",
+      "source": {
+        "title": "libraryts baseline run (no public per-dataset values)",
+        "venue": "libraryts benchmark, this repository",
+        "url": "https://www.sktime.net/en/stable/api_reference.html#TSCOptCV",
+        "locator": "Measured 2026-12-16 via `libraryts train` + `libraryts run --model-id bench-classification-tscoptcv-italypowerdemand` on local catalog dataset; no public per-dataset values exist for this estimator/protocol"
+      },
+      "tolerance": {
+        "type": "absolute",
+        "value": 0.05
+      },
+      "notes": "Baseline verification of TSCOptCV natively adapted to LibraryTS's fixed Python 3.12 runtime environment.",
+      "spec_params": {
+        "estimator": {
+          "estimator": {
+            "algorithm_id": "registered-classification-KNeighborsTimeSeriesClassifier",
+            "params": {
+              "distance": "euclidean"
+            }
+          }
+        },
+        "optimizer": {
+          "n_neighbors": [
+            1,
+            3
+          ]
+        },
+        "cv": 2
+      },
+      "train_command": "libraryts train --algorithm registered-classification-TSCOptCV --dataset italy-power-demand --model-id bench-classification-tscoptcv-italypowerdemand --param estimator='{\"estimator\":{\"algorithm_id\":\"registered-classification-KNeighborsTimeSeriesClassifier\",\"params\":{\"distance\":\"euclidean\"}}}' --param optimizer='{\"n_neighbors\":[1,3]}' --param cv=2",
+      "run_command": "libraryts run --model-id bench-classification-tscoptcv-italypowerdemand --compact"
     }
   ]
 }

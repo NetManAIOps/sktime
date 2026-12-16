@@ -1,0 +1,29 @@
+{
+  "id": "classification-dummy-unittest",
+  "task": "classification",
+  "ran_at": "2026-12-16T07:54:20.910736+00:00",
+  "train_command": "libraryts train --algorithm registered-classification-DummyClassifier --dataset unit-test --model-id bench-classification-dummy-unittest --param strategy=prior",
+  "run_command": "libraryts run --model-id bench-classification-dummy-unittest --compact",
+  "python": "/opt/sktime-venv/bin/python",
+  "returncode": 0,
+  "duration_s": 27.53,
+  "values": {
+    "Accuracy": 0.5454545454545454
+  },
+  "per_metric": {
+    "Accuracy": {
+      "gt": 0.545455,
+      "value": 0.5454545454545454,
+      "delta": -0.0,
+      "delta_rel": 1e-06,
+      "status": "reproduced"
+    }
+  },
+  "status": "reproduced",
+  "metrics": {
+    "Accuracy": 0.5454545454545454,
+    "Macro F1": 0.35294117647058826
+  },
+  "error": null,
+  "stdout_tail": "er (trained: bench-classification-dummy-unittest).\", \"run_id\": \"424f125184a5\", \"spec\": {\"task\": \"classification\", \"dataset_id\": \"unit-test\", \"algorithm_id\": \"sktime-trained:bench-classification-dummy-unittest\", \"preprocessor_id\": \"none\", \"params\": {}}, \"task\": \"classification\", \"dataset\": {\"id\": \"unit-test\", \"name\": \"UnitTest\", \"task\": \"classification\", \"source\": \"local\", \"loader\": \"sktime.datasets._single_problem_loaders.load_unit_test\", \"enabled\": true, \"default\": true}, \"algorithm\": {\"id\": \"sktime-trained:bench-classification-dummy-unittest\", \"name\": \"DummyClassifier (trained: bench-classification-dummy-unittest)\", \"task\": \"classification\", \"module\": \"sktime.classification.dummy._dummy.DummyClassifier\", \"curated\": false, \"trained\": true, \"backend\": \"sktime\", \"model_dir\": \"/chatts/Project/sktime/playground/models/bench-classification-dummy-unittest\", \"manifest\": {\"model_id\": \"bench-classification-dummy-unittest\", \"backend\": \"sktime\", \"task\": \"classification\", \"algorithm_id\": \"registered-classification-DummyClassifier\", \"algorithm_name\": \"DummyClassifier\", \"module\": \"sktime.classification.dummy._dummy.DummyClassifier\", \"params\": {\"strategy\": \"prior\"}, \"eval_params\": {}, \"created_at\": \"2026-12-16T07:54:10.395550+00:00\", \"spec\": {\"task\": \"classification\", \"dataset_id\": \"unit-test\", \"algorithm_id\": \"registered-classification-DummyClassifier\", \"preprocessor_id\": \"none\", \"params\": {\"strategy\": \"prior\"}, \"preprocessor_params\": {}}, \"artifacts\": {\"model\": \"model.zip\", \"preprocessor\": null}}}, \"preprocessor\": {\"id\": \"none\", \"name\": \"Identity / none\", \"task\": \"all\", \"module\": null, \"enabled\": true, \"curated\": true, \"params\": {}}, \"duration_ms\": 9191.3, \"log\": [\"Selected dataset: UnitTest\", \"Selected preprocessor: Identity / none\", \"Selected model: bench-classification-dummy-unittest (sktime backend, algorithm: registered-classification-DummyClassifier, created: 2026-12-16T07:54:10.395550+00:00)\", \"Loaded UnitTest train=20 test=22\", \"Finished in 9191.3 ms\"]}, \"error\": null}\n"
+}

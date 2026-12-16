@@ -1,0 +1,33 @@
+{
+  "id": "detection-user-myecod-yahoo",
+  "task": "anomaly_detection",
+  "ran_at": "2026-12-16T07:53:31.081513+00:00",
+  "train_command": "libraryts train --algorithm user-my_ecod --dataset yahoo --model-id bench-detection-user-myecod-yahoo --param contamination=0.02",
+  "run_command": "libraryts run --model-id bench-detection-user-myecod-yahoo --metric auc_roc --compact",
+  "python": "/opt/sktime-venv/bin/python",
+  "returncode": 0,
+  "duration_s": 23.43,
+  "values": {
+    "AUC-ROC": 0.9196518486548697
+  },
+  "per_metric": {
+    "AUC-ROC": {
+      "gt": 0.919652,
+      "value": 0.9196518486548697,
+      "delta": -0.0,
+      "delta_rel": 0.0,
+      "status": "reproduced"
+    }
+  },
+  "status": "reproduced",
+  "metrics": {
+    "Precision": 0.2,
+    "Recall": 0.5714285714285714,
+    "F1": 0.29629629629629634,
+    "Detected": 20,
+    "Ground Truth": 7,
+    "AUC-ROC": 0.9196518486548697
+  },
+  "error": null,
+  "stdout_tail": "23005428146, 2.8824035882469876, 2.333044300478754, 1.987774353154012, 1.8325814637483102, 1.9105430052180221, 2.1715568305876416, 2.6736487743848776, 3.506557897319982, 3.9633162998156966, 4.3428059215206005]}, \"run_id\": \"bdf2e8fd38cc\", \"spec\": {\"task\": \"anomaly_detection\", \"dataset_id\": \"yahoo\", \"algorithm_id\": \"sktime-trained:bench-detection-user-myecod-yahoo\", \"preprocessor_id\": \"none\", \"params\": {}}, \"task\": \"anomaly_detection\", \"dataset\": {\"id\": \"yahoo\", \"name\": \"Yahoo Anomaly\", \"task\": \"anomaly_detection\", \"source\": \"local\", \"path\": \"sktime/datasets/data/yahoo/yahoo.csv\", \"enabled\": true, \"default\": true}, \"algorithm\": {\"id\": \"sktime-trained:bench-detection-user-myecod-yahoo\", \"name\": \"my_ecod (trained: bench-detection-user-myecod-yahoo)\", \"task\": \"anomaly_detection\", \"module\": \"experiments.my_ecod.Algorithm\", \"curated\": false, \"trained\": true, \"backend\": \"sktime\", \"model_dir\": \"/chatts/Project/sktime/playground/models/bench-detection-user-myecod-yahoo\", \"manifest\": {\"model_id\": \"bench-detection-user-myecod-yahoo\", \"backend\": \"sktime\", \"task\": \"anomaly_detection\", \"algorithm_id\": \"user-my_ecod\", \"algorithm_name\": \"my_ecod\", \"module\": \"experiments.my_ecod.Algorithm\", \"params\": {\"contamination\": 0.02}, \"eval_params\": {}, \"created_at\": \"2026-12-16T07:53:20.978082+00:00\", \"spec\": {\"task\": \"anomaly_detection\", \"dataset_id\": \"yahoo\", \"algorithm_id\": \"user-my_ecod\", \"preprocessor_id\": \"none\", \"params\": {\"contamination\": 0.02}, \"preprocessor_params\": {}}, \"artifacts\": {\"model\": \"model.zip\", \"preprocessor\": null}}}, \"preprocessor\": {\"id\": \"none\", \"name\": \"Identity / none\", \"task\": \"all\", \"module\": null, \"enabled\": true, \"curated\": true, \"params\": {}}, \"duration_ms\": 7808.0, \"log\": [\"Selected dataset: Yahoo Anomaly\", \"Selected preprocessor: Identity / none\", \"Selected model: bench-detection-user-myecod-yahoo (sktime backend, algorithm: user-my_ecod, created: 2026-12-16T07:53:20.978082+00:00)\", \"Loaded Yahoo Anomaly rows=1000\", \"Finished in 7808.0 ms\"]}, \"error\": null}\n"
+}

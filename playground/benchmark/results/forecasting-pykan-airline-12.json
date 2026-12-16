@@ -1,0 +1,46 @@
+{
+  "id": "forecasting-pykan-airline-12",
+  "task": "forecasting",
+  "ran_at": "2026-12-16T10:57:03.493750+00:00",
+  "train_command": "libraryts train --algorithm registered-forecasting-PyKANForecaster --dataset airline --model-id bench-forecasting-pykan-airline-12 --param horizon=12 --param input_layer_size=12 --param hidden_layers='[8]' --param fit_params='{\"steps\":30}' --param context_window=36 --param val_size=0.5",
+  "run_command": "libraryts run --model-id bench-forecasting-pykan-airline-12 --compact",
+  "python": "/opt/sktime-venv/bin/python",
+  "returncode": 0,
+  "duration_s": 113.91,
+  "values": {
+    "MSE": 156869.22857401668,
+    "MAE": 318.4078788757324,
+    "MAPE": 0.6514243097749206
+  },
+  "per_metric": {
+    "MSE": {
+      "gt": 156869.228574,
+      "value": 156869.22857401668,
+      "delta": 0.0,
+      "delta_rel": 0.0,
+      "status": "reproduced"
+    },
+    "MAE": {
+      "gt": 318.407879,
+      "value": 318.4078788757324,
+      "delta": -0.0,
+      "delta_rel": 0.0,
+      "status": "reproduced"
+    },
+    "MAPE": {
+      "gt": 0.651424,
+      "value": 0.6514243097749206,
+      "delta": 0.0,
+      "delta_rel": 0.0,
+      "status": "reproduced"
+    }
+  },
+  "status": "reproduced",
+  "metrics": {
+    "MAE": 318.4078788757324,
+    "MSE": 156869.22857401668,
+    "MAPE": 0.6514243097749206
+  },
+  "error": null,
+  "stdout_tail": "nch-forecasting-pykan-airline-12\", \"preprocessor_id\": \"none\", \"params\": {}}, \"task\": \"forecasting\", \"dataset\": {\"id\": \"airline\", \"name\": \"Airline\", \"task\": \"forecasting\", \"source\": \"local\", \"loader\": \"sktime.datasets.load_airline\", \"enabled\": true, \"default\": true}, \"algorithm\": {\"id\": \"sktime-trained:bench-forecasting-pykan-airline-12\", \"name\": \"PyKANForecaster (trained: bench-forecasting-pykan-airline-12)\", \"task\": \"forecasting\", \"module\": \"sktime.forecasting.pykan_forecaster.PyKANForecaster\", \"curated\": false, \"trained\": true, \"backend\": \"sktime\", \"model_dir\": \"/chatts/Project/sktime/playground/models/bench-forecasting-pykan-airline-12\", \"manifest\": {\"model_id\": \"bench-forecasting-pykan-airline-12\", \"backend\": \"sktime\", \"task\": \"forecasting\", \"algorithm_id\": \"registered-forecasting-PyKANForecaster\", \"algorithm_name\": \"PyKANForecaster\", \"module\": \"sktime.forecasting.pykan_forecaster.PyKANForecaster\", \"params\": {\"input_layer_size\": 12, \"hidden_layers\": [8], \"fit_params\": {\"steps\": 30}, \"val_size\": 0.5}, \"eval_params\": {\"horizon\": 12, \"context_window\": 36}, \"created_at\": \"2026-12-16T10:56:15.726928+00:00\", \"spec\": {\"task\": \"forecasting\", \"dataset_id\": \"airline\", \"algorithm_id\": \"registered-forecasting-PyKANForecaster\", \"preprocessor_id\": \"none\", \"params\": {\"horizon\": 12, \"input_layer_size\": 12, \"hidden_layers\": [8], \"fit_params\": {\"steps\": 30}, \"context_window\": 36, \"val_size\": 0.5}, \"preprocessor_params\": {}}, \"artifacts\": {\"model\": \"model.zip\", \"preprocessor\": null}}}, \"preprocessor\": {\"id\": \"none\", \"name\": \"Identity / none\", \"task\": \"all\", \"module\": null, \"enabled\": true, \"curated\": true, \"params\": {}}, \"duration_ms\": 39222.5, \"log\": [\"Selected dataset: Airline\", \"Selected preprocessor: Identity / none\", \"Selected model: bench-forecasting-pykan-airline-12 (sktime backend, algorithm: registered-forecasting-PyKANForecaster, created: 2026-12-16T10:56:15.726928+00:00)\", \"Loaded local forecasting dataset Airline (144 rows)\", \"Finished in 39222.5 ms\"]}, \"error\": null}\n"
+}

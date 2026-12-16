@@ -1,0 +1,46 @@
+{
+  "id": "forecasting-ignorex-airline-12",
+  "task": "forecasting",
+  "ran_at": "2026-12-16T08:00:44.778441+00:00",
+  "train_command": "libraryts train --algorithm registered-forecasting-IgnoreX --dataset airline --model-id bench-forecasting-ignorex-airline-12 --param horizon=12 --param forecaster='{\"estimator\":{\"algorithm_id\":\"registered-forecasting-NaiveForecaster\",\"params\":{\"strategy\":\"last\",\"sp\":12}}}' --param context_window=36",
+  "run_command": "libraryts run --model-id bench-forecasting-ignorex-airline-12 --compact",
+  "python": "/opt/sktime-venv/bin/python",
+  "returncode": 0,
+  "duration_s": 41.5,
+  "values": {
+    "MSE": 2571.3333333333335,
+    "MAE": 47.833333333333336,
+    "MAPE": 0.09987532920823484
+  },
+  "per_metric": {
+    "MSE": {
+      "gt": 2571.333333,
+      "value": 2571.3333333333335,
+      "delta": 0.0,
+      "delta_rel": 0.0,
+      "status": "reproduced"
+    },
+    "MAE": {
+      "gt": 47.833333,
+      "value": 47.833333333333336,
+      "delta": 0.0,
+      "delta_rel": 0.0,
+      "status": "reproduced"
+    },
+    "MAPE": {
+      "gt": 0.099875,
+      "value": 0.09987532920823484,
+      "delta": 0.0,
+      "delta_rel": 3e-06,
+      "status": "reproduced"
+    }
+  },
+  "status": "reproduced",
+  "metrics": {
+    "MAE": 47.833333333333336,
+    "MSE": 2571.3333333333335,
+    "MAPE": 0.09987532920823484
+  },
+  "error": null,
+  "stdout_tail": " \"preprocessor_id\": \"none\", \"params\": {}}, \"task\": \"forecasting\", \"dataset\": {\"id\": \"airline\", \"name\": \"Airline\", \"task\": \"forecasting\", \"source\": \"local\", \"loader\": \"sktime.datasets.load_airline\", \"enabled\": true, \"default\": true}, \"algorithm\": {\"id\": \"sktime-trained:bench-forecasting-ignorex-airline-12\", \"name\": \"IgnoreX (trained: bench-forecasting-ignorex-airline-12)\", \"task\": \"forecasting\", \"module\": \"sktime.forecasting.compose._ignore_x.IgnoreX\", \"curated\": false, \"trained\": true, \"backend\": \"sktime\", \"model_dir\": \"/chatts/Project/sktime/playground/models/bench-forecasting-ignorex-airline-12\", \"manifest\": {\"model_id\": \"bench-forecasting-ignorex-airline-12\", \"backend\": \"sktime\", \"task\": \"forecasting\", \"algorithm_id\": \"registered-forecasting-IgnoreX\", \"algorithm_name\": \"IgnoreX\", \"module\": \"sktime.forecasting.compose._ignore_x.IgnoreX\", \"params\": {\"forecaster\": {\"estimator\": {\"algorithm_id\": \"registered-forecasting-NaiveForecaster\", \"params\": {\"strategy\": \"last\", \"sp\": 12}}}}, \"eval_params\": {\"horizon\": 12, \"context_window\": 36}, \"created_at\": \"2026-12-16T08:00:28.083431+00:00\", \"spec\": {\"task\": \"forecasting\", \"dataset_id\": \"airline\", \"algorithm_id\": \"registered-forecasting-IgnoreX\", \"preprocessor_id\": \"none\", \"params\": {\"horizon\": 12, \"forecaster\": {\"estimator\": {\"algorithm_id\": \"registered-forecasting-NaiveForecaster\", \"params\": {\"strategy\": \"last\", \"sp\": 12}}}, \"context_window\": 36}, \"preprocessor_params\": {}}, \"artifacts\": {\"model\": \"model.zip\", \"preprocessor\": null}}}, \"preprocessor\": {\"id\": \"none\", \"name\": \"Identity / none\", \"task\": \"all\", \"module\": null, \"enabled\": true, \"curated\": true, \"params\": {}}, \"duration_ms\": 14928.2, \"log\": [\"Selected dataset: Airline\", \"Selected preprocessor: Identity / none\", \"Selected model: bench-forecasting-ignorex-airline-12 (sktime backend, algorithm: registered-forecasting-IgnoreX, created: 2026-12-16T08:00:28.083431+00:00)\", \"Loaded local forecasting dataset Airline (144 rows)\", \"Finished in 14928.2 ms\"]}, \"error\": null}\n"
+}

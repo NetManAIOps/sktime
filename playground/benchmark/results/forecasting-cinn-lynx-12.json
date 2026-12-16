@@ -1,0 +1,46 @@
+{
+  "id": "forecasting-cinn-lynx-12",
+  "task": "forecasting",
+  "ran_at": "2026-12-16T11:33:05.364358+00:00",
+  "train_command": "libraryts train --algorithm registered-forecasting-CINNForecaster --dataset lynx --model-id bench-forecasting-cinn-lynx-12 --param horizon=12 --param window_size=12 --param sample_dim=12 --param num_epochs=2 --param batch_size=8 --param n_coupling_layers=2 --param hidden_dim_size=16 --param encoded_cond_size=16 --param deterministic=True --param context_window=36 --param delta=0.0001 --param lr=0.0005 --param patience=5 --param val_split=0.2 --param weight_decay=1e-05",
+  "run_command": "libraryts run --model-id bench-forecasting-cinn-lynx-12 --compact",
+  "python": "/opt/sktime-venv/bin/python",
+  "returncode": 0,
+  "duration_s": 148.55,
+  "values": {
+    "MSE": 3072364.928904537,
+    "MAE": 1429.2822723388672,
+    "MAPE": 1.407181807872839
+  },
+  "per_metric": {
+    "MSE": {
+      "gt": 3072364.928905,
+      "value": 3072364.928904537,
+      "delta": -0.0,
+      "delta_rel": 0.0,
+      "status": "reproduced"
+    },
+    "MAE": {
+      "gt": 1429.282272,
+      "value": 1429.2822723388672,
+      "delta": 0.0,
+      "delta_rel": 0.0,
+      "status": "reproduced"
+    },
+    "MAPE": {
+      "gt": 1.407182,
+      "value": 1.407181807872839,
+      "delta": -0.0,
+      "delta_rel": 0.0,
+      "status": "reproduced"
+    }
+  },
+  "status": "reproduced",
+  "metrics": {
+    "MAE": 1429.2822723388672,
+    "MSE": 3072364.928904537,
+    "MAPE": 1.407181807872839
+  },
+  "error": null,
+  "stdout_tail": "nx-12\", \"name\": \"CINNForecaster (trained: bench-forecasting-cinn-lynx-12)\", \"task\": \"forecasting\", \"module\": \"sktime.forecasting.conditional_invertible_neural_network.CINNForecaster\", \"curated\": false, \"trained\": true, \"backend\": \"sktime\", \"model_dir\": \"/chatts/Project/sktime/playground/models/bench-forecasting-cinn-lynx-12\", \"manifest\": {\"model_id\": \"bench-forecasting-cinn-lynx-12\", \"backend\": \"sktime\", \"task\": \"forecasting\", \"algorithm_id\": \"registered-forecasting-CINNForecaster\", \"algorithm_name\": \"CINNForecaster\", \"module\": \"sktime.forecasting.conditional_invertible_neural_network.CINNForecaster\", \"params\": {\"window_size\": 12, \"sample_dim\": 12, \"num_epochs\": 2, \"batch_size\": 8, \"n_coupling_layers\": 2, \"hidden_dim_size\": 16, \"encoded_cond_size\": 16, \"deterministic\": true, \"delta\": 0.0001, \"lr\": 0.0005, \"patience\": 5, \"val_split\": 0.2, \"weight_decay\": 1e-05}, \"eval_params\": {\"horizon\": 12, \"context_window\": 36}, \"created_at\": \"2026-12-16T11:31:57.972753+00:00\", \"spec\": {\"task\": \"forecasting\", \"dataset_id\": \"lynx\", \"algorithm_id\": \"registered-forecasting-CINNForecaster\", \"preprocessor_id\": \"none\", \"params\": {\"horizon\": 12, \"window_size\": 12, \"sample_dim\": 12, \"num_epochs\": 2, \"batch_size\": 8, \"n_coupling_layers\": 2, \"hidden_dim_size\": 16, \"encoded_cond_size\": 16, \"deterministic\": true, \"context_window\": 36, \"delta\": 0.0001, \"lr\": 0.0005, \"patience\": 5, \"val_split\": 0.2, \"weight_decay\": 1e-05}, \"preprocessor_params\": {}}, \"artifacts\": {\"model\": \"model.zip\", \"preprocessor\": null}}}, \"preprocessor\": {\"id\": \"none\", \"name\": \"Identity / none\", \"task\": \"all\", \"module\": null, \"enabled\": true, \"curated\": true, \"params\": {}}, \"duration_ms\": 48573.5, \"log\": [\"Selected dataset: Lynx\", \"Selected preprocessor: Identity / none\", \"Selected model: bench-forecasting-cinn-lynx-12 (sktime backend, algorithm: registered-forecasting-CINNForecaster, created: 2026-12-16T11:31:57.972753+00:00)\", \"Loaded local forecasting dataset Lynx (114 rows)\", \"Finished in 48573.5 ms\"]}, \"error\": null}\n"
+}

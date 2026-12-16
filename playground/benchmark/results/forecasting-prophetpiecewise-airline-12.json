@@ -1,0 +1,46 @@
+{
+  "id": "forecasting-prophetpiecewise-airline-12",
+  "task": "forecasting",
+  "ran_at": "2026-12-16T08:03:08.215390+00:00",
+  "train_command": "libraryts train --algorithm registered-forecasting-ProphetPiecewiseLinearTrendForecaster --dataset airline --model-id bench-forecasting-prophetpiecewise-airline-12 --param horizon=12 --param changepoint_prior_scale=0.05 --param changepoint_range=0.8 --param context_window=36 --param n_changepoints=25 --param verbose=0",
+  "run_command": "libraryts run --model-id bench-forecasting-prophetpiecewise-airline-12 --compact",
+  "python": "/opt/sktime-venv/bin/python",
+  "returncode": 0,
+  "duration_s": 25.19,
+  "values": {
+    "MSE": 5925.045180286492,
+    "MAE": 57.84816376683279,
+    "MAPE": 0.1134518699981444
+  },
+  "per_metric": {
+    "MSE": {
+      "gt": 5925.04518,
+      "value": 5925.045180286492,
+      "delta": 0.0,
+      "delta_rel": 0.0,
+      "status": "reproduced"
+    },
+    "MAE": {
+      "gt": 57.848164,
+      "value": 57.84816376683279,
+      "delta": -0.0,
+      "delta_rel": 0.0,
+      "status": "reproduced"
+    },
+    "MAPE": {
+      "gt": 0.113452,
+      "value": 0.1134518699981444,
+      "delta": -0.0,
+      "delta_rel": 1e-06,
+      "status": "reproduced"
+    }
+  },
+  "status": "reproduced",
+  "metrics": {
+    "MAE": 57.84816376683279,
+    "MSE": 5925.045180286492,
+    "MAPE": 0.1134518699981444
+  },
+  "error": null,
+  "stdout_tail": "led\": true, \"default\": true}, \"algorithm\": {\"id\": \"sktime-trained:bench-forecasting-prophetpiecewise-airline-12\", \"name\": \"ProphetPiecewiseLinearTrendForecaster (trained: bench-forecasting-prophetpiecewise-airline-12)\", \"task\": \"forecasting\", \"module\": \"sktime.forecasting.trend._pwl_trend_forecaster.ProphetPiecewiseLinearTrendForecaster\", \"curated\": false, \"trained\": true, \"backend\": \"sktime\", \"model_dir\": \"/chatts/Project/sktime/playground/models/bench-forecasting-prophetpiecewise-airline-12\", \"manifest\": {\"model_id\": \"bench-forecasting-prophetpiecewise-airline-12\", \"backend\": \"sktime\", \"task\": \"forecasting\", \"algorithm_id\": \"registered-forecasting-ProphetPiecewiseLinearTrendForecaster\", \"algorithm_name\": \"ProphetPiecewiseLinearTrendForecaster\", \"module\": \"sktime.forecasting.trend._pwl_trend_forecaster.ProphetPiecewiseLinearTrendForecaster\", \"params\": {\"changepoint_prior_scale\": 0.05, \"changepoint_range\": 0.8, \"n_changepoints\": 25, \"verbose\": 0}, \"eval_params\": {\"horizon\": 12, \"context_window\": 36}, \"created_at\": \"2026-12-16T08:02:56.224376+00:00\", \"spec\": {\"task\": \"forecasting\", \"dataset_id\": \"airline\", \"algorithm_id\": \"registered-forecasting-ProphetPiecewiseLinearTrendForecaster\", \"preprocessor_id\": \"none\", \"params\": {\"horizon\": 12, \"changepoint_prior_scale\": 0.05, \"changepoint_range\": 0.8, \"context_window\": 36, \"n_changepoints\": 25, \"verbose\": 0}, \"preprocessor_params\": {}}, \"artifacts\": {\"model\": \"model.zip\", \"preprocessor\": null}}}, \"preprocessor\": {\"id\": \"none\", \"name\": \"Identity / none\", \"task\": \"all\", \"module\": null, \"enabled\": true, \"curated\": true, \"params\": {}}, \"duration_ms\": 10515.9, \"log\": [\"Selected dataset: Airline\", \"Selected preprocessor: Identity / none\", \"Selected model: bench-forecasting-prophetpiecewise-airline-12 (sktime backend, algorithm: registered-forecasting-ProphetPiecewiseLinearTrendForecaster, created: 2026-12-16T08:02:56.224376+00:00)\", \"Loaded local forecasting dataset Airline (144 rows)\", \"Finished in 10515.9 ms\"]}, \"error\": null}\n"
+}

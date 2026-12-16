@@ -1,0 +1,46 @@
+{
+  "id": "forecasting-pfnbeats-airline-12",
+  "task": "forecasting",
+  "ran_at": "2026-12-16T10:56:07.681484+00:00",
+  "train_command": "libraryts train --algorithm registered-forecasting-PytorchForecastingNBeats --dataset airline --model-id bench-forecasting-pfnbeats-airline-12 --param horizon=12 --param trainer_params='{\"max_epochs\":10}' --param context_window=36",
+  "run_command": "libraryts run --model-id bench-forecasting-pfnbeats-airline-12 --compact",
+  "python": "/opt/sktime-venv/bin/python",
+  "returncode": 0,
+  "duration_s": 111.63,
+  "values": {
+    "MSE": 490.1642061456417,
+    "MAE": 18.55352274576823,
+    "MAPE": 0.03937372559004959
+  },
+  "per_metric": {
+    "MSE": {
+      "gt": 490.164206,
+      "value": 490.1642061456417,
+      "delta": 0.0,
+      "delta_rel": 0.0,
+      "status": "reproduced"
+    },
+    "MAE": {
+      "gt": 18.553523,
+      "value": 18.55352274576823,
+      "delta": -0.0,
+      "delta_rel": 0.0,
+      "status": "reproduced"
+    },
+    "MAPE": {
+      "gt": 0.039374,
+      "value": 0.03937372559004959,
+      "delta": -0.0,
+      "delta_rel": 7e-06,
+      "status": "reproduced"
+    }
+  },
+  "status": "reproduced",
+  "metrics": {
+    "MAE": 18.55352274576823,
+    "MSE": 490.1642061456417,
+    "MAPE": 0.03937372559004959
+  },
+  "error": null,
+  "stdout_tail": "id\": \"sktime-trained:bench-forecasting-pfnbeats-airline-12\", \"preprocessor_id\": \"none\", \"params\": {}}, \"task\": \"forecasting\", \"dataset\": {\"id\": \"airline\", \"name\": \"Airline\", \"task\": \"forecasting\", \"source\": \"local\", \"loader\": \"sktime.datasets.load_airline\", \"enabled\": true, \"default\": true}, \"algorithm\": {\"id\": \"sktime-trained:bench-forecasting-pfnbeats-airline-12\", \"name\": \"PytorchForecastingNBeats (trained: bench-forecasting-pfnbeats-airline-12)\", \"task\": \"forecasting\", \"module\": \"sktime.forecasting.pytorchforecasting.PytorchForecastingNBeats\", \"curated\": false, \"trained\": true, \"backend\": \"sktime\", \"model_dir\": \"/chatts/Project/sktime/playground/models/bench-forecasting-pfnbeats-airline-12\", \"manifest\": {\"model_id\": \"bench-forecasting-pfnbeats-airline-12\", \"backend\": \"sktime\", \"task\": \"forecasting\", \"algorithm_id\": \"registered-forecasting-PytorchForecastingNBeats\", \"algorithm_name\": \"PytorchForecastingNBeats\", \"module\": \"sktime.forecasting.pytorchforecasting.PytorchForecastingNBeats\", \"params\": {\"trainer_params\": {\"max_epochs\": 10}}, \"eval_params\": {\"horizon\": 12, \"context_window\": 36}, \"created_at\": \"2026-12-16T10:55:16.047853+00:00\", \"spec\": {\"task\": \"forecasting\", \"dataset_id\": \"airline\", \"algorithm_id\": \"registered-forecasting-PytorchForecastingNBeats\", \"preprocessor_id\": \"none\", \"params\": {\"horizon\": 12, \"trainer_params\": {\"max_epochs\": 10}, \"context_window\": 36}, \"preprocessor_params\": {}}, \"artifacts\": {\"model\": \"model.zip\", \"preprocessor\": null}}}, \"preprocessor\": {\"id\": \"none\", \"name\": \"Identity / none\", \"task\": \"all\", \"module\": null, \"enabled\": true, \"curated\": true, \"params\": {}}, \"duration_ms\": 44253.4, \"log\": [\"Selected dataset: Airline\", \"Selected preprocessor: Identity / none\", \"Selected model: bench-forecasting-pfnbeats-airline-12 (sktime backend, algorithm: registered-forecasting-PytorchForecastingNBeats, created: 2026-12-16T10:55:16.047853+00:00)\", \"Loaded local forecasting dataset Airline (144 rows)\", \"Finished in 44253.4 ms\"]}, \"error\": null}\n"
+}

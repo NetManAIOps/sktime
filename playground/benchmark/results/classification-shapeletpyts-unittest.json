@@ -1,0 +1,29 @@
+{
+  "id": "classification-shapeletpyts-unittest",
+  "task": "classification",
+  "ran_at": "2026-12-16T07:57:26.257695+00:00",
+  "train_command": "libraryts train --algorithm registered-classification-ShapeletLearningClassifierPyts --dataset unit-test --model-id bench-classification-shapeletpyts-unittest --param max_iter=20 --param random_state=0 --param C=1000 --param alpha=-100 --param intercept_scaling=1 --param learning_rate=1 --param min_shapelet_length=0.1 --param n_shapelets_per_size=0.2 --param shapelet_scale=3 --param tol=0.001 --param verbose=0",
+  "run_command": "libraryts run --model-id bench-classification-shapeletpyts-unittest --compact",
+  "python": "/opt/sktime-venv/bin/python",
+  "returncode": 0,
+  "duration_s": 128.79,
+  "values": {
+    "Accuracy": 0.7727272727272727
+  },
+  "per_metric": {
+    "Accuracy": {
+      "gt": 0.772727,
+      "value": 0.7727272727272727,
+      "delta": 0.0,
+      "delta_rel": 0.0,
+      "status": "reproduced"
+    }
+  },
+  "status": "reproduced",
+  "metrics": {
+    "Accuracy": 0.7727272727272727,
+    "Macro F1": 0.7684210526315789
+  },
+  "error": null,
+  "stdout_tail": "\", \"name\": \"ShapeletLearningClassifierPyts (trained: bench-classification-shapeletpyts-unittest)\", \"task\": \"classification\", \"module\": \"sktime.classification.shapelet_based._learning_pyts.ShapeletLearningClassifierPyts\", \"curated\": false, \"trained\": true, \"backend\": \"sktime\", \"model_dir\": \"/chatts/Project/sktime/playground/models/bench-classification-shapeletpyts-unittest\", \"manifest\": {\"model_id\": \"bench-classification-shapeletpyts-unittest\", \"backend\": \"sktime\", \"task\": \"classification\", \"algorithm_id\": \"registered-classification-ShapeletLearningClassifierPyts\", \"algorithm_name\": \"ShapeletLearningClassifierPyts\", \"module\": \"sktime.classification.shapelet_based._learning_pyts.ShapeletLearningClassifierPyts\", \"params\": {\"max_iter\": 20, \"random_state\": 0, \"C\": 1000, \"alpha\": -100, \"intercept_scaling\": 1, \"learning_rate\": 1, \"min_shapelet_length\": 0.1, \"n_shapelets_per_size\": 0.2, \"shapelet_scale\": 3, \"tol\": 0.001, \"verbose\": 0}, \"eval_params\": {}, \"created_at\": \"2026-12-16T07:56:23.651968+00:00\", \"spec\": {\"task\": \"classification\", \"dataset_id\": \"unit-test\", \"algorithm_id\": \"registered-classification-ShapeletLearningClassifierPyts\", \"preprocessor_id\": \"none\", \"params\": {\"max_iter\": 20, \"random_state\": 0, \"C\": 1000, \"alpha\": -100, \"intercept_scaling\": 1, \"learning_rate\": 1, \"min_shapelet_length\": 0.1, \"n_shapelets_per_size\": 0.2, \"shapelet_scale\": 3, \"tol\": 0.001, \"verbose\": 0}, \"preprocessor_params\": {}}, \"artifacts\": {\"model\": \"model.zip\", \"preprocessor\": null}}}, \"preprocessor\": {\"id\": \"none\", \"name\": \"Identity / none\", \"task\": \"all\", \"module\": null, \"enabled\": true, \"curated\": true, \"params\": {}}, \"duration_ms\": 60269.1, \"log\": [\"Selected dataset: UnitTest\", \"Selected preprocessor: Identity / none\", \"Selected model: bench-classification-shapeletpyts-unittest (sktime backend, algorithm: registered-classification-ShapeletLearningClassifierPyts, created: 2026-12-16T07:56:23.651968+00:00)\", \"Loaded UnitTest train=20 test=22\", \"Finished in 60269.1 ms\"]}, \"error\": null}\n"
+}

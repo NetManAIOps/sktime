@@ -1,0 +1,33 @@
+{
+  "id": "detection-devad-iforest-yahoo",
+  "task": "anomaly_detection",
+  "ran_at": "2026-12-16T07:50:50.810674+00:00",
+  "train_command": "libraryts train --algorithm registered-anomaly_detection-DevADIForestDetector --dataset yahoo --model-id bench-detection-devad-iforest-yahoo --param win_len=24 --param seed=2026 --param threshold_quantile=0.99",
+  "run_command": "libraryts run --model-id bench-detection-devad-iforest-yahoo --metric auc_roc --compact",
+  "python": "/opt/sktime-venv/bin/python",
+  "returncode": 0,
+  "duration_s": 38.25,
+  "values": {
+    "AUC-ROC": 0.5630844482808228
+  },
+  "per_metric": {
+    "AUC-ROC": {
+      "gt": 0.563084,
+      "value": 0.5630844482808228,
+      "delta": 0.0,
+      "delta_rel": 1e-06,
+      "status": "reproduced"
+    }
+  },
+  "status": "reproduced",
+  "metrics": {
+    "Precision": 0.0,
+    "Recall": 0.0,
+    "F1": 0.0,
+    "Detected": 10,
+    "Ground Truth": 7,
+    "AUC-ROC": 0.5630844482808228
+  },
+  "error": null,
+  "stdout_tail": "761935891164318, -0.021734636636534965, -0.023142072183097606, -0.007658753316595601, -0.003907236572973427, -2.5107062382012657e-05, -0.010967462649345672, 0.011474308768626651, 0.009533115746685916, 0.00922378695933701, -0.012336148447614548, -0.008488700270053107, -0.004147805077943323, 0.009575257254318625, 0.004360720935726037, 0.012646047784134473, 0.032688619767864635, 0.01615422674493916, 0.02493281988845575, 0.031671487996606795]}, \"run_id\": \"3536b2ecd5ff\", \"spec\": {\"task\": \"anomaly_detection\", \"dataset_id\": \"yahoo\", \"algorithm_id\": \"devad-trained:bench-detection-devad-iforest-yahoo\", \"preprocessor_id\": \"none\", \"params\": {}}, \"task\": \"anomaly_detection\", \"dataset\": {\"id\": \"yahoo\", \"name\": \"Yahoo Anomaly\", \"task\": \"anomaly_detection\", \"source\": \"local\", \"path\": \"sktime/datasets/data/yahoo/yahoo.csv\", \"enabled\": true, \"default\": true}, \"algorithm\": {\"id\": \"devad-trained:bench-detection-devad-iforest-yahoo\", \"name\": \"iforest (trained: bench-detection-devad-iforest-yahoo)\", \"task\": \"anomaly_detection\", \"subtype\": \"point_anomaly\", \"module\": \"sktime.libs.devad\", \"curated\": false, \"trained\": true, \"model_dir\": \"/chatts/Project/sktime/playground/models/bench-detection-devad-iforest-yahoo\", \"manifest\": {\"model_id\": \"bench-detection-devad-iforest-yahoo\", \"family\": \"iforest\", \"params\": {\"win_len\": 24, \"n_estimators\": 100, \"max_samples\": \"auto\", \"contamination\": 0.1, \"max_features\": 1.0, \"bootstrap\": false, \"n_jobs\": 1, \"verbose\": 0, \"normalize\": true, \"scale_mode\": \"zscore\"}, \"seed\": 2026, \"device\": \"cpu\", \"best_epoch\": null}}, \"preprocessor\": {\"id\": \"none\", \"name\": \"Identity / none\", \"task\": \"all\", \"module\": null, \"enabled\": true, \"curated\": true, \"params\": {}}, \"duration_ms\": 12386.9, \"log\": [\"Selected dataset: Yahoo Anomaly\", \"Selected preprocessor: Identity / none\", \"Selected model: bench-detection-devad-iforest-yahoo (DevAD family: iforest, best_epoch=None)\", \"Threshold quantile: 0.99\", \"Loaded Yahoo Anomaly rows=1000\", \"Finished in 12386.9 ms\"]}, \"error\": null}\n"
+}

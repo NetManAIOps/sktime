@@ -1,0 +1,30 @@
+{
+  "id": "regression-tsrgridsearch-covid3month",
+  "task": "regression",
+  "ran_at": "2026-12-16T08:04:19.701825+00:00",
+  "train_command": "libraryts train --algorithm registered-regression-TSRGridSearchCV --dataset covid-3month --model-id bench-regression-tsrgridsearch-covid3month --param estimator='{\"estimator\":{\"algorithm_id\":\"registered-regression-KNeighborsTimeSeriesRegressor\",\"params\":{\"distance\":\"euclidean\"}}}' --param param_grid='{\"n_neighbors\":[1,3]}' --param cv=2 --param verbose=0",
+  "run_command": "libraryts run --model-id bench-regression-tsrgridsearch-covid3month --compact",
+  "python": "/opt/sktime-venv/bin/python",
+  "returncode": 0,
+  "duration_s": 28.74,
+  "values": {
+    "RMSE": 0.04359170456035558
+  },
+  "per_metric": {
+    "RMSE": {
+      "gt": 0.043592,
+      "value": 0.04359170456035558,
+      "delta": -0.0,
+      "delta_rel": 7e-06,
+      "status": "reproduced"
+    }
+  },
+  "status": "reproduced",
+  "metrics": {
+    "MAE": 0.0316932937053994,
+    "RMSE": 0.04359170456035558,
+    "R²": 0.045731358984495984
+  },
+  "error": null,
+  "stdout_tail": "al\", \"loader\": \"sktime.datasets.load_covid_3month\", \"enabled\": true, \"default\": true}, \"algorithm\": {\"id\": \"sktime-trained:bench-regression-tsrgridsearch-covid3month\", \"name\": \"TSRGridSearchCV (trained: bench-regression-tsrgridsearch-covid3month)\", \"task\": \"regression\", \"module\": \"sktime.regression.model_selection._tune.TSRGridSearchCV\", \"curated\": false, \"trained\": true, \"backend\": \"sktime\", \"model_dir\": \"/chatts/Project/sktime/playground/models/bench-regression-tsrgridsearch-covid3month\", \"manifest\": {\"model_id\": \"bench-regression-tsrgridsearch-covid3month\", \"backend\": \"sktime\", \"task\": \"regression\", \"algorithm_id\": \"registered-regression-TSRGridSearchCV\", \"algorithm_name\": \"TSRGridSearchCV\", \"module\": \"sktime.regression.model_selection._tune.TSRGridSearchCV\", \"params\": {\"estimator\": {\"estimator\": {\"algorithm_id\": \"registered-regression-KNeighborsTimeSeriesRegressor\", \"params\": {\"distance\": \"euclidean\"}}}, \"param_grid\": {\"n_neighbors\": [1, 3]}, \"cv\": 2, \"verbose\": 0}, \"eval_params\": {}, \"created_at\": \"2026-12-16T08:04:08.131630+00:00\", \"spec\": {\"task\": \"regression\", \"dataset_id\": \"covid-3month\", \"algorithm_id\": \"registered-regression-TSRGridSearchCV\", \"preprocessor_id\": \"none\", \"params\": {\"estimator\": {\"estimator\": {\"algorithm_id\": \"registered-regression-KNeighborsTimeSeriesRegressor\", \"params\": {\"distance\": \"euclidean\"}}}, \"param_grid\": {\"n_neighbors\": [1, 3]}, \"cv\": 2, \"verbose\": 0}, \"preprocessor_params\": {}}, \"artifacts\": {\"model\": \"model.zip\", \"preprocessor\": null}}}, \"preprocessor\": {\"id\": \"none\", \"name\": \"Identity / none\", \"task\": \"all\", \"module\": null, \"enabled\": true, \"curated\": true, \"params\": {}}, \"duration_ms\": 10526.6, \"log\": [\"Selected dataset: Covid3Month\", \"Selected preprocessor: Identity / none\", \"Selected model: bench-regression-tsrgridsearch-covid3month (sktime backend, algorithm: registered-regression-TSRGridSearchCV, created: 2026-12-16T08:04:08.131630+00:00)\", \"Loaded Covid3Month train=140 test=61\", \"Finished in 10526.6 ms\"]}, \"error\": null}\n"
+}

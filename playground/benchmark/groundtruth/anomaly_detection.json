@@ -2504,7 +2504,7 @@
       },
       "notes": "skchange CAPA collective & point anomaly detector on TSB-UAD Occupancy. Groundtruth is a libraryts baseline run.",
       "spec_params": {},
-      "train_command": "libraryts train --algorithm CAPA --dataset tsb-occupancy --model-id bench-detection-native-capa-occupancy-auc",
+      "train_command": "libraryts train --algorithm CAPA --dataset tsb-occupancy --model-id bench-detection-native-capa-occupancy-auc --param max_segment_length=1000 --param min_segment_length=2",
       "run_command": "libraryts run --model-id bench-detection-native-capa-occupancy-auc --compact"
     },
     {
@@ -2530,7 +2530,7 @@
       },
       "notes": "Native sktime.detection.clasp.ClaSPSegmentation on TSB-UAD Occupancy. Groundtruth is a libraryts baseline run (changepoint profile length is n - period_length + 1, so _extract_anomaly_scores falls back to binary changepoint predictions).",
       "spec_params": {},
-      "train_command": "libraryts train --algorithm ClaSPSegmentation --dataset tsb-occupancy --model-id bench-detection-native-clasp-occupancy-auc",
+      "train_command": "libraryts train --algorithm ClaSPSegmentation --dataset tsb-occupancy --model-id bench-detection-native-clasp-occupancy-auc --param exclusion_radius=0.05 --param n_cps=1 --param period_length=10",
       "run_command": "libraryts run --model-id bench-detection-native-clasp-occupancy-auc --compact"
     },
     {
@@ -2556,7 +2556,7 @@
       },
       "notes": "Native sktime.detection.mle_binseg.MLEBinSeg on TSB-UAD Occupancy. Groundtruth is a libraryts baseline run.",
       "spec_params": {},
-      "train_command": "libraryts train --algorithm MLEBinSeg --dataset tsb-occupancy --model-id bench-detection-native-mlebinseg-occupancy-auc",
+      "train_command": "libraryts train --algorithm MLEBinSeg --dataset tsb-occupancy --model-id bench-detection-native-mlebinseg-occupancy-auc --param beta=40",
       "run_command": "libraryts run --model-id bench-detection-native-mlebinseg-occupancy-auc --compact"
     },
     {
@@ -2582,7 +2582,7 @@
       },
       "notes": "skchange PELT changepoint detector on TSB-UAD Occupancy. Groundtruth is a libraryts baseline run.",
       "spec_params": {},
-      "train_command": "libraryts train --algorithm PELT --dataset tsb-occupancy --model-id bench-detection-native-pelt-occupancy-auc",
+      "train_command": "libraryts train --algorithm PELT --dataset tsb-occupancy --model-id bench-detection-native-pelt-occupancy-auc --param min_segment_length=1 --param pruning_margin=0 --param split_cost=0 --param step_size=1",
       "run_command": "libraryts run --model-id bench-detection-native-pelt-occupancy-auc --compact"
     },
     {
@@ -2608,7 +2608,7 @@
       },
       "notes": "skchange SeededBinarySegmentation changepoint detector on TSB-UAD Occupancy. Groundtruth is a libraryts baseline run.",
       "spec_params": {},
-      "train_command": "libraryts train --algorithm SeededBinarySegmentation --dataset tsb-occupancy --model-id bench-detection-native-seededbinseg-occupancy-auc",
+      "train_command": "libraryts train --algorithm SeededBinarySegmentation --dataset tsb-occupancy --model-id bench-detection-native-seededbinseg-occupancy-auc --param growth_factor=1.5 --param max_interval_length=200",
       "run_command": "libraryts run --model-id bench-detection-native-seededbinseg-occupancy-auc --compact"
     },
     {
@@ -2634,7 +2634,7 @@
       },
       "notes": "Native sktime.detection.ggs.GreedyGaussianSegmentation on TSB-UAD Occupancy. Groundtruth is a libraryts baseline run.",
       "spec_params": {},
-      "train_command": "libraryts train --algorithm GreedyGaussianSegmentation --dataset tsb-occupancy --model-id bench-detection-native-ggs-occupancy-auc",
+      "train_command": "libraryts train --algorithm GreedyGaussianSegmentation --dataset tsb-occupancy --model-id bench-detection-native-ggs-occupancy-auc --param k_max=10 --param lamb=1 --param max_shuffles=250",
       "run_command": "libraryts run --model-id bench-detection-native-ggs-occupancy-auc --compact"
     },
     {
@@ -2662,7 +2662,7 @@
       "spec_params": {
         "n_components": 2
       },
-      "train_command": "libraryts train --algorithm GaussianHMM --dataset tsb-occupancy --model-id bench-detection-native-gaussianhmm-occupancy-auc --param n_components=2",
+      "train_command": "libraryts train --algorithm GaussianHMM --dataset tsb-occupancy --model-id bench-detection-native-gaussianhmm-occupancy-auc --param n_components=2 --param covars_prior=0.01 --param covars_weight=1 --param means_prior=0 --param means_weight=0 --param min_covar=0.001 --param n_iter=10 --param startprob_prior=1 --param tol=0.01 --param transmat_prior=1",
       "run_command": "libraryts run --model-id bench-detection-native-gaussianhmm-occupancy-auc --compact"
     },
     {
@@ -2690,7 +2690,7 @@
       "spec_params": {
         "n_components": 2
       },
-      "train_command": "libraryts train --algorithm GMMHMM --dataset tsb-occupancy --model-id bench-detection-native-gmmhmm-occupancy-auc --param n_components=2",
+      "train_command": "libraryts train --algorithm GMMHMM --dataset tsb-occupancy --model-id bench-detection-native-gmmhmm-occupancy-auc --param n_components=2 --param means_prior=0 --param means_weight=0 --param min_covar=0.001 --param n_iter=10 --param n_mix=1 --param startprob_prior=1 --param tol=0.01 --param transmat_prior=1 --param weights_prior=1",
       "run_command": "libraryts run --model-id bench-detection-native-gmmhmm-occupancy-auc --compact"
     },
     {
@@ -2716,7 +2716,7 @@
       },
       "notes": "Native sktime.detection.iforest.IForest (sklearn IsolationForest with win_len=1, normalize=True, n_estimators=100, seed=0). Scores-only detector scored via transform_scores fallback in libraryts. Matches TSB-UAD's IForest1 (length-1 window) protocol.",
       "spec_params": {},
-      "train_command": "libraryts train --algorithm IForest --dataset tsb-dodgers --model-id bench-detection-native-iforest-dodgers-auc --param win_len=1 --param n_estimators=100 --param contamination=0.1 --param seed=0",
+      "train_command": "libraryts train --algorithm IForest --dataset tsb-dodgers --model-id bench-detection-native-iforest-dodgers-auc --param contamination=0.1 --param max_features=1 --param n_estimators=100 --param n_jobs=1 --param seed=0 --param verbose=0 --param win_len=1",
       "run_command": "libraryts run --model-id bench-detection-native-iforest-dodgers-auc --compact"
     },
     {
@@ -2742,7 +2742,7 @@
       },
       "notes": "Native sktime.detection.sub_lof.SubLOF (sliding-window novelty LOF, scores-only via transform_scores fallback). Groundtruth is a libraryts baseline run.",
       "spec_params": {},
-      "train_command": "libraryts train --algorithm SubLOF --dataset tsb-occupancy --model-id bench-detection-native-sublof-occupancy-auc --param win_len=8 --param n_neighbors=20 --param n_jobs=4",
+      "train_command": "libraryts train --algorithm SubLOF --dataset tsb-occupancy --model-id bench-detection-native-sublof-occupancy-auc --param n_jobs=4 --param n_neighbors=20 --param win_len=8",
       "run_command": "libraryts run --model-id bench-detection-native-sublof-occupancy-auc --compact"
     },
     {
@@ -2768,7 +2768,7 @@
       },
       "notes": "Native sktime.detection.sub_ocsvm.SubOCSVM (sliding-window One-Class SVM, scores-only via transform_scores fallback). Groundtruth is a libraryts baseline run.",
       "spec_params": {},
-      "train_command": "libraryts train --algorithm SubOCSVM --dataset tsb-occupancy --model-id bench-detection-native-subocsvm-occupancy-auc --param win_len=64 --param nu=0.5",
+      "train_command": "libraryts train --algorithm SubOCSVM --dataset tsb-occupancy --model-id bench-detection-native-subocsvm-occupancy-auc --param cache_size=200 --param coef0=0 --param degree=3 --param max_iter=-1 --param nu=0.5 --param tol=0.001 --param win_len=64",
       "run_command": "libraryts run --model-id bench-detection-native-subocsvm-occupancy-auc --compact"
     },
     {
@@ -2794,7 +2794,7 @@
       },
       "notes": "Native sktime.detection.sub_pca.SubPCA (sliding-window PCA trailing-component distance, scores-only via transform_scores fallback). Groundtruth is a libraryts baseline run.",
       "spec_params": {},
-      "train_command": "libraryts train --algorithm SubPCA --dataset tsb-occupancy --model-id bench-detection-native-subpca-occupancy-auc --param win_len=16 --param seed=0",
+      "train_command": "libraryts train --algorithm SubPCA --dataset tsb-occupancy --model-id bench-detection-native-subpca-occupancy-auc --param seed=0 --param win_len=16",
       "run_command": "libraryts run --model-id bench-detection-native-subpca-occupancy-auc --compact"
     },
     {
@@ -2820,8 +2820,1166 @@
       },
       "notes": "Native sktime.detection.optimal_partitioning.OptimalPartitioning on Yahoo Anomaly (n=1000; O(n^2) DP exceeds 120s on longer TSB-UAD multi-series datasets). Groundtruth is a libraryts baseline run.",
       "spec_params": {},
-      "train_command": "libraryts train --algorithm OptimalPartitioning --dataset yahoo --model-id bench-detection-native-optpart-yahoo-auc",
+      "train_command": "libraryts train --algorithm OptimalPartitioning --dataset yahoo --model-id bench-detection-native-optpart-yahoo-auc --param beta=40",
       "run_command": "libraryts run --model-id bench-detection-native-optpart-yahoo-auc --metric auc_roc --compact"
+    },
+    {
+      "id": "detection-devad-anomalytransformer-yahoo",
+      "algorithm": "registered-anomaly_detection-DevADAnomalyTransformerDetector",
+      "algorithm_name": "DevADAnomalyTransformerDetector",
+      "dataset": "yahoo",
+      "dataset_name": "Yahoo KPI Sample",
+      "window": "single series · continuous score AUC-ROC",
+      "metrics": {
+        "AUC-ROC": 0.5
+      },
+      "settings": "DevAD model_service backend on local Yahoo KPI sample series (n=1000, 7 anomalies); params={'win_len': 32, 'epochs': 2, 'batch_size': 64, 'seed': 2026, 'params': {'d_model': 32, 'n_heads': 2, 'e_layers': 1, 'd_ff': 32}}; continuous anomaly scores evaluated with point-wise AUC-ROC.",
+      "source": {
+        "title": "libraryts baseline run (no public per-dataset values)",
+        "venue": "libraryts benchmark, this repository",
+        "url": "https://www.sktime.net/en/stable/api_reference/auto_generated/sktime.detection.adapters.devad.DevADAnomalyTransformerDetector.html",
+        "locator": "Measured 2026-12-16 via `libraryts train` + `libraryts run --model-id bench-detection-devad-anomalytransformer-yahoo` on local catalog dataset; no public per-dataset values exist for this estimator/protocol"
+      },
+      "tolerance": {
+        "type": "absolute",
+        "value": 0.08
+      },
+      "notes": "Baseline verification of DevADAnomalyTransformerDetector via DevAD train/detect persistence backend on local Yahoo sample.",
+      "spec_params": {
+        "win_len": 32,
+        "epochs": 2,
+        "batch_size": 64,
+        "seed": 2026,
+        "params": {
+          "d_model": 32,
+          "n_heads": 2,
+          "e_layers": 1,
+          "d_ff": 32
+        }
+      },
+      "run_metrics": [
+        "auc_roc"
+      ],
+      "train_command": "libraryts train --algorithm registered-anomaly_detection-DevADAnomalyTransformerDetector --dataset yahoo --model-id bench-detection-devad-anomalytransformer-yahoo --param win_len=32 --param epochs=2 --param batch_size=64 --param seed=2026 --param params='{\"d_model\":32,\"n_heads\":2,\"e_layers\":1,\"d_ff\":32}' --param threshold_quantile=0.99",
+      "run_command": "libraryts run --model-id bench-detection-devad-anomalytransformer-yahoo --metric auc_roc --compact"
+    },
+    {
+      "id": "detection-devad-beatgan-yahoo",
+      "algorithm": "registered-anomaly_detection-DevADBeatGANDetector",
+      "algorithm_name": "DevADBeatGANDetector",
+      "dataset": "yahoo",
+      "dataset_name": "Yahoo KPI Sample",
+      "window": "single series · continuous score AUC-ROC",
+      "metrics": {
+        "AUC-ROC": 0.946339
+      },
+      "settings": "DevAD model_service backend on local Yahoo KPI sample series (n=1000, 7 anomalies); params={'epochs': 3, 'batch_size': 64, 'seed': 2026}; continuous anomaly scores evaluated with point-wise AUC-ROC.",
+      "source": {
+        "title": "libraryts baseline run (no public per-dataset values)",
+        "venue": "libraryts benchmark, this repository",
+        "url": "https://www.sktime.net/en/stable/api_reference/auto_generated/sktime.detection.adapters.devad.DevADBeatGANDetector.html",
+        "locator": "Measured 2026-12-16 via `libraryts train` + `libraryts run --model-id bench-detection-devad-beatgan-yahoo` on local catalog dataset; no public per-dataset values exist for this estimator/protocol"
+      },
+      "tolerance": {
+        "type": "absolute",
+        "value": 0.08
+      },
+      "notes": "Baseline verification of DevADBeatGANDetector via DevAD train/detect persistence backend on local Yahoo sample.",
+      "spec_params": {
+        "epochs": 3,
+        "batch_size": 64,
+        "seed": 2026
+      },
+      "run_metrics": [
+        "auc_roc"
+      ],
+      "train_command": "libraryts train --algorithm registered-anomaly_detection-DevADBeatGANDetector --dataset yahoo --model-id bench-detection-devad-beatgan-yahoo --param epochs=3 --param batch_size=64 --param seed=2026 --param threshold_quantile=0.99",
+      "run_command": "libraryts run --model-id bench-detection-devad-beatgan-yahoo --metric auc_roc --compact"
+    },
+    {
+      "id": "detection-devad-couta-yahoo",
+      "algorithm": "registered-anomaly_detection-DevADCOUTADetector",
+      "algorithm_name": "DevADCOUTADetector",
+      "dataset": "yahoo",
+      "dataset_name": "Yahoo KPI Sample",
+      "window": "single series · continuous score AUC-ROC",
+      "metrics": {
+        "AUC-ROC": 0.115667
+      },
+      "settings": "DevAD model_service backend on local Yahoo KPI sample series (n=1000, 7 anomalies); params={'epochs': 3, 'batch_size': 64, 'seed': 2026}; continuous anomaly scores evaluated with point-wise AUC-ROC.",
+      "source": {
+        "title": "libraryts baseline run (no public per-dataset values)",
+        "venue": "libraryts benchmark, this repository",
+        "url": "https://www.sktime.net/en/stable/api_reference/auto_generated/sktime.detection.adapters.devad.DevADCOUTADetector.html",
+        "locator": "Measured 2026-12-16 via `libraryts train` + `libraryts run --model-id bench-detection-devad-couta-yahoo` on local catalog dataset; no public per-dataset values exist for this estimator/protocol"
+      },
+      "tolerance": {
+        "type": "absolute",
+        "value": 0.08
+      },
+      "notes": "Baseline verification of DevADCOUTADetector via DevAD train/detect persistence backend on local Yahoo sample.",
+      "spec_params": {
+        "epochs": 3,
+        "batch_size": 64,
+        "seed": 2026
+      },
+      "run_metrics": [
+        "auc_roc"
+      ],
+      "train_command": "libraryts train --algorithm registered-anomaly_detection-DevADCOUTADetector --dataset yahoo --model-id bench-detection-devad-couta-yahoo --param epochs=3 --param batch_size=64 --param seed=2026 --param threshold_quantile=0.99",
+      "run_command": "libraryts run --model-id bench-detection-devad-couta-yahoo --metric auc_roc --compact"
+    },
+    {
+      "id": "detection-devad-dagmm-yahoo",
+      "algorithm": "registered-anomaly_detection-DevADDAGMMDetector",
+      "algorithm_name": "DevADDAGMMDetector",
+      "dataset": "yahoo",
+      "dataset_name": "Yahoo KPI Sample",
+      "window": "single series · continuous score AUC-ROC",
+      "metrics": {
+        "AUC-ROC": 0.521508
+      },
+      "settings": "DevAD model_service backend on local Yahoo KPI sample series (n=1000, 7 anomalies); params={'epochs': 3, 'batch_size': 64, 'seed': 2026}; continuous anomaly scores evaluated with point-wise AUC-ROC.",
+      "source": {
+        "title": "libraryts baseline run (no public per-dataset values)",
+        "venue": "libraryts benchmark, this repository",
+        "url": "https://www.sktime.net/en/stable/api_reference/auto_generated/sktime.detection.adapters.devad.DevADDAGMMDetector.html",
+        "locator": "Measured 2026-12-16 via `libraryts train` + `libraryts run --model-id bench-detection-devad-dagmm-yahoo` on local catalog dataset; no public per-dataset values exist for this estimator/protocol"
+      },
+      "tolerance": {
+        "type": "absolute",
+        "value": 0.08
+      },
+      "notes": "Baseline verification of DevADDAGMMDetector via DevAD train/detect persistence backend on local Yahoo sample.",
+      "spec_params": {
+        "epochs": 3,
+        "batch_size": 64,
+        "seed": 2026
+      },
+      "run_metrics": [
+        "auc_roc"
+      ],
+      "train_command": "libraryts train --algorithm registered-anomaly_detection-DevADDAGMMDetector --dataset yahoo --model-id bench-detection-devad-dagmm-yahoo --param epochs=3 --param batch_size=64 --param seed=2026 --param threshold_quantile=0.99",
+      "run_command": "libraryts run --model-id bench-detection-devad-dagmm-yahoo --metric auc_roc --compact"
+    },
+    {
+      "id": "detection-devad-donut-yahoo",
+      "algorithm": "registered-anomaly_detection-DevADDonutDetector",
+      "algorithm_name": "DevADDonutDetector",
+      "dataset": "yahoo",
+      "dataset_name": "Yahoo KPI Sample",
+      "window": "single series · continuous score AUC-ROC",
+      "metrics": {
+        "AUC-ROC": 0.894835
+      },
+      "settings": "DevAD model_service backend on local Yahoo KPI sample series (n=1000, 7 anomalies); params={'epochs': 3, 'batch_size': 64, 'seed': 2026}; continuous anomaly scores evaluated with point-wise AUC-ROC.",
+      "source": {
+        "title": "libraryts baseline run (no public per-dataset values)",
+        "venue": "libraryts benchmark, this repository",
+        "url": "https://www.sktime.net/en/stable/api_reference/auto_generated/sktime.detection.adapters.devad.DevADDonutDetector.html",
+        "locator": "Measured 2026-12-16 via `libraryts train` + `libraryts run --model-id bench-detection-devad-donut-yahoo` on local catalog dataset; no public per-dataset values exist for this estimator/protocol"
+      },
+      "tolerance": {
+        "type": "absolute",
+        "value": 0.08
+      },
+      "notes": "Baseline verification of DevADDonutDetector via DevAD train/detect persistence backend on local Yahoo sample.",
+      "spec_params": {
+        "epochs": 3,
+        "batch_size": 64,
+        "seed": 2026
+      },
+      "run_metrics": [
+        "auc_roc"
+      ],
+      "train_command": "libraryts train --algorithm registered-anomaly_detection-DevADDonutDetector --dataset yahoo --model-id bench-detection-devad-donut-yahoo --param epochs=3 --param batch_size=64 --param seed=2026 --param threshold_quantile=0.99",
+      "run_command": "libraryts run --model-id bench-detection-devad-donut-yahoo --metric auc_roc --compact"
+    },
+    {
+      "id": "detection-devad-fcvae-yahoo",
+      "algorithm": "registered-anomaly_detection-DevADFCVAEDetector",
+      "algorithm_name": "DevADFCVAEDetector",
+      "dataset": "yahoo",
+      "dataset_name": "Yahoo KPI Sample",
+      "window": "single series · continuous score AUC-ROC",
+      "metrics": {
+        "AUC-ROC": 1.0
+      },
+      "settings": "DevAD model_service backend on local Yahoo KPI sample series (n=1000, 7 anomalies); params={'epochs': 3, 'batch_size': 64, 'seed': 2026}; continuous anomaly scores evaluated with point-wise AUC-ROC.",
+      "source": {
+        "title": "libraryts baseline run (no public per-dataset values)",
+        "venue": "libraryts benchmark, this repository",
+        "url": "https://www.sktime.net/en/stable/api_reference/auto_generated/sktime.detection.adapters.devad.DevADFCVAEDetector.html",
+        "locator": "Measured 2026-12-16 via `libraryts train` + `libraryts run --model-id bench-detection-devad-fcvae-yahoo` on local catalog dataset; no public per-dataset values exist for this estimator/protocol"
+      },
+      "tolerance": {
+        "type": "absolute",
+        "value": 0.08
+      },
+      "notes": "Baseline verification of DevADFCVAEDetector via DevAD train/detect persistence backend on local Yahoo sample.",
+      "spec_params": {
+        "epochs": 3,
+        "batch_size": 64,
+        "seed": 2026
+      },
+      "run_metrics": [
+        "auc_roc"
+      ],
+      "train_command": "libraryts train --algorithm registered-anomaly_detection-DevADFCVAEDetector --dataset yahoo --model-id bench-detection-devad-fcvae-yahoo --param epochs=3 --param batch_size=64 --param seed=2026 --param threshold_quantile=0.99",
+      "run_command": "libraryts run --model-id bench-detection-devad-fcvae-yahoo --metric auc_roc --compact"
+    },
+    {
+      "id": "detection-devad-fits-yahoo",
+      "algorithm": "registered-anomaly_detection-DevADFITSDetector",
+      "algorithm_name": "DevADFITSDetector",
+      "dataset": "yahoo",
+      "dataset_name": "Yahoo KPI Sample",
+      "window": "single series · continuous score AUC-ROC",
+      "metrics": {
+        "AUC-ROC": 0.750827
+      },
+      "settings": "DevAD model_service backend on local Yahoo KPI sample series (n=1000, 7 anomalies); params={'epochs': 3, 'batch_size': 64, 'seed': 2026}; continuous anomaly scores evaluated with point-wise AUC-ROC.",
+      "source": {
+        "title": "libraryts baseline run (no public per-dataset values)",
+        "venue": "libraryts benchmark, this repository",
+        "url": "https://www.sktime.net/en/stable/api_reference/auto_generated/sktime.detection.adapters.devad.DevADFITSDetector.html",
+        "locator": "Measured 2026-12-16 via `libraryts train` + `libraryts run --model-id bench-detection-devad-fits-yahoo` on local catalog dataset; no public per-dataset values exist for this estimator/protocol"
+      },
+      "tolerance": {
+        "type": "absolute",
+        "value": 0.08
+      },
+      "notes": "Baseline verification of DevADFITSDetector via DevAD train/detect persistence backend on local Yahoo sample.",
+      "spec_params": {
+        "epochs": 3,
+        "batch_size": 64,
+        "seed": 2026
+      },
+      "run_metrics": [
+        "auc_roc"
+      ],
+      "train_command": "libraryts train --algorithm registered-anomaly_detection-DevADFITSDetector --dataset yahoo --model-id bench-detection-devad-fits-yahoo --param epochs=3 --param batch_size=64 --param seed=2026 --param threshold_quantile=0.99",
+      "run_command": "libraryts run --model-id bench-detection-devad-fits-yahoo --metric auc_roc --compact"
+    },
+    {
+      "id": "detection-devad-iforest-yahoo",
+      "algorithm": "registered-anomaly_detection-DevADIForestDetector",
+      "algorithm_name": "DevADIForestDetector",
+      "dataset": "yahoo",
+      "dataset_name": "Yahoo KPI Sample",
+      "window": "single series · continuous score AUC-ROC",
+      "metrics": {
+        "AUC-ROC": 0.563084
+      },
+      "settings": "DevAD model_service backend on local Yahoo KPI sample series (n=1000, 7 anomalies); params={'win_len': 24, 'seed': 2026}; continuous anomaly scores evaluated with point-wise AUC-ROC.",
+      "source": {
+        "title": "libraryts baseline run (no public per-dataset values)",
+        "venue": "libraryts benchmark, this repository",
+        "url": "https://www.sktime.net/en/stable/api_reference/auto_generated/sktime.detection.adapters.devad.DevADIForestDetector.html",
+        "locator": "Measured 2026-12-16 via `libraryts train` + `libraryts run --model-id bench-detection-devad-iforest-yahoo` on local catalog dataset; no public per-dataset values exist for this estimator/protocol"
+      },
+      "tolerance": {
+        "type": "absolute",
+        "value": 0.05
+      },
+      "notes": "Baseline verification of DevADIForestDetector via DevAD train/detect persistence backend on local Yahoo sample.",
+      "spec_params": {
+        "win_len": 24,
+        "seed": 2026
+      },
+      "run_metrics": [
+        "auc_roc"
+      ],
+      "train_command": "libraryts train --algorithm registered-anomaly_detection-DevADIForestDetector --dataset yahoo --model-id bench-detection-devad-iforest-yahoo --param win_len=24 --param seed=2026 --param threshold_quantile=0.99",
+      "run_command": "libraryts run --model-id bench-detection-devad-iforest-yahoo --metric auc_roc --compact"
+    },
+    {
+      "id": "detection-devad-kanad-yahoo",
+      "algorithm": "registered-anomaly_detection-DevADKANADDetector",
+      "algorithm_name": "DevADKANADDetector",
+      "dataset": "yahoo",
+      "dataset_name": "Yahoo KPI Sample",
+      "window": "single series · continuous score AUC-ROC",
+      "metrics": {
+        "AUC-ROC": 0.996979
+      },
+      "settings": "DevAD model_service backend on local Yahoo KPI sample series (n=1000, 7 anomalies); params={'epochs': 3, 'batch_size': 64, 'seed': 2026}; continuous anomaly scores evaluated with point-wise AUC-ROC.",
+      "source": {
+        "title": "libraryts baseline run (no public per-dataset values)",
+        "venue": "libraryts benchmark, this repository",
+        "url": "https://www.sktime.net/en/stable/api_reference/auto_generated/sktime.detection.adapters.devad.DevADKANADDetector.html",
+        "locator": "Measured 2026-12-16 via `libraryts train` + `libraryts run --model-id bench-detection-devad-kanad-yahoo` on local catalog dataset; no public per-dataset values exist for this estimator/protocol"
+      },
+      "tolerance": {
+        "type": "absolute",
+        "value": 0.08
+      },
+      "notes": "Baseline verification of DevADKANADDetector via DevAD train/detect persistence backend on local Yahoo sample.",
+      "spec_params": {
+        "epochs": 3,
+        "batch_size": 64,
+        "seed": 2026
+      },
+      "run_metrics": [
+        "auc_roc"
+      ],
+      "train_command": "libraryts train --algorithm registered-anomaly_detection-DevADKANADDetector --dataset yahoo --model-id bench-detection-devad-kanad-yahoo --param epochs=3 --param batch_size=64 --param seed=2026 --param threshold_quantile=0.99",
+      "run_command": "libraryts run --model-id bench-detection-devad-kanad-yahoo --metric auc_roc --compact"
+    },
+    {
+      "id": "detection-devad-kmeansad-yahoo",
+      "algorithm": "registered-anomaly_detection-DevADKMeansADDetector",
+      "algorithm_name": "DevADKMeansADDetector",
+      "dataset": "yahoo",
+      "dataset_name": "Yahoo KPI Sample",
+      "window": "single series · continuous score AUC-ROC",
+      "metrics": {
+        "AUC-ROC": 0.863617
+      },
+      "settings": "DevAD model_service backend on local Yahoo KPI sample series (n=1000, 7 anomalies); params={'win_len': 24, 'seed': 2026}; continuous anomaly scores evaluated with point-wise AUC-ROC.",
+      "source": {
+        "title": "libraryts baseline run (no public per-dataset values)",
+        "venue": "libraryts benchmark, this repository",
+        "url": "https://www.sktime.net/en/stable/api_reference/auto_generated/sktime.detection.adapters.devad.DevADKMeansADDetector.html",
+        "locator": "Measured 2026-12-16 via `libraryts train` + `libraryts run --model-id bench-detection-devad-kmeansad-yahoo` on local catalog dataset; no public per-dataset values exist for this estimator/protocol"
+      },
+      "tolerance": {
+        "type": "absolute",
+        "value": 0.05
+      },
+      "notes": "Baseline verification of DevADKMeansADDetector via DevAD train/detect persistence backend on local Yahoo sample.",
+      "spec_params": {
+        "win_len": 24,
+        "seed": 2026
+      },
+      "run_metrics": [
+        "auc_roc"
+      ],
+      "train_command": "libraryts train --algorithm registered-anomaly_detection-DevADKMeansADDetector --dataset yahoo --model-id bench-detection-devad-kmeansad-yahoo --param win_len=24 --param seed=2026 --param threshold_quantile=0.99",
+      "run_command": "libraryts run --model-id bench-detection-devad-kmeansad-yahoo --metric auc_roc --compact"
+    },
+    {
+      "id": "detection-devad-lstmad-yahoo",
+      "algorithm": "registered-anomaly_detection-DevADLSTMADDetector",
+      "algorithm_name": "DevADLSTMADDetector",
+      "dataset": "yahoo",
+      "dataset_name": "Yahoo KPI Sample",
+      "window": "single series · continuous score AUC-ROC",
+      "metrics": {
+        "AUC-ROC": 0.97655
+      },
+      "settings": "DevAD model_service backend on local Yahoo KPI sample series (n=1000, 7 anomalies); params={'epochs': 3, 'batch_size': 64, 'seed': 2026}; continuous anomaly scores evaluated with point-wise AUC-ROC.",
+      "source": {
+        "title": "libraryts baseline run (no public per-dataset values)",
+        "venue": "libraryts benchmark, this repository",
+        "url": "https://www.sktime.net/en/stable/api_reference/auto_generated/sktime.detection.adapters.devad.DevADLSTMADDetector.html",
+        "locator": "Measured 2026-12-16 via `libraryts train` + `libraryts run --model-id bench-detection-devad-lstmad-yahoo` on local catalog dataset; no public per-dataset values exist for this estimator/protocol"
+      },
+      "tolerance": {
+        "type": "absolute",
+        "value": 0.08
+      },
+      "notes": "Baseline verification of DevADLSTMADDetector via DevAD train/detect persistence backend on local Yahoo sample.",
+      "spec_params": {
+        "epochs": 3,
+        "batch_size": 64,
+        "seed": 2026
+      },
+      "run_metrics": [
+        "auc_roc"
+      ],
+      "train_command": "libraryts train --algorithm registered-anomaly_detection-DevADLSTMADDetector --dataset yahoo --model-id bench-detection-devad-lstmad-yahoo --param epochs=3 --param batch_size=64 --param seed=2026 --param threshold_quantile=0.99",
+      "run_command": "libraryts run --model-id bench-detection-devad-lstmad-yahoo --metric auc_roc --compact"
+    },
+    {
+      "id": "detection-devad-moderntcn-yahoo",
+      "algorithm": "registered-anomaly_detection-DevADModernTCNDetector",
+      "algorithm_name": "DevADModernTCNDetector",
+      "dataset": "yahoo",
+      "dataset_name": "Yahoo KPI Sample",
+      "window": "single series · continuous score AUC-ROC",
+      "metrics": {
+        "AUC-ROC": 0.791253
+      },
+      "settings": "DevAD model_service backend on local Yahoo KPI sample series (n=1000, 7 anomalies); params={'epochs': 3, 'batch_size': 64, 'seed': 2026}; continuous anomaly scores evaluated with point-wise AUC-ROC.",
+      "source": {
+        "title": "libraryts baseline run (no public per-dataset values)",
+        "venue": "libraryts benchmark, this repository",
+        "url": "https://www.sktime.net/en/stable/api_reference/auto_generated/sktime.detection.adapters.devad.DevADModernTCNDetector.html",
+        "locator": "Measured 2026-12-16 via `libraryts train` + `libraryts run --model-id bench-detection-devad-moderntcn-yahoo` on local catalog dataset; no public per-dataset values exist for this estimator/protocol"
+      },
+      "tolerance": {
+        "type": "absolute",
+        "value": 0.08
+      },
+      "notes": "Baseline verification of DevADModernTCNDetector via DevAD train/detect persistence backend on local Yahoo sample.",
+      "spec_params": {
+        "epochs": 3,
+        "batch_size": 64,
+        "seed": 2026
+      },
+      "run_metrics": [
+        "auc_roc"
+      ],
+      "train_command": "libraryts train --algorithm registered-anomaly_detection-DevADModernTCNDetector --dataset yahoo --model-id bench-detection-devad-moderntcn-yahoo --param epochs=3 --param batch_size=64 --param seed=2026 --param threshold_quantile=0.99",
+      "run_command": "libraryts run --model-id bench-detection-devad-moderntcn-yahoo --metric auc_roc --compact"
+    },
+    {
+      "id": "detection-devad-omnianomaly-yahoo",
+      "algorithm": "registered-anomaly_detection-DevADOmniAnomalyDetector",
+      "algorithm_name": "DevADOmniAnomalyDetector",
+      "dataset": "yahoo",
+      "dataset_name": "Yahoo KPI Sample",
+      "window": "single series · continuous score AUC-ROC",
+      "metrics": {
+        "AUC-ROC": 0.968494
+      },
+      "settings": "DevAD model_service backend on local Yahoo KPI sample series (n=1000, 7 anomalies); params={'epochs': 3, 'batch_size': 64, 'seed': 2026}; continuous anomaly scores evaluated with point-wise AUC-ROC.",
+      "source": {
+        "title": "libraryts baseline run (no public per-dataset values)",
+        "venue": "libraryts benchmark, this repository",
+        "url": "https://www.sktime.net/en/stable/api_reference/auto_generated/sktime.detection.adapters.devad.DevADOmniAnomalyDetector.html",
+        "locator": "Measured 2026-12-16 via `libraryts train` + `libraryts run --model-id bench-detection-devad-omnianomaly-yahoo` on local catalog dataset; no public per-dataset values exist for this estimator/protocol"
+      },
+      "tolerance": {
+        "type": "absolute",
+        "value": 0.08
+      },
+      "notes": "Baseline verification of DevADOmniAnomalyDetector via DevAD train/detect persistence backend on local Yahoo sample.",
+      "spec_params": {
+        "epochs": 3,
+        "batch_size": 64,
+        "seed": 2026
+      },
+      "run_metrics": [
+        "auc_roc"
+      ],
+      "train_command": "libraryts train --algorithm registered-anomaly_detection-DevADOmniAnomalyDetector --dataset yahoo --model-id bench-detection-devad-omnianomaly-yahoo --param epochs=3 --param batch_size=64 --param seed=2026 --param threshold_quantile=0.99",
+      "run_command": "libraryts run --model-id bench-detection-devad-omnianomaly-yahoo --metric auc_roc --compact"
+    },
+    {
+      "id": "detection-devad-sublof-yahoo",
+      "algorithm": "registered-anomaly_detection-DevADSubLOFDetector",
+      "algorithm_name": "DevADSubLOFDetector",
+      "dataset": "yahoo",
+      "dataset_name": "Yahoo KPI Sample",
+      "window": "single series · continuous score AUC-ROC",
+      "metrics": {
+        "AUC-ROC": 0.931665
+      },
+      "settings": "DevAD model_service backend on local Yahoo KPI sample series (n=1000, 7 anomalies); params={'win_len': 24, 'seed': 2026}; continuous anomaly scores evaluated with point-wise AUC-ROC.",
+      "source": {
+        "title": "libraryts baseline run (no public per-dataset values)",
+        "venue": "libraryts benchmark, this repository",
+        "url": "https://www.sktime.net/en/stable/api_reference/auto_generated/sktime.detection.adapters.devad.DevADSubLOFDetector.html",
+        "locator": "Measured 2026-12-16 via `libraryts train` + `libraryts run --model-id bench-detection-devad-sublof-yahoo` on local catalog dataset; no public per-dataset values exist for this estimator/protocol"
+      },
+      "tolerance": {
+        "type": "absolute",
+        "value": 0.05
+      },
+      "notes": "Baseline verification of DevADSubLOFDetector via DevAD train/detect persistence backend on local Yahoo sample.",
+      "spec_params": {
+        "win_len": 24,
+        "seed": 2026
+      },
+      "run_metrics": [
+        "auc_roc"
+      ],
+      "train_command": "libraryts train --algorithm registered-anomaly_detection-DevADSubLOFDetector --dataset yahoo --model-id bench-detection-devad-sublof-yahoo --param win_len=24 --param seed=2026 --param threshold_quantile=0.99",
+      "run_command": "libraryts run --model-id bench-detection-devad-sublof-yahoo --metric auc_roc --compact"
+    },
+    {
+      "id": "detection-devad-subocsvm-yahoo",
+      "algorithm": "registered-anomaly_detection-DevADSubOCSVMDetector",
+      "algorithm_name": "DevADSubOCSVMDetector",
+      "dataset": "yahoo",
+      "dataset_name": "Yahoo KPI Sample",
+      "window": "single series · continuous score AUC-ROC",
+      "metrics": {
+        "AUC-ROC": 0.818875
+      },
+      "settings": "DevAD model_service backend on local Yahoo KPI sample series (n=1000, 7 anomalies); params={'win_len': 24, 'seed': 2026}; continuous anomaly scores evaluated with point-wise AUC-ROC.",
+      "source": {
+        "title": "libraryts baseline run (no public per-dataset values)",
+        "venue": "libraryts benchmark, this repository",
+        "url": "https://www.sktime.net/en/stable/api_reference/auto_generated/sktime.detection.adapters.devad.DevADSubOCSVMDetector.html",
+        "locator": "Measured 2026-12-16 via `libraryts train` + `libraryts run --model-id bench-detection-devad-subocsvm-yahoo` on local catalog dataset; no public per-dataset values exist for this estimator/protocol"
+      },
+      "tolerance": {
+        "type": "absolute",
+        "value": 0.05
+      },
+      "notes": "Baseline verification of DevADSubOCSVMDetector via DevAD train/detect persistence backend on local Yahoo sample.",
+      "spec_params": {
+        "win_len": 24,
+        "seed": 2026
+      },
+      "run_metrics": [
+        "auc_roc"
+      ],
+      "train_command": "libraryts train --algorithm registered-anomaly_detection-DevADSubOCSVMDetector --dataset yahoo --model-id bench-detection-devad-subocsvm-yahoo --param win_len=24 --param seed=2026 --param threshold_quantile=0.99",
+      "run_command": "libraryts run --model-id bench-detection-devad-subocsvm-yahoo --metric auc_roc --compact"
+    },
+    {
+      "id": "detection-devad-subpca-yahoo",
+      "algorithm": "registered-anomaly_detection-DevADSubPCADetector",
+      "algorithm_name": "DevADSubPCADetector",
+      "dataset": "yahoo",
+      "dataset_name": "Yahoo KPI Sample",
+      "window": "single series · continuous score AUC-ROC",
+      "metrics": {
+        "AUC-ROC": 0.43447
+      },
+      "settings": "DevAD model_service backend on local Yahoo KPI sample series (n=1000, 7 anomalies); params={'win_len': 24, 'seed': 2026}; continuous anomaly scores evaluated with point-wise AUC-ROC.",
+      "source": {
+        "title": "libraryts baseline run (no public per-dataset values)",
+        "venue": "libraryts benchmark, this repository",
+        "url": "https://www.sktime.net/en/stable/api_reference/auto_generated/sktime.detection.adapters.devad.DevADSubPCADetector.html",
+        "locator": "Measured 2026-12-16 via `libraryts train` + `libraryts run --model-id bench-detection-devad-subpca-yahoo` on local catalog dataset; no public per-dataset values exist for this estimator/protocol"
+      },
+      "tolerance": {
+        "type": "absolute",
+        "value": 0.05
+      },
+      "notes": "Baseline verification of DevADSubPCADetector via DevAD train/detect persistence backend on local Yahoo sample.",
+      "spec_params": {
+        "win_len": 24,
+        "seed": 2026
+      },
+      "run_metrics": [
+        "auc_roc"
+      ],
+      "train_command": "libraryts train --algorithm registered-anomaly_detection-DevADSubPCADetector --dataset yahoo --model-id bench-detection-devad-subpca-yahoo --param win_len=24 --param seed=2026 --param threshold_quantile=0.99",
+      "run_command": "libraryts run --model-id bench-detection-devad-subpca-yahoo --metric auc_roc --compact"
+    },
+    {
+      "id": "detection-devad-timesnet-yahoo",
+      "algorithm": "registered-anomaly_detection-DevADTimesNetDetector",
+      "algorithm_name": "DevADTimesNetDetector",
+      "dataset": "yahoo",
+      "dataset_name": "Yahoo KPI Sample",
+      "window": "single series · continuous score AUC-ROC",
+      "metrics": {
+        "AUC-ROC": 1.0
+      },
+      "settings": "DevAD model_service backend on local Yahoo KPI sample series (n=1000, 7 anomalies); params={'epochs': 2, 'batch_size': 64, 'seed': 2026}; continuous anomaly scores evaluated with point-wise AUC-ROC.",
+      "source": {
+        "title": "libraryts baseline run (no public per-dataset values)",
+        "venue": "libraryts benchmark, this repository",
+        "url": "https://www.sktime.net/en/stable/api_reference/auto_generated/sktime.detection.adapters.devad.DevADTimesNetDetector.html",
+        "locator": "Measured 2026-12-16 via `libraryts train` + `libraryts run --model-id bench-detection-devad-timesnet-yahoo` on local catalog dataset; no public per-dataset values exist for this estimator/protocol"
+      },
+      "tolerance": {
+        "type": "absolute",
+        "value": 0.08
+      },
+      "notes": "Baseline verification of DevADTimesNetDetector via DevAD train/detect persistence backend on local Yahoo sample.",
+      "spec_params": {
+        "epochs": 2,
+        "batch_size": 64,
+        "seed": 2026
+      },
+      "run_metrics": [
+        "auc_roc"
+      ],
+      "train_command": "libraryts train --algorithm registered-anomaly_detection-DevADTimesNetDetector --dataset yahoo --model-id bench-detection-devad-timesnet-yahoo --param epochs=2 --param batch_size=64 --param seed=2026 --param threshold_quantile=0.99",
+      "run_command": "libraryts run --model-id bench-detection-devad-timesnet-yahoo --metric auc_roc --compact"
+    },
+    {
+      "id": "detection-devad-tranad-yahoo",
+      "algorithm": "registered-anomaly_detection-DevADTranADDetector",
+      "algorithm_name": "DevADTranADDetector",
+      "dataset": "yahoo",
+      "dataset_name": "Yahoo KPI Sample",
+      "window": "single series · continuous score AUC-ROC",
+      "metrics": {
+        "AUC-ROC": 0.663286
+      },
+      "settings": "DevAD model_service backend on local Yahoo KPI sample series (n=1000, 7 anomalies); params={'epochs': 3, 'batch_size': 64, 'seed': 2026}; continuous anomaly scores evaluated with point-wise AUC-ROC.",
+      "source": {
+        "title": "libraryts baseline run (no public per-dataset values)",
+        "venue": "libraryts benchmark, this repository",
+        "url": "https://www.sktime.net/en/stable/api_reference/auto_generated/sktime.detection.adapters.devad.DevADTranADDetector.html",
+        "locator": "Measured 2026-12-16 via `libraryts train` + `libraryts run --model-id bench-detection-devad-tranad-yahoo` on local catalog dataset; no public per-dataset values exist for this estimator/protocol"
+      },
+      "tolerance": {
+        "type": "absolute",
+        "value": 0.08
+      },
+      "notes": "Baseline verification of DevADTranADDetector via DevAD train/detect persistence backend on local Yahoo sample.",
+      "spec_params": {
+        "epochs": 3,
+        "batch_size": 64,
+        "seed": 2026
+      },
+      "run_metrics": [
+        "auc_roc"
+      ],
+      "train_command": "libraryts train --algorithm registered-anomaly_detection-DevADTranADDetector --dataset yahoo --model-id bench-detection-devad-tranad-yahoo --param epochs=3 --param batch_size=64 --param seed=2026 --param threshold_quantile=0.99",
+      "run_command": "libraryts run --model-id bench-detection-devad-tranad-yahoo --metric auc_roc --compact"
+    },
+    {
+      "id": "detection-devad-usad-yahoo",
+      "algorithm": "registered-anomaly_detection-DevADUSADDetector",
+      "algorithm_name": "DevADUSADDetector",
+      "dataset": "yahoo",
+      "dataset_name": "Yahoo KPI Sample",
+      "window": "single series · continuous score AUC-ROC",
+      "metrics": {
+        "AUC-ROC": 0.627967
+      },
+      "settings": "DevAD model_service backend on local Yahoo KPI sample series (n=1000, 7 anomalies); params={'epochs': 3, 'batch_size': 64, 'seed': 2026}; continuous anomaly scores evaluated with point-wise AUC-ROC.",
+      "source": {
+        "title": "libraryts baseline run (no public per-dataset values)",
+        "venue": "libraryts benchmark, this repository",
+        "url": "https://www.sktime.net/en/stable/api_reference/auto_generated/sktime.detection.adapters.devad.DevADUSADDetector.html",
+        "locator": "Measured 2026-12-16 via `libraryts train` + `libraryts run --model-id bench-detection-devad-usad-yahoo` on local catalog dataset; no public per-dataset values exist for this estimator/protocol"
+      },
+      "tolerance": {
+        "type": "absolute",
+        "value": 0.08
+      },
+      "notes": "Baseline verification of DevADUSADDetector via DevAD train/detect persistence backend on local Yahoo sample.",
+      "spec_params": {
+        "epochs": 3,
+        "batch_size": 64,
+        "seed": 2026
+      },
+      "run_metrics": [
+        "auc_roc"
+      ],
+      "train_command": "libraryts train --algorithm registered-anomaly_detection-DevADUSADDetector --dataset yahoo --model-id bench-detection-devad-usad-yahoo --param epochs=3 --param batch_size=64 --param seed=2026 --param threshold_quantile=0.99",
+      "run_command": "libraryts run --model-id bench-detection-devad-usad-yahoo --metric auc_roc --compact"
+    },
+    {
+      "id": "detection-dummyregularanomalies-yahoo",
+      "algorithm": "registered-anomaly_detection-DummyRegularAnomalies",
+      "algorithm_name": "DummyRegularAnomalies",
+      "dataset": "yahoo",
+      "dataset_name": "Yahoo KPI Sample",
+      "window": "single series · AUC-ROC",
+      "metrics": {
+        "AUC-ROC": 0.48993
+      },
+      "settings": "Unsupervised fit on local Yahoo KPI sample series (n=1000, 7 anomalies); DummyRegularAnomalies with params={'step_size': 50}; evaluated with AUC-ROC.",
+      "source": {
+        "title": "libraryts baseline run (no public per-dataset values)",
+        "venue": "libraryts benchmark, this repository",
+        "url": "https://www.sktime.net/en/stable/api_reference/auto_generated/sktime.detection.dummy.DummyRegularAnomalies.html",
+        "locator": "Measured 2026-12-16 via `libraryts train` + `libraryts run --model-id bench-detection-dummyregularanomalies-yahoo` on local catalog dataset; no public per-dataset values exist for this estimator/protocol"
+      },
+      "tolerance": {
+        "type": "absolute",
+        "value": 0.05
+      },
+      "notes": "Baseline verification of DummyRegularAnomalies on local Yahoo KPI sample series.",
+      "spec_params": {
+        "step_size": 50
+      },
+      "run_metrics": [
+        "auc_roc"
+      ],
+      "train_command": "libraryts train --algorithm registered-anomaly_detection-DummyRegularAnomalies --dataset yahoo --model-id bench-detection-dummyregularanomalies-yahoo --param step_size=50",
+      "run_command": "libraryts run --model-id bench-detection-dummyregularanomalies-yahoo --metric auc_roc --compact"
+    },
+    {
+      "id": "detection-dummyregularchangepoints-yahoo",
+      "algorithm": "registered-anomaly_detection-DummyRegularChangePoints",
+      "algorithm_name": "DummyRegularChangePoints",
+      "dataset": "yahoo",
+      "dataset_name": "Yahoo KPI Sample",
+      "window": "single series · AUC-ROC",
+      "metrics": {
+        "AUC-ROC": 0.48993
+      },
+      "settings": "Unsupervised fit on local Yahoo KPI sample series (n=1000, 7 anomalies); DummyRegularChangePoints with params={'step_size': 50}; evaluated with AUC-ROC.",
+      "source": {
+        "title": "libraryts baseline run (no public per-dataset values)",
+        "venue": "libraryts benchmark, this repository",
+        "url": "https://www.sktime.net/en/stable/api_reference/auto_generated/sktime.detection.dummy.DummyRegularChangePoints.html",
+        "locator": "Measured 2026-12-16 via `libraryts train` + `libraryts run --model-id bench-detection-dummyregularchangepoints-yahoo` on local catalog dataset; no public per-dataset values exist for this estimator/protocol"
+      },
+      "tolerance": {
+        "type": "absolute",
+        "value": 0.05
+      },
+      "notes": "Baseline verification of DummyRegularChangePoints on local Yahoo KPI sample series.",
+      "spec_params": {
+        "step_size": 50
+      },
+      "run_metrics": [
+        "auc_roc"
+      ],
+      "train_command": "libraryts train --algorithm registered-anomaly_detection-DummyRegularChangePoints --dataset yahoo --model-id bench-detection-dummyregularchangepoints-yahoo --param step_size=50",
+      "run_command": "libraryts run --model-id bench-detection-dummyregularchangepoints-yahoo --metric auc_roc --compact"
+    },
+    {
+      "id": "detection-zeroanomalies-yahoo",
+      "algorithm": "registered-anomaly_detection-ZeroAnomalies",
+      "algorithm_name": "ZeroAnomalies",
+      "dataset": "yahoo",
+      "dataset_name": "Yahoo KPI Sample",
+      "window": "single series · AUC-ROC",
+      "metrics": {
+        "AUC-ROC": 0.5
+      },
+      "settings": "Unsupervised fit on local Yahoo KPI sample series (n=1000, 7 anomalies); ZeroAnomalies with params={}; evaluated with AUC-ROC.",
+      "source": {
+        "title": "libraryts baseline run (no public per-dataset values)",
+        "venue": "libraryts benchmark, this repository",
+        "url": "https://www.sktime.net/en/stable/api_reference/auto_generated/sktime.detection.dummy.ZeroAnomalies.html",
+        "locator": "Measured 2026-12-16 via `libraryts train` + `libraryts run --model-id bench-detection-zeroanomalies-yahoo` on local catalog dataset; no public per-dataset values exist for this estimator/protocol"
+      },
+      "tolerance": {
+        "type": "absolute",
+        "value": 0.05
+      },
+      "notes": "Baseline verification of ZeroAnomalies on local Yahoo KPI sample series.",
+      "spec_params": {},
+      "run_metrics": [
+        "auc_roc"
+      ],
+      "train_command": "libraryts train --algorithm registered-anomaly_detection-ZeroAnomalies --dataset yahoo --model-id bench-detection-zeroanomalies-yahoo ",
+      "run_command": "libraryts run --model-id bench-detection-zeroanomalies-yahoo --metric auc_roc --compact"
+    },
+    {
+      "id": "detection-zerochangepoints-yahoo",
+      "algorithm": "registered-anomaly_detection-ZeroChangePoints",
+      "algorithm_name": "ZeroChangePoints",
+      "dataset": "yahoo",
+      "dataset_name": "Yahoo KPI Sample",
+      "window": "single series · AUC-ROC",
+      "metrics": {
+        "AUC-ROC": 0.5
+      },
+      "settings": "Unsupervised fit on local Yahoo KPI sample series (n=1000, 7 anomalies); ZeroChangePoints with params={}; evaluated with AUC-ROC.",
+      "source": {
+        "title": "libraryts baseline run (no public per-dataset values)",
+        "venue": "libraryts benchmark, this repository",
+        "url": "https://www.sktime.net/en/stable/api_reference/auto_generated/sktime.detection.dummy.ZeroChangePoints.html",
+        "locator": "Measured 2026-12-16 via `libraryts train` + `libraryts run --model-id bench-detection-zerochangepoints-yahoo` on local catalog dataset; no public per-dataset values exist for this estimator/protocol"
+      },
+      "tolerance": {
+        "type": "absolute",
+        "value": 0.05
+      },
+      "notes": "Baseline verification of ZeroChangePoints on local Yahoo KPI sample series.",
+      "spec_params": {},
+      "run_metrics": [
+        "auc_roc"
+      ],
+      "train_command": "libraryts train --algorithm registered-anomaly_detection-ZeroChangePoints --dataset yahoo --model-id bench-detection-zerochangepoints-yahoo ",
+      "run_command": "libraryts run --model-id bench-detection-zerochangepoints-yahoo --metric auc_roc --compact"
+    },
+    {
+      "id": "detection-zerosegments-yahoo",
+      "algorithm": "registered-anomaly_detection-ZeroSegments",
+      "algorithm_name": "ZeroSegments",
+      "dataset": "yahoo",
+      "dataset_name": "Yahoo KPI Sample",
+      "window": "single series · AUC-ROC",
+      "metrics": {
+        "AUC-ROC": 0.5
+      },
+      "settings": "Unsupervised fit on local Yahoo KPI sample series (n=1000, 7 anomalies); ZeroSegments with params={}; evaluated with AUC-ROC.",
+      "source": {
+        "title": "libraryts baseline run (no public per-dataset values)",
+        "venue": "libraryts benchmark, this repository",
+        "url": "https://www.sktime.net/en/stable/api_reference/auto_generated/sktime.detection.dummy.ZeroSegments.html",
+        "locator": "Measured 2026-12-16 via `libraryts train` + `libraryts run --model-id bench-detection-zerosegments-yahoo` on local catalog dataset; no public per-dataset values exist for this estimator/protocol"
+      },
+      "tolerance": {
+        "type": "absolute",
+        "value": 0.05
+      },
+      "notes": "Baseline verification of ZeroSegments on local Yahoo KPI sample series.",
+      "spec_params": {},
+      "run_metrics": [
+        "auc_roc"
+      ],
+      "train_command": "libraryts train --algorithm registered-anomaly_detection-ZeroSegments --dataset yahoo --model-id bench-detection-zerosegments-yahoo ",
+      "run_command": "libraryts run --model-id bench-detection-zerosegments-yahoo --metric auc_roc --compact"
+    },
+    {
+      "id": "detection-clustersegmenter-yahoo",
+      "algorithm": "registered-anomaly_detection-ClusterSegmenter",
+      "algorithm_name": "ClusterSegmenter",
+      "dataset": "yahoo",
+      "dataset_name": "Yahoo KPI Sample",
+      "window": "single series · AUC-ROC",
+      "metrics": {
+        "AUC-ROC": 0.538987
+      },
+      "settings": "Unsupervised fit on local Yahoo KPI sample series (n=1000, 7 anomalies); ClusterSegmenter with params={'clusterer': {'estimator': {'module': 'sklearn.cluster.KMeans', 'params': {'n_clusters': 2, 'random_state': 0}}}}; evaluated with AUC-ROC.",
+      "source": {
+        "title": "libraryts baseline run (no public per-dataset values)",
+        "venue": "libraryts benchmark, this repository",
+        "url": "https://www.sktime.net/en/stable/api_reference/auto_generated/sktime.detection.clust.ClusterSegmenter.html",
+        "locator": "Measured 2026-12-16 via `libraryts train` + `libraryts run --model-id bench-detection-clustersegmenter-yahoo` on local catalog dataset; no public per-dataset values exist for this estimator/protocol"
+      },
+      "tolerance": {
+        "type": "absolute",
+        "value": 0.05
+      },
+      "notes": "Baseline verification of ClusterSegmenter on local Yahoo KPI sample series.",
+      "spec_params": {
+        "clusterer": {
+          "estimator": {
+            "module": "sklearn.cluster.KMeans",
+            "params": {
+              "n_clusters": 2,
+              "random_state": 0
+            }
+          }
+        }
+      },
+      "run_metrics": [
+        "auc_roc"
+      ],
+      "train_command": "libraryts train --algorithm registered-anomaly_detection-ClusterSegmenter --dataset yahoo --model-id bench-detection-clustersegmenter-yahoo --param clusterer='{\"estimator\":{\"module\":\"sklearn.cluster.KMeans\",\"params\":{\"n_clusters\":2,\"random_state\":0}}}'",
+      "run_command": "libraryts run --model-id bench-detection-clustersegmenter-yahoo --metric auc_roc --compact"
+    },
+    {
+      "id": "detection-detectorpipeline-yahoo",
+      "algorithm": "registered-anomaly_detection-DetectorPipeline",
+      "algorithm_name": "DetectorPipeline",
+      "dataset": "yahoo",
+      "dataset_name": "Yahoo KPI Sample",
+      "window": "single series · AUC-ROC",
+      "metrics": {
+        "AUC-ROC": 0.995324
+      },
+      "settings": "Unsupervised fit on local Yahoo KPI sample series (n=1000, 7 anomalies); DetectorPipeline with params={'steps': [{'name': 'diff', 'estimator': {'module': 'sktime.transformations.series.difference.Differencer'}}, {'name': 'det', 'estimator': {'algorithm_id': 'registered-anomaly_detection-ECOD'}}]}; evaluated with AUC-ROC.",
+      "source": {
+        "title": "libraryts baseline run (no public per-dataset values)",
+        "venue": "libraryts benchmark, this repository",
+        "url": "https://www.sktime.net/en/stable/api_reference/auto_generated/sktime.detection.compose.DetectorPipeline.html",
+        "locator": "Measured 2026-12-16 via `libraryts train` + `libraryts run --model-id bench-detection-detectorpipeline-yahoo` on local catalog dataset; no public per-dataset values exist for this estimator/protocol"
+      },
+      "tolerance": {
+        "type": "absolute",
+        "value": 0.05
+      },
+      "notes": "Baseline verification of DetectorPipeline on local Yahoo KPI sample series.",
+      "spec_params": {
+        "steps": [
+          {
+            "name": "diff",
+            "estimator": {
+              "module": "sktime.transformations.series.difference.Differencer"
+            }
+          },
+          {
+            "name": "det",
+            "estimator": {
+              "algorithm_id": "registered-anomaly_detection-ECOD"
+            }
+          }
+        ]
+      },
+      "run_metrics": [
+        "auc_roc"
+      ],
+      "train_command": "libraryts train --algorithm registered-anomaly_detection-DetectorPipeline --dataset yahoo --model-id bench-detection-detectorpipeline-yahoo --param steps='[{\"name\":\"diff\",\"estimator\":{\"module\":\"sktime.transformations.series.difference.Differencer\"}},{\"name\":\"det\",\"estimator\":{\"algorithm_id\":\"registered-anomaly_detection-ECOD\"}}]'",
+      "run_command": "libraryts run --model-id bench-detection-detectorpipeline-yahoo --metric auc_roc --compact"
+    },
+    {
+      "id": "detection-pyoddetector-yahoo",
+      "algorithm": "registered-anomaly_detection-PyODDetector",
+      "algorithm_name": "PyODDetector",
+      "dataset": "yahoo",
+      "dataset_name": "Yahoo KPI Sample",
+      "window": "single series · AUC-ROC",
+      "metrics": {
+        "AUC-ROC": 0.919652
+      },
+      "settings": "Unsupervised fit on local Yahoo KPI sample series (n=1000, 7 anomalies); PyODDetector with params={'estimator': {'estimator': {'module': 'pyod.models.ecod.ECOD'}}}; evaluated with AUC-ROC.",
+      "source": {
+        "title": "libraryts baseline run (no public per-dataset values)",
+        "venue": "libraryts benchmark, this repository",
+        "url": "https://www.sktime.net/en/stable/api_reference/auto_generated/sktime.detection.adapters.PyODDetector.html",
+        "locator": "Measured 2026-12-16 via `libraryts train` + `libraryts run --model-id bench-detection-pyoddetector-yahoo` on local catalog dataset; no public per-dataset values exist for this estimator/protocol"
+      },
+      "tolerance": {
+        "type": "absolute",
+        "value": 0.05
+      },
+      "notes": "Baseline verification of PyODDetector on local Yahoo KPI sample series.",
+      "spec_params": {
+        "estimator": {
+          "estimator": {
+            "module": "pyod.models.ecod.ECOD"
+          }
+        }
+      },
+      "run_metrics": [
+        "auc_roc"
+      ],
+      "train_command": "libraryts train --algorithm registered-anomaly_detection-PyODDetector --dataset yahoo --model-id bench-detection-pyoddetector-yahoo --param estimator='{\"estimator\":{\"module\":\"pyod.models.ecod.ECOD\"}}'",
+      "run_command": "libraryts run --model-id bench-detection-pyoddetector-yahoo --metric auc_roc --compact"
+    },
+    {
+      "id": "detection-windowsegmenter-yahoo",
+      "algorithm": "registered-anomaly_detection-WindowSegmenter",
+      "algorithm_name": "WindowSegmenter",
+      "dataset": "yahoo",
+      "dataset_name": "Yahoo KPI Sample",
+      "window": "single series · AUC-ROC",
+      "metrics": {
+        "AUC-ROC": 0.500504
+      },
+      "settings": "Unsupervised fit on local Yahoo KPI sample series (n=1000, 7 anomalies); WindowSegmenter with params={'clusterer': {'estimator': {'module': 'sklearn.cluster.KMeans', 'params': {'n_clusters': 2, 'random_state': 0}}}, 'window_size': 10}; evaluated with AUC-ROC.",
+      "source": {
+        "title": "libraryts baseline run (no public per-dataset values)",
+        "venue": "libraryts benchmark, this repository",
+        "url": "https://www.sktime.net/en/stable/api_reference/auto_generated/sktime.detection.wclust.WindowSegmenter.html",
+        "locator": "Measured 2026-12-16 via `libraryts train` + `libraryts run --model-id bench-detection-windowsegmenter-yahoo` on local catalog dataset; no public per-dataset values exist for this estimator/protocol"
+      },
+      "tolerance": {
+        "type": "absolute",
+        "value": 0.05
+      },
+      "notes": "Baseline verification of WindowSegmenter on local Yahoo KPI sample series.",
+      "spec_params": {
+        "clusterer": {
+          "estimator": {
+            "module": "sklearn.cluster.KMeans",
+            "params": {
+              "n_clusters": 2,
+              "random_state": 0
+            }
+          }
+        },
+        "window_size": 10
+      },
+      "run_metrics": [
+        "auc_roc"
+      ],
+      "train_command": "libraryts train --algorithm registered-anomaly_detection-WindowSegmenter --dataset yahoo --model-id bench-detection-windowsegmenter-yahoo --param clusterer='{\"estimator\":{\"module\":\"sklearn.cluster.KMeans\",\"params\":{\"n_clusters\":2,\"random_state\":0}}}' --param window_size=10 --param step_size=1",
+      "run_command": "libraryts run --model-id bench-detection-windowsegmenter-yahoo --metric auc_roc --compact"
+    },
+    {
+      "id": "detection-user-myecod-yahoo",
+      "algorithm": "user-my_ecod",
+      "algorithm_name": "my_ecod",
+      "dataset": "yahoo",
+      "dataset_name": "Yahoo KPI Sample",
+      "window": "single series · AUC-ROC",
+      "metrics": {
+        "AUC-ROC": 0.919652
+      },
+      "settings": "Unsupervised fit on local Yahoo KPI sample series (n=1000, 7 anomalies); my_ecod with params={'contamination': 0.02}; evaluated with AUC-ROC.",
+      "source": {
+        "title": "libraryts baseline run (no public per-dataset values)",
+        "venue": "libraryts benchmark, this repository",
+        "url": "https://github.com/NetManAIOps/sktime",
+        "locator": "Measured 2026-12-16 via `libraryts train` + `libraryts run --model-id bench-detection-user-myecod-yahoo` on local catalog dataset; no public per-dataset values exist for this estimator/protocol"
+      },
+      "tolerance": {
+        "type": "absolute",
+        "value": 0.05
+      },
+      "notes": "Baseline verification of my_ecod on local Yahoo KPI sample series.",
+      "spec_params": {
+        "contamination": 0.02
+      },
+      "run_metrics": [
+        "auc_roc"
+      ],
+      "train_command": "libraryts train --algorithm user-my_ecod --dataset yahoo --model-id bench-detection-user-myecod-yahoo --param contamination=0.02",
+      "run_command": "libraryts run --model-id bench-detection-user-myecod-yahoo --metric auc_roc --compact"
+    },
+    {
+      "id": "detection-user-mysubpca-yahoo",
+      "algorithm": "user-my_subpca",
+      "algorithm_name": "my_subpca",
+      "dataset": "yahoo",
+      "dataset_name": "Yahoo KPI Sample",
+      "window": "single series · AUC-ROC",
+      "metrics": {
+        "AUC-ROC": 0.43447
+      },
+      "settings": "Unsupervised fit on local Yahoo KPI sample series (n=1000, 7 anomalies); my_subpca with params={'seed': 2026}; evaluated with AUC-ROC.",
+      "source": {
+        "title": "libraryts baseline run (no public per-dataset values)",
+        "venue": "libraryts benchmark, this repository",
+        "url": "https://github.com/NetManAIOps/sktime",
+        "locator": "Measured 2026-12-16 via `libraryts train` + `libraryts run --model-id bench-detection-user-mysubpca-yahoo` on local catalog dataset; no public per-dataset values exist for this estimator/protocol"
+      },
+      "tolerance": {
+        "type": "absolute",
+        "value": 0.05
+      },
+      "notes": "Baseline verification of my_subpca on local Yahoo KPI sample series.",
+      "spec_params": {
+        "seed": 2026
+      },
+      "run_metrics": [
+        "auc_roc"
+      ],
+      "train_command": "libraryts train --algorithm user-my_subpca --dataset yahoo --model-id bench-detection-user-mysubpca-yahoo --param seed=2026 --param threshold_quantile=0.99",
+      "run_command": "libraryts run --model-id bench-detection-user-mysubpca-yahoo --metric auc_roc --compact"
+    },
+    {
+      "id": "detection-circularbinseg-yahoo",
+      "algorithm": "registered-anomaly_detection-CircularBinarySegmentation",
+      "algorithm_name": "CircularBinarySegmentation",
+      "dataset": "yahoo",
+      "dataset_name": "Yahoo KPI Sample",
+      "window": "single series · AUC-ROC",
+      "metrics": {
+        "AUC-ROC": 0.636096
+      },
+      "settings": "Unsupervised fit on local Yahoo KPI sample series (n=1000, 7 anomalies); CircularBinarySegmentation with params={'max_interval_length': 50}; evaluated with AUC-ROC.",
+      "source": {
+        "title": "libraryts baseline run (no public per-dataset values)",
+        "venue": "libraryts benchmark, this repository",
+        "url": "https://skchange.readthedocs.io/en/stable/",
+        "locator": "Measured 2026-12-16 via `libraryts train` + `libraryts run --model-id bench-detection-circularbinseg-yahoo` on local catalog dataset; no public per-dataset values exist for this estimator/protocol"
+      },
+      "tolerance": {
+        "type": "absolute",
+        "value": 0.05
+      },
+      "notes": "Baseline verification of CircularBinarySegmentation on local Yahoo KPI sample series.",
+      "spec_params": {
+        "max_interval_length": 50
+      },
+      "run_metrics": [
+        "auc_roc"
+      ],
+      "train_command": "libraryts train --algorithm registered-anomaly_detection-CircularBinarySegmentation --dataset yahoo --model-id bench-detection-circularbinseg-yahoo --param max_interval_length=50 --param growth_factor=1.5 --param min_segment_length=5",
+      "run_command": "libraryts run --model-id bench-detection-circularbinseg-yahoo --metric auc_roc --compact"
+    },
+    {
+      "id": "detection-statthresholdanomaliser-yahoo",
+      "algorithm": "registered-anomaly_detection-StatThresholdAnomaliser",
+      "algorithm_name": "StatThresholdAnomaliser",
+      "dataset": "yahoo",
+      "dataset_name": "Yahoo KPI Sample",
+      "window": "single series · AUC-ROC",
+      "metrics": {
+        "AUC-ROC": 0.5
+      },
+      "settings": "Unsupervised fit on local Yahoo KPI sample series (n=1000, 7 anomalies); StatThresholdAnomaliser with params={'change_detector': {'estimator': {'algorithm_id': 'registered-anomaly_detection-MovingWindow', 'params': {'bandwidth': 30}}}}; evaluated with AUC-ROC.",
+      "source": {
+        "title": "libraryts baseline run (no public per-dataset values)",
+        "venue": "libraryts benchmark, this repository",
+        "url": "https://skchange.readthedocs.io/en/stable/",
+        "locator": "Measured 2026-12-16 via `libraryts train` + `libraryts run --model-id bench-detection-statthresholdanomaliser-yahoo` on local catalog dataset; no public per-dataset values exist for this estimator/protocol"
+      },
+      "tolerance": {
+        "type": "absolute",
+        "value": 0.05
+      },
+      "notes": "Baseline verification of StatThresholdAnomaliser on local Yahoo KPI sample series.",
+      "spec_params": {
+        "change_detector": {
+          "estimator": {
+            "algorithm_id": "registered-anomaly_detection-MovingWindow",
+            "params": {
+              "bandwidth": 30
+            }
+          }
+        }
+      },
+      "run_metrics": [
+        "auc_roc"
+      ],
+      "train_command": "libraryts train --algorithm registered-anomaly_detection-StatThresholdAnomaliser --dataset yahoo --model-id bench-detection-statthresholdanomaliser-yahoo --param change_detector='{\"estimator\":{\"algorithm_id\":\"registered-anomaly_detection-MovingWindow\",\"params\":{\"bandwidth\":30}}}' --param stat_lower=-1 --param stat_upper=1",
+      "run_command": "libraryts run --model-id bench-detection-statthresholdanomaliser-yahoo --metric auc_roc --compact"
+    },
+    {
+      "id": "detection-binseg-yahoo",
+      "algorithm": "registered-anomaly_detection-BinarySegmentation",
+      "algorithm_name": "BinarySegmentation",
+      "dataset": "yahoo",
+      "dataset_name": "Yahoo KPI Sample",
+      "window": "single series · AUC-ROC",
+      "metrics": {
+        "AUC-ROC": 0.505539
+      },
+      "settings": "Unsupervised fit on local Yahoo KPI sample series (n=1000, 7 anomalies); BinarySegmentation with params={'threshold': 5.0}; evaluated with AUC-ROC.",
+      "source": {
+        "title": "libraryts baseline run (no public per-dataset values)",
+        "venue": "libraryts benchmark, this repository",
+        "url": "https://www.sktime.net/en/stable/api_reference/auto_generated/sktime.detection.bs.BinarySegmentation.html",
+        "locator": "Measured 2026-12-16 via `libraryts train` + `libraryts run --model-id bench-detection-binseg-yahoo` on local catalog dataset; no public per-dataset values exist for this estimator/protocol"
+      },
+      "tolerance": {
+        "type": "absolute",
+        "value": 0.05
+      },
+      "notes": "Baseline verification of BinarySegmentation on local Yahoo KPI sample series.",
+      "spec_params": {
+        "threshold": 5.0
+      },
+      "run_metrics": [
+        "auc_roc"
+      ],
+      "train_command": "libraryts train --algorithm registered-anomaly_detection-BinarySegmentation --dataset yahoo --model-id bench-detection-binseg-yahoo --param threshold=5 --param max_iter=10000 --param min_cp_distance=0",
+      "run_command": "libraryts run --model-id bench-detection-binseg-yahoo --metric auc_roc --compact"
+    },
+    {
+      "id": "detection-movingwindow-yahoo",
+      "algorithm": "registered-anomaly_detection-MovingWindow",
+      "algorithm_name": "MovingWindow",
+      "dataset": "yahoo",
+      "dataset_name": "Yahoo KPI Sample",
+      "window": "single series · AUC-ROC",
+      "metrics": {
+        "AUC-ROC": 0.563948
+      },
+      "settings": "Unsupervised fit on local Yahoo KPI sample series (n=1000, 7 anomalies); MovingWindow with params={'bandwidth': 30}; evaluated with AUC-ROC.",
+      "source": {
+        "title": "libraryts baseline run (no public per-dataset values)",
+        "venue": "libraryts benchmark, this repository",
+        "url": "https://skchange.readthedocs.io/en/stable/",
+        "locator": "Measured 2026-12-16 via `libraryts train` + `libraryts run --model-id bench-detection-movingwindow-yahoo` on local catalog dataset; no public per-dataset values exist for this estimator/protocol"
+      },
+      "tolerance": {
+        "type": "absolute",
+        "value": 0.05
+      },
+      "notes": "Baseline verification of MovingWindow on local Yahoo KPI sample series.",
+      "spec_params": {
+        "bandwidth": 30
+      },
+      "run_metrics": [
+        "auc_roc"
+      ],
+      "train_command": "libraryts train --algorithm registered-anomaly_detection-MovingWindow --dataset yahoo --model-id bench-detection-movingwindow-yahoo --param bandwidth=30 --param local_optimum_fraction=0.4 --param min_detection_fraction=0.2",
+      "run_command": "libraryts run --model-id bench-detection-movingwindow-yahoo --metric auc_roc --compact"
+    },
+    {
+      "id": "detection-mvcapa-dodgers-auc",
+      "algorithm": "registered-anomaly_detection-MVCAPA",
+      "algorithm_name": "MVCAPA",
+      "dataset": "tsb-dodgers",
+      "dataset_name": "Dodgers (TSB-UAD, 1 series)",
+      "window": "per-series · dataset average",
+      "metrics": {
+        "AUC-ROC": 0.488677
+      },
+      "settings": "LibraryTS baseline run of MVCAPA on Dodgers (TSB-UAD, 1 series).",
+      "source": {
+        "title": "libraryts baseline run (no public per-dataset values)",
+        "venue": "libraryts benchmark, this repository",
+        "url": "https://www.sktime.net/en/stable/api_reference.html#MVCAPA",
+        "locator": "Measured 2026-12-16 via `libraryts train` + `libraryts run --model-id bench-detection-mvcapa-dodgers-auc` on local catalog dataset; no public per-dataset values exist for this estimator/protocol"
+      },
+      "tolerance": {
+        "type": "absolute",
+        "value": 0.05
+      },
+      "notes": "Baseline verification of MVCAPA natively adapted to LibraryTS's fixed Python 3.12 runtime environment.",
+      "spec_params": {
+        "min_segment_length": 5,
+        "max_segment_length": 200
+      },
+      "train_command": "libraryts train --algorithm registered-anomaly_detection-MVCAPA --dataset tsb-dodgers --model-id bench-detection-mvcapa-dodgers-auc --param min_segment_length=5 --param max_segment_length=200 --param collective_penalty_scale=2 --param point_penalty_scale=2",
+      "run_command": "libraryts run --model-id bench-detection-mvcapa-dodgers-auc --compact"
     }
   ]
 }

@@ -1,0 +1,46 @@
+{
+  "id": "forecasting-doubleml-airline-12",
+  "task": "forecasting",
+  "ran_at": "2026-12-16T08:02:28.350330+00:00",
+  "train_command": "libraryts train --algorithm registered-forecasting-DoubleMLForecaster --dataset airline --model-id bench-forecasting-doubleml-airline-12 --param horizon=12 --param outcome_fcst='{\"estimator\":{\"algorithm_id\":\"registered-forecasting-NaiveForecaster\",\"params\":{\"strategy\":\"last\",\"sp\":12}}}' --param treatment_fcst='{\"estimator\":{\"algorithm_id\":\"registered-forecasting-ThetaForecaster\",\"params\":{\"sp\":12}}}' --param context_window=36 --param starting_window=0.1",
+  "run_command": "libraryts run --model-id bench-forecasting-doubleml-airline-12 --compact",
+  "python": "/opt/sktime-venv/bin/python",
+  "returncode": 0,
+  "duration_s": 38.13,
+  "values": {
+    "MSE": 340.34525495009086,
+    "MAE": 14.933220717823597,
+    "MAPE": 0.03110171481102375
+  },
+  "per_metric": {
+    "MSE": {
+      "gt": 340.345255,
+      "value": 340.34525495009086,
+      "delta": -0.0,
+      "delta_rel": 0.0,
+      "status": "reproduced"
+    },
+    "MAE": {
+      "gt": 14.933221,
+      "value": 14.933220717823597,
+      "delta": -0.0,
+      "delta_rel": 0.0,
+      "status": "reproduced"
+    },
+    "MAPE": {
+      "gt": 0.031102,
+      "value": 0.03110171481102375,
+      "delta": -0.0,
+      "delta_rel": 9e-06,
+      "status": "reproduced"
+    }
+  },
+  "status": "reproduced",
+  "metrics": {
+    "MAE": 14.933220717823597,
+    "MSE": 340.34525495009086,
+    "MAPE": 0.03110171481102375
+  },
+  "error": null,
+  "stdout_tail": "orecasting-doubleml-airline-12)\", \"task\": \"forecasting\", \"module\": \"sktime.forecasting.causal._dmlf.DoubleMLForecaster\", \"curated\": false, \"trained\": true, \"backend\": \"sktime\", \"model_dir\": \"/chatts/Project/sktime/playground/models/bench-forecasting-doubleml-airline-12\", \"manifest\": {\"model_id\": \"bench-forecasting-doubleml-airline-12\", \"backend\": \"sktime\", \"task\": \"forecasting\", \"algorithm_id\": \"registered-forecasting-DoubleMLForecaster\", \"algorithm_name\": \"DoubleMLForecaster\", \"module\": \"sktime.forecasting.causal._dmlf.DoubleMLForecaster\", \"params\": {\"outcome_fcst\": {\"estimator\": {\"algorithm_id\": \"registered-forecasting-NaiveForecaster\", \"params\": {\"strategy\": \"last\", \"sp\": 12}}}, \"treatment_fcst\": {\"estimator\": {\"algorithm_id\": \"registered-forecasting-ThetaForecaster\", \"params\": {\"sp\": 12}}}, \"starting_window\": 0.1}, \"eval_params\": {\"horizon\": 12, \"context_window\": 36}, \"created_at\": \"2026-12-16T08:02:10.881205+00:00\", \"spec\": {\"task\": \"forecasting\", \"dataset_id\": \"airline\", \"algorithm_id\": \"registered-forecasting-DoubleMLForecaster\", \"preprocessor_id\": \"none\", \"params\": {\"horizon\": 12, \"outcome_fcst\": {\"estimator\": {\"algorithm_id\": \"registered-forecasting-NaiveForecaster\", \"params\": {\"strategy\": \"last\", \"sp\": 12}}}, \"treatment_fcst\": {\"estimator\": {\"algorithm_id\": \"registered-forecasting-ThetaForecaster\", \"params\": {\"sp\": 12}}}, \"context_window\": 36, \"starting_window\": 0.1}, \"preprocessor_params\": {}}, \"artifacts\": {\"model\": \"model.zip\", \"preprocessor\": null}}}, \"preprocessor\": {\"id\": \"none\", \"name\": \"Identity / none\", \"task\": \"all\", \"module\": null, \"enabled\": true, \"curated\": true, \"params\": {}}, \"duration_ms\": 16458.5, \"log\": [\"Selected dataset: Airline\", \"Selected preprocessor: Identity / none\", \"Selected model: bench-forecasting-doubleml-airline-12 (sktime backend, algorithm: registered-forecasting-DoubleMLForecaster, created: 2026-12-16T08:02:10.881205+00:00)\", \"Loaded local forecasting dataset Airline (144 rows)\", \"Finished in 16458.5 ms\"]}, \"error\": null}\n"
+}

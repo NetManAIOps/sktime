@@ -1,0 +1,33 @@
+{
+  "id": "detection-devad-omnianomaly-yahoo",
+  "task": "anomaly_detection",
+  "ran_at": "2026-12-16T07:51:57.045839+00:00",
+  "train_command": "libraryts train --algorithm registered-anomaly_detection-DevADOmniAnomalyDetector --dataset yahoo --model-id bench-detection-devad-omnianomaly-yahoo --param epochs=3 --param batch_size=64 --param seed=2026 --param threshold_quantile=0.99",
+  "run_command": "libraryts run --model-id bench-detection-devad-omnianomaly-yahoo --metric auc_roc --compact",
+  "python": "/opt/sktime-venv/bin/python",
+  "returncode": 0,
+  "duration_s": 47.42,
+  "values": {
+    "AUC-ROC": 0.9684937419076391
+  },
+  "per_metric": {
+    "AUC-ROC": {
+      "gt": 0.968494,
+      "value": 0.9684937419076391,
+      "delta": -0.0,
+      "delta_rel": 0.0,
+      "status": "reproduced"
+    }
+  },
+  "status": "reproduced",
+  "metrics": {
+    "Precision": 0.3333333333333333,
+    "Recall": 0.42857142857142855,
+    "F1": 0.375,
+    "Detected": 9,
+    "Ground Truth": 7,
+    "AUC-ROC": 0.9684937419076391
+  },
+  "error": null,
+  "stdout_tail": "373905181885, 2.2159790992736816, 2.4009931087493896, 2.264528751373291, 1.9695988893508911, 1.6234550476074219, 1.360137939453125, 1.2100780010223389, 1.1616015434265137, 1.18743896484375, 1.50469172000885, 1.8070178031921387, 2.2085437774658203, 2.4050676822662354, 2.4774227142333984]}, \"run_id\": \"48cd01ed85cd\", \"spec\": {\"task\": \"anomaly_detection\", \"dataset_id\": \"yahoo\", \"algorithm_id\": \"devad-trained:bench-detection-devad-omnianomaly-yahoo\", \"preprocessor_id\": \"none\", \"params\": {}}, \"task\": \"anomaly_detection\", \"dataset\": {\"id\": \"yahoo\", \"name\": \"Yahoo Anomaly\", \"task\": \"anomaly_detection\", \"source\": \"local\", \"path\": \"sktime/datasets/data/yahoo/yahoo.csv\", \"enabled\": true, \"default\": true}, \"algorithm\": {\"id\": \"devad-trained:bench-detection-devad-omnianomaly-yahoo\", \"name\": \"omni_anomaly (trained: bench-detection-devad-omnianomaly-yahoo)\", \"task\": \"anomaly_detection\", \"subtype\": \"point_anomaly\", \"module\": \"sktime.libs.devad\", \"curated\": false, \"trained\": true, \"model_dir\": \"/chatts/Project/sktime/playground/models/bench-detection-devad-omnianomaly-yahoo\", \"manifest\": {\"model_id\": \"bench-detection-devad-omnianomaly-yahoo\", \"family\": \"omni_anomaly\", \"params\": {\"batch_size\": 64, \"mc_samples\": 1, \"hidden_dim\": 500, \"dense_dim\": 500, \"latent_dim\": 3, \"n_flows\": 20, \"std_epsilon\": 0.0001, \"scale_mode\": \"zscore\", \"lr\": 0.001, \"epochs\": 3, \"scheduler_step_size\": 40, \"scheduler_gamma\": 0.5, \"grad_clip\": 10.0, \"early_stop_patience\": 7, \"early_stop_delta\": 0.0, \"win_len\": 100}, \"seed\": 2026, \"device\": \"cpu\", \"best_epoch\": 3}}, \"preprocessor\": {\"id\": \"none\", \"name\": \"Identity / none\", \"task\": \"all\", \"module\": null, \"enabled\": true, \"curated\": true, \"params\": {}}, \"duration_ms\": 13404.0, \"log\": [\"Selected dataset: Yahoo Anomaly\", \"Selected preprocessor: Identity / none\", \"Selected model: bench-detection-devad-omnianomaly-yahoo (DevAD family: omni_anomaly, best_epoch=3)\", \"Threshold quantile: 0.99\", \"Loaded Yahoo Anomaly rows=1000\", \"Finished in 13404.0 ms\"]}, \"error\": null}\n"
+}

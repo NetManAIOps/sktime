@@ -1,0 +1,46 @@
+{
+  "id": "forecasting-updaterefitsevery-airline-12",
+  "task": "forecasting",
+  "ran_at": "2026-12-16T08:01:44.873299+00:00",
+  "train_command": "libraryts train --algorithm registered-forecasting-UpdateRefitsEvery --dataset airline --model-id bench-forecasting-updaterefitsevery-airline-12 --param horizon=12 --param forecaster='{\"estimator\":{\"algorithm_id\":\"registered-forecasting-NaiveForecaster\",\"params\":{\"strategy\":\"last\",\"sp\":12}}}' --param context_window=36 --param refit_interval=0 --param refit_window_lag=0",
+  "run_command": "libraryts run --model-id bench-forecasting-updaterefitsevery-airline-12 --compact",
+  "python": "/opt/sktime-venv/bin/python",
+  "returncode": 0,
+  "duration_s": 29.83,
+  "values": {
+    "MSE": 2571.3333333333335,
+    "MAE": 47.833333333333336,
+    "MAPE": 0.09987532920823484
+  },
+  "per_metric": {
+    "MSE": {
+      "gt": 2571.333333,
+      "value": 2571.3333333333335,
+      "delta": 0.0,
+      "delta_rel": 0.0,
+      "status": "reproduced"
+    },
+    "MAE": {
+      "gt": 47.833333,
+      "value": 47.833333333333336,
+      "delta": 0.0,
+      "delta_rel": 0.0,
+      "status": "reproduced"
+    },
+    "MAPE": {
+      "gt": 0.099875,
+      "value": 0.09987532920823484,
+      "delta": 0.0,
+      "delta_rel": 3e-06,
+      "status": "reproduced"
+    }
+  },
+  "status": "reproduced",
+  "metrics": {
+    "MAE": 47.833333333333336,
+    "MSE": 2571.3333333333335,
+    "MAPE": 0.09987532920823484
+  },
+  "error": null,
+  "stdout_tail": "bled\": true, \"default\": true}, \"algorithm\": {\"id\": \"sktime-trained:bench-forecasting-updaterefitsevery-airline-12\", \"name\": \"UpdateRefitsEvery (trained: bench-forecasting-updaterefitsevery-airline-12)\", \"task\": \"forecasting\", \"module\": \"sktime.forecasting.stream._update.UpdateRefitsEvery\", \"curated\": false, \"trained\": true, \"backend\": \"sktime\", \"model_dir\": \"/chatts/Project/sktime/playground/models/bench-forecasting-updaterefitsevery-airline-12\", \"manifest\": {\"model_id\": \"bench-forecasting-updaterefitsevery-airline-12\", \"backend\": \"sktime\", \"task\": \"forecasting\", \"algorithm_id\": \"registered-forecasting-UpdateRefitsEvery\", \"algorithm_name\": \"UpdateRefitsEvery\", \"module\": \"sktime.forecasting.stream._update.UpdateRefitsEvery\", \"params\": {\"forecaster\": {\"estimator\": {\"algorithm_id\": \"registered-forecasting-NaiveForecaster\", \"params\": {\"strategy\": \"last\", \"sp\": 12}}}, \"refit_interval\": 0, \"refit_window_lag\": 0}, \"eval_params\": {\"horizon\": 12, \"context_window\": 36}, \"created_at\": \"2026-12-16T08:01:28.206229+00:00\", \"spec\": {\"task\": \"forecasting\", \"dataset_id\": \"airline\", \"algorithm_id\": \"registered-forecasting-UpdateRefitsEvery\", \"preprocessor_id\": \"none\", \"params\": {\"horizon\": 12, \"forecaster\": {\"estimator\": {\"algorithm_id\": \"registered-forecasting-NaiveForecaster\", \"params\": {\"strategy\": \"last\", \"sp\": 12}}}, \"context_window\": 36, \"refit_interval\": 0, \"refit_window_lag\": 0}, \"preprocessor_params\": {}}, \"artifacts\": {\"model\": \"model.zip\", \"preprocessor\": null}}}, \"preprocessor\": {\"id\": \"none\", \"name\": \"Identity / none\", \"task\": \"all\", \"module\": null, \"enabled\": true, \"curated\": true, \"params\": {}}, \"duration_ms\": 15673.7, \"log\": [\"Selected dataset: Airline\", \"Selected preprocessor: Identity / none\", \"Selected model: bench-forecasting-updaterefitsevery-airline-12 (sktime backend, algorithm: registered-forecasting-UpdateRefitsEvery, created: 2026-12-16T08:01:28.206229+00:00)\", \"Loaded local forecasting dataset Airline (144 rows)\", \"Finished in 15673.7 ms\"]}, \"error\": null}\n"
+}

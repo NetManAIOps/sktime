@@ -1,0 +1,29 @@
+{
+  "id": "classification-probearly-unittest",
+  "task": "classification",
+  "ran_at": "2026-12-16T07:54:45.814495+00:00",
+  "train_command": "libraryts train --algorithm registered-classification-ProbabilityThresholdEarlyClassifier --dataset unit-test --model-id bench-classification-probearly-unittest --param estimator='{\"estimator\":{\"algorithm_id\":\"registered-classification-TimeSeriesForestClassifier\",\"params\":{\"n_estimators\":10,\"random_state\":0}}}' --param random_state=0 --param consecutive_predictions=1 --param n_jobs=1 --param probability_threshold=0.85",
+  "run_command": "libraryts run --model-id bench-classification-probearly-unittest --compact",
+  "python": "/opt/sktime-venv/bin/python",
+  "returncode": 0,
+  "duration_s": 24.37,
+  "values": {
+    "Accuracy": 0.8636363636363636
+  },
+  "per_metric": {
+    "Accuracy": {
+      "gt": 0.863636,
+      "value": 0.8636363636363636,
+      "delta": 0.0,
+      "delta_rel": 0.0,
+      "status": "reproduced"
+    }
+  },
+  "status": "reproduced",
+  "metrics": {
+    "Accuracy": 0.8636363636363636,
+    "Macro F1": 0.8562091503267973
+  },
+  "error": null,
+  "stdout_tail": "ion\", \"module\": \"sktime.classification.early_classification._probability_threshold.ProbabilityThresholdEarlyClassifier\", \"curated\": false, \"trained\": true, \"backend\": \"sktime\", \"model_dir\": \"/chatts/Project/sktime/playground/models/bench-classification-probearly-unittest\", \"manifest\": {\"model_id\": \"bench-classification-probearly-unittest\", \"backend\": \"sktime\", \"task\": \"classification\", \"algorithm_id\": \"registered-classification-ProbabilityThresholdEarlyClassifier\", \"algorithm_name\": \"ProbabilityThresholdEarlyClassifier\", \"module\": \"sktime.classification.early_classification._probability_threshold.ProbabilityThresholdEarlyClassifier\", \"params\": {\"estimator\": {\"estimator\": {\"algorithm_id\": \"registered-classification-TimeSeriesForestClassifier\", \"params\": {\"n_estimators\": 10, \"random_state\": 0}}}, \"random_state\": 0, \"consecutive_predictions\": 1, \"n_jobs\": 1, \"probability_threshold\": 0.85}, \"eval_params\": {}, \"created_at\": \"2026-12-16T07:54:34.885903+00:00\", \"spec\": {\"task\": \"classification\", \"dataset_id\": \"unit-test\", \"algorithm_id\": \"registered-classification-ProbabilityThresholdEarlyClassifier\", \"preprocessor_id\": \"none\", \"params\": {\"estimator\": {\"estimator\": {\"algorithm_id\": \"registered-classification-TimeSeriesForestClassifier\", \"params\": {\"n_estimators\": 10, \"random_state\": 0}}}, \"random_state\": 0, \"consecutive_predictions\": 1, \"n_jobs\": 1, \"probability_threshold\": 0.85}, \"preprocessor_params\": {}}, \"artifacts\": {\"model\": \"model.zip\", \"preprocessor\": null}}}, \"preprocessor\": {\"id\": \"none\", \"name\": \"Identity / none\", \"task\": \"all\", \"module\": null, \"enabled\": true, \"curated\": true, \"params\": {}}, \"duration_ms\": 10016.7, \"log\": [\"Selected dataset: UnitTest\", \"Selected preprocessor: Identity / none\", \"Selected model: bench-classification-probearly-unittest (sktime backend, algorithm: registered-classification-ProbabilityThresholdEarlyClassifier, created: 2026-12-16T07:54:34.885903+00:00)\", \"Loaded UnitTest train=20 test=22\", \"Finished in 10016.7 ms\"]}, \"error\": null}\n"
+}

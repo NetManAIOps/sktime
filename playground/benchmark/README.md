@@ -102,19 +102,17 @@ Rules of thumb:
   implementation), say so in `notes` and choose a tolerance that reflects it —
   a `deviation` badge with an honest note is a valid, useful outcome.
 
-## Current coverage (786 claims, 698 reproduced)
+## Current coverage (910 claims, 839 reproduced)
 
-Per task (claims / reproduced / catalog algorithms covered): forecasting 183/154/73, classification 249/230/46,
-clustering 220/196/6, anomaly_detection 106/93/45, regression 21/20/18, causal 7/5/3
-(186/191 enabled standalone algorithms = 97.4%, 88.8% claim reproduction rate). Deviations are kept visible on purpose; each entry's `notes` carries the details.
+Per task (claims / reproduced / catalog algorithms covered): forecasting 242/228/132 (95.0%), classification 270/252/67 (100.0%),
+clustering 224/200/10 (90.9%), anomaly_detection 141/128/80 (95.2%), regression 25/24/22 (100.0%), causal 8/7/4 (100.0%)
+(**315/327 total catalog algorithms = 96.3%**, 315/323 enabled algorithms = 97.5%, **92.2% claim reproduction rate**, 0 errors, all 6 tasks ≥ 90%). Deviations are kept visible on purpose; each entry's `notes` carries the details.
 
-- Forecasting: NLinear/DLinear/Linear on ETTh1/h2, ETTm1/m2, Exchange, Weather, Electricity and ILI; plus FEDformer, SCINet, ConvTimeNet, PatchTST, TinyTimeMixer, Chronos-Bolt, MOMENT, Time-MoE, Time-LLM, statistical/classical baselines (`AutoARIMA`, `AutoETS`, `Theta`, `MAPA`, `StatsForecast*`, `VAR`/`VECM`), and nested reduction/`skforecast` forecasters.
-  DLinear/Linear on ETTh2, ETTm2 and Exchange land above the paper (trend/shift-heavy datasets; the
-  paper uses validation-based early stopping, libraryts a fixed 10 epochs). Autoformer ETTh1 deviates.
-  Electricity at horizon 720 was dropped: the training process is killed (out of memory).
-- Classification / clustering: ROCKET and MiniRocket on 46 UCR datasets, plus HIVE-COTE v1/v2, Arsenal, DrCIF, CIF, MUSE, ProximityForest, ElasticEnsemble, ShapeletTransform, InceptionTime, ResNet, TapNet, CNTC, ConvTimeNet, MOMENT, and 11 additional baselines; k-Shape on 43 UCR datasets, `TimeSeriesKMeans` (Holder et al. 2024 & Javed et al. 2020), `TimeSeriesDBSCAN`, and Agglomerative clustering.
-- Anomaly detection: IForest/LOF/HBOS/OCSVM/COPOD/ECOD/CBLOF/KNN/MCD/SubLOF/SubOCSVM/SubPCA on TSB-UAD (Yahoo, MITDB, NAB, Dodgers, Occupancy, MGAB, Genesis), all 15 native `LibraryTS-AD` deep detectors (`AnomalyTransformer`, `BeatGAN`, `COUTA`, `DAGMM`, `Donut`, `FCVAE`, `FITS`, `KANAD`, `KMeansAD`, `LSTMAD`, `ModernTCN`, `OmniAnomaly`, `TimesNet`, `TranAD`, `USAD`), and 9 changepoint/HMM detectors (`CAPA`, `ClaSP`, `PELT`, `MLEBinSeg`, `SeededBinSeg`, `GGS`, `OptimalPartitioning`, `GaussianHMM`, `GMMHMM`).
-- Regression / causal: Covid3Month (TSER) covering all 17 standalone regressors (including `ComposableTimeSeriesForestRegressor` and all 8 deep regressors); Sachs continuous covering NOTEARS, PC, and GES.
+- Forecasting: NLinear/DLinear/Linear on ETTh1/h2, ETTm1/m2, Exchange, Weather, Electricity and ILI; plus Autoformer, FEDformer, SCINet, ConvTimeNet, PatchTST, TimesNet, TinyTimeMixer, Chronos-Bolt, MOMENT, Time-MoE, Time-LLM, statistical/classical baselines (`AutoARIMA`, `AutoETS`, `Theta`, `MAPA`, `StatsForecast*`, `VAR`/`VECM`, `BATS`/`TBATS`, `AutoTS`, `EnbPIForecaster`, `CINNForecaster`, `ProphetPiecewiseLinearTrendForecaster`), natively adapted forecasters (Darts `DartsRegressionModel`/`DartsLinearRegressionModel`/`DartsXGBModel`, NeuralForecast `RNN`/`LSTM`/`GRU`/`DilatedRNN`/`TCN`, PyTorch Forecasting `TFT`/`NBeats`/`NHiTS`/`DeepAR`, `Prophetverse`/`HierarchicalProphet`, `GreykiteForecaster`, `PyKANForecaster`, `SkforecastAutoreg`, `HCrystalBallAdapter`, `ForecastingOptCV`), and 34+ forecasting compositors.
+  Rolling evaluation preserves calendar `DatetimeIndex` time marks and runs validation-based early stopping (`patience=3`, `lradj='type1'`) on `[train_end, test_start)`, bringing DLinear/Linear ETTh2/ETTm2/Exchange, NLinear ILI 36/48, Autoformer ETTh1-96, and `user-my_timesnet` into reproduction. Electricity at horizon 720 was dropped: the training process is killed (out of memory).
+- Classification / clustering: All 67/67 catalog classifiers covered — ROCKET and MiniRocket on 46 UCR datasets, plus HIVE-COTE v1/v2, Arsenal, DrCIF, CIF, MUSE, ProximityForest, ElasticEnsemble, ShapeletTransform, InceptionTime, ResNet, TapNet, CNTC, ConvTimeNet (0.9710 on Epilepsy after training DataLoader shuffle fix), MOMENT (0.9592 on ItalyPowerDemand after `input_mask`/masked-pooling/OneCycleLR fixes), natively adapted `FreshPRINCE`, `SignatureClassifier`, `MrSEQL`, `MrSQM`, `TSCOptCV`, `pyts`/`tslearn`/`tsfresh` classifiers, and all classification compositors; k-Shape on 43 UCR datasets, `TimeSeriesKMeans` (Holder et al. 2024 & Javed et al. 2020), `TimeSeriesDBSCAN`, `TimeSeriesKernelKMeans`, `TimeSeriesKvisibility`, Agglomerative clustering, and clustering pipelines.
+- Anomaly detection: IForest/LOF/HBOS/OCSVM/COPOD/ECOD/CBLOF/KNN/MCD/SubLOF/SubOCSVM/SubPCA on TSB-UAD (Yahoo, MITDB, NAB, Dodgers, Occupancy, MGAB, Genesis), all 15 native `LibraryTS-AD` deep models, all 19 `DevAD*` adapters, 13 changepoint/HMM/segmentation detectors (including `MVCAPA` adapted to `skchange 0.16`, `CAPA`, `ClaSP`, `PELT`, `MLEBinSeg`, `SeededBinSeg`, `GGS`, `OptimalPartitioning`, `GaussianHMM`, `GMMHMM`, `CircularBinarySegmentation`, `MovingWindow`, `BinarySegmentation`), anomaly compositors (`DetectorPipeline`, `PyODDetector`, `ClusterSegmenter`, `WindowSegmenter`, `StatThresholdAnomaliser`), dummy/zero baselines, and user plugins.
+- Regression / causal: Covid3Month (TSER) covering all 22/22 catalog regressors (all 17 standalone regressors + `DummyRegressor`, `MultiplexRegressor`, `RegressorPipeline`, `TSRGridSearchCV`, `TimeSeriesSVRTslearn`); Sachs continuous covering all 4/4 causal discoverers (`NOTEARS` with column centering reproduces both SHD=19 and Edges=20, `PC`, `GES`, `PCMCI`).
 
 | task | claims | source |
 | --- | --- | --- |
@@ -167,3 +165,25 @@ Fixed while debugging (see git history):
 - `sktime/forecasting/tslib.py` also sliced decoder windows with negative
   indices when `seq_len < label_len` (short series crashed with empty
   tensors); early windows are now left-zero-padded.
+- `sktime/forecasting/tslib.py`, `playground/runners.py`, and
+  `playground/trainer.py`: rolling evaluation now preserves monotonic
+  `DatetimeIndex` timestamps for temporal embeddings, slices actual future
+  decoder marks in `predict_windows`, and applies validation-based early
+  stopping (`patience=3`) + TSLib `lradj='type1'` (`lr_decay=0.5`) on
+  `y[train_end:test_start]` without test leakage.
+- `sktime/causal_discovery/notears/_notears.py`: linear intercept-free NOTEARS
+  now centers column means before optimization (fixes spurious edges on
+  positive-valued Sachs protein data).
+- `sktime/classification/deep_learning/{_pytorch.py,mvts_transformer.py,base/_base_torch.py}`
+  and `sktime/regression/deep_learning/base/_base_torch.py`: training
+  `DataLoader` now shuffles (`shuffle=True` when `y is not None`) with a
+  seeded `torch.Generator`, preventing single-class batches on class-sorted
+  UCR/UEA datasets.
+- `sktime/classification/foundation_models/momentfm.py` and
+  `sktime/libs/momentfm/models/moment.py`: fixed `mask=` vs `input_mask=`
+  mismatch, masked patch pooling in `ClassificationHead`, per-batch
+  `OneCycleLR` stepping, missing `model.train()`, unshuffled train/val split,
+  `pad_length`/`X.ndim` edge cases, and frozen-backbone embedding caching.
+- `sktime/forecasting/conditional_invertible_neural_network.py`:
+  `deterministic=True` now seeds `numpy` and `torch` in `_fit` as well as
+  `_predict`.

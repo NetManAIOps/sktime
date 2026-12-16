@@ -1,0 +1,46 @@
+{
+  "id": "forecasting-dartslinear-airline-12",
+  "task": "forecasting",
+  "ran_at": "2026-12-16T10:52:15.802192+00:00",
+  "train_command": "libraryts train --algorithm registered-forecasting-DartsLinearRegressionModel --dataset airline --model-id bench-forecasting-dartslinear-airline-12 --param horizon=12 --param lags=12 --param context_window=36 --param num_samples=1000 --param output_chunk_length=1",
+  "run_command": "libraryts run --model-id bench-forecasting-dartslinear-airline-12 --compact",
+  "python": "/opt/sktime-venv/bin/python",
+  "returncode": 0,
+  "duration_s": 68.83,
+  "values": {
+    "MSE": 304.0160085497848,
+    "MAE": 14.391743854185643,
+    "MAPE": 0.03054507324882671
+  },
+  "per_metric": {
+    "MSE": {
+      "gt": 304.016009,
+      "value": 304.0160085497848,
+      "delta": -0.0,
+      "delta_rel": 0.0,
+      "status": "reproduced"
+    },
+    "MAE": {
+      "gt": 14.391744,
+      "value": 14.391743854185643,
+      "delta": -0.0,
+      "delta_rel": 0.0,
+      "status": "reproduced"
+    },
+    "MAPE": {
+      "gt": 0.030545,
+      "value": 0.03054507324882671,
+      "delta": 0.0,
+      "delta_rel": 2e-06,
+      "status": "reproduced"
+    }
+  },
+  "status": "reproduced",
+  "metrics": {
+    "MAE": 14.391743854185643,
+    "MSE": 304.0160085497848,
+    "MAPE": 0.03054507324882671
+  },
+  "error": null,
+  "stdout_tail": "ar-airline-12\", \"preprocessor_id\": \"none\", \"params\": {}}, \"task\": \"forecasting\", \"dataset\": {\"id\": \"airline\", \"name\": \"Airline\", \"task\": \"forecasting\", \"source\": \"local\", \"loader\": \"sktime.datasets.load_airline\", \"enabled\": true, \"default\": true}, \"algorithm\": {\"id\": \"sktime-trained:bench-forecasting-dartslinear-airline-12\", \"name\": \"DartsLinearRegressionModel (trained: bench-forecasting-dartslinear-airline-12)\", \"task\": \"forecasting\", \"module\": \"sktime.forecasting.darts.DartsLinearRegressionModel\", \"curated\": false, \"trained\": true, \"backend\": \"sktime\", \"model_dir\": \"/chatts/Project/sktime/playground/models/bench-forecasting-dartslinear-airline-12\", \"manifest\": {\"model_id\": \"bench-forecasting-dartslinear-airline-12\", \"backend\": \"sktime\", \"task\": \"forecasting\", \"algorithm_id\": \"registered-forecasting-DartsLinearRegressionModel\", \"algorithm_name\": \"DartsLinearRegressionModel\", \"module\": \"sktime.forecasting.darts.DartsLinearRegressionModel\", \"params\": {\"lags\": 12, \"num_samples\": 1000, \"output_chunk_length\": 1}, \"eval_params\": {\"horizon\": 12, \"context_window\": 36}, \"created_at\": \"2026-12-16T10:51:43.984619+00:00\", \"spec\": {\"task\": \"forecasting\", \"dataset_id\": \"airline\", \"algorithm_id\": \"registered-forecasting-DartsLinearRegressionModel\", \"preprocessor_id\": \"none\", \"params\": {\"horizon\": 12, \"lags\": 12, \"context_window\": 36, \"num_samples\": 1000, \"output_chunk_length\": 1}, \"preprocessor_params\": {}}, \"artifacts\": {\"model\": \"model.zip\", \"preprocessor\": null}}}, \"preprocessor\": {\"id\": \"none\", \"name\": \"Identity / none\", \"task\": \"all\", \"module\": null, \"enabled\": true, \"curated\": true, \"params\": {}}, \"duration_ms\": 27285.0, \"log\": [\"Selected dataset: Airline\", \"Selected preprocessor: Identity / none\", \"Selected model: bench-forecasting-dartslinear-airline-12 (sktime backend, algorithm: registered-forecasting-DartsLinearRegressionModel, created: 2026-12-16T10:51:43.984619+00:00)\", \"Loaded local forecasting dataset Airline (144 rows)\", \"Finished in 27285.0 ms\"]}, \"error\": null}\n"
+}

@@ -1,0 +1,46 @@
+{
+  "id": "forecasting-prophetverse-airline-12",
+  "task": "forecasting",
+  "ran_at": "2026-12-16T10:55:41.798956+00:00",
+  "train_command": "libraryts train --algorithm registered-forecasting-Prophetverse --dataset airline --model-id bench-forecasting-prophetverse-airline-12 --param horizon=12 --param context_window=36",
+  "run_command": "libraryts run --model-id bench-forecasting-prophetverse-airline-12 --compact",
+  "python": "/opt/sktime-venv/bin/python",
+  "returncode": 0,
+  "duration_s": 70.54,
+  "values": {
+    "MSE": 1946.5671837347543,
+    "MAE": 34.447762369928476,
+    "MAPE": 0.06799226456102202
+  },
+  "per_metric": {
+    "MSE": {
+      "gt": 1946.567184,
+      "value": 1946.5671837347543,
+      "delta": -0.0,
+      "delta_rel": 0.0,
+      "status": "reproduced"
+    },
+    "MAE": {
+      "gt": 34.447762,
+      "value": 34.447762369928476,
+      "delta": 0.0,
+      "delta_rel": 0.0,
+      "status": "reproduced"
+    },
+    "MAPE": {
+      "gt": 0.067992,
+      "value": 0.06799226456102202,
+      "delta": 0.0,
+      "delta_rel": 4e-06,
+      "status": "reproduced"
+    }
+  },
+  "status": "reproduced",
+  "metrics": {
+    "MAE": 34.447762369928476,
+    "MSE": 1946.5671837347543,
+    "MAPE": 0.06799226456102202
+  },
+  "error": null,
+  "stdout_tail": "ined: bench-forecasting-prophetverse-airline-12).\", \"run_id\": \"d8af9e8ab142\", \"spec\": {\"task\": \"forecasting\", \"dataset_id\": \"airline\", \"algorithm_id\": \"sktime-trained:bench-forecasting-prophetverse-airline-12\", \"preprocessor_id\": \"none\", \"params\": {}}, \"task\": \"forecasting\", \"dataset\": {\"id\": \"airline\", \"name\": \"Airline\", \"task\": \"forecasting\", \"source\": \"local\", \"loader\": \"sktime.datasets.load_airline\", \"enabled\": true, \"default\": true}, \"algorithm\": {\"id\": \"sktime-trained:bench-forecasting-prophetverse-airline-12\", \"name\": \"Prophetverse (trained: bench-forecasting-prophetverse-airline-12)\", \"task\": \"forecasting\", \"module\": \"sktime.forecasting.prophetverse.Prophetverse\", \"curated\": false, \"trained\": true, \"backend\": \"sktime\", \"model_dir\": \"/chatts/Project/sktime/playground/models/bench-forecasting-prophetverse-airline-12\", \"manifest\": {\"model_id\": \"bench-forecasting-prophetverse-airline-12\", \"backend\": \"sktime\", \"task\": \"forecasting\", \"algorithm_id\": \"registered-forecasting-Prophetverse\", \"algorithm_name\": \"Prophetverse\", \"module\": \"sktime.forecasting.prophetverse.Prophetverse\", \"params\": {}, \"eval_params\": {\"horizon\": 12, \"context_window\": 36}, \"created_at\": \"2026-12-16T10:55:10.159370+00:00\", \"spec\": {\"task\": \"forecasting\", \"dataset_id\": \"airline\", \"algorithm_id\": \"registered-forecasting-Prophetverse\", \"preprocessor_id\": \"none\", \"params\": {\"horizon\": 12, \"context_window\": 36}, \"preprocessor_params\": {}}, \"artifacts\": {\"model\": \"model.zip\", \"preprocessor\": null}}}, \"preprocessor\": {\"id\": \"none\", \"name\": \"Identity / none\", \"task\": \"all\", \"module\": null, \"enabled\": true, \"curated\": true, \"params\": {}}, \"duration_ms\": 28012.6, \"log\": [\"Selected dataset: Airline\", \"Selected preprocessor: Identity / none\", \"Selected model: bench-forecasting-prophetverse-airline-12 (sktime backend, algorithm: registered-forecasting-Prophetverse, created: 2026-12-16T10:55:10.159370+00:00)\", \"Loaded local forecasting dataset Airline (144 rows)\", \"Finished in 28012.6 ms\"]}, \"error\": null}\n"
+}

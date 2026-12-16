@@ -1,0 +1,33 @@
+{
+  "id": "detection-devad-anomalytransformer-yahoo",
+  "task": "anomaly_detection",
+  "ran_at": "2026-12-16T07:50:11.696187+00:00",
+  "train_command": "libraryts train --algorithm registered-anomaly_detection-DevADAnomalyTransformerDetector --dataset yahoo --model-id bench-detection-devad-anomalytransformer-yahoo --param win_len=32 --param epochs=2 --param batch_size=64 --param seed=2026 --param params='{\"d_model\":32,\"n_heads\":2,\"e_layers\":1,\"d_ff\":32}' --param threshold_quantile=0.99",
+  "run_command": "libraryts run --model-id bench-detection-devad-anomalytransformer-yahoo --metric auc_roc --compact",
+  "python": "/opt/sktime-venv/bin/python",
+  "returncode": 0,
+  "duration_s": 65.22,
+  "values": {
+    "AUC-ROC": 0.5
+  },
+  "per_metric": {
+    "AUC-ROC": {
+      "gt": 0.5,
+      "value": 0.5,
+      "delta": 0.0,
+      "delta_rel": 0.0,
+      "status": "reproduced"
+    }
+  },
+  "status": "reproduced",
+  "metrics": {
+    "Precision": 0.0,
+    "Recall": 0.0,
+    "F1": 0.0,
+    "Detected": 10,
+    "Ground Truth": 7,
+    "AUC-ROC": 0.5
+  },
+  "error": null,
+  "stdout_tail": ".0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]}, \"run_id\": \"0ed79da6cb91\", \"spec\": {\"task\": \"anomaly_detection\", \"dataset_id\": \"yahoo\", \"algorithm_id\": \"devad-trained:bench-detection-devad-anomalytransformer-yahoo\", \"preprocessor_id\": \"none\", \"params\": {}}, \"task\": \"anomaly_detection\", \"dataset\": {\"id\": \"yahoo\", \"name\": \"Yahoo Anomaly\", \"task\": \"anomaly_detection\", \"source\": \"local\", \"path\": \"sktime/datasets/data/yahoo/yahoo.csv\", \"enabled\": true, \"default\": true}, \"algorithm\": {\"id\": \"devad-trained:bench-detection-devad-anomalytransformer-yahoo\", \"name\": \"anomaly_transformer (trained: bench-detection-devad-anomalytransformer-yahoo)\", \"task\": \"anomaly_detection\", \"subtype\": \"point_anomaly\", \"module\": \"sktime.libs.devad\", \"curated\": false, \"trained\": true, \"model_dir\": \"/chatts/Project/sktime/playground/models/bench-detection-devad-anomalytransformer-yahoo\", \"manifest\": {\"model_id\": \"bench-detection-devad-anomalytransformer-yahoo\", \"family\": \"anomaly_transformer\", \"params\": {\"batch_size\": 64, \"win_len\": 32, \"d_model\": 32, \"n_heads\": 2, \"e_layers\": 1, \"d_ff\": 32, \"dropout_rate\": 0.0, \"activation\": \"gelu\", \"scale_mode\": \"zscore\", \"epochs\": 2, \"lr\": 0.0001, \"k\": 3.0, \"temperature\": 50.0, \"early_stop_patience\": 7, \"early_stop_delta\": 0.0}, \"seed\": 2026, \"device\": \"cpu\", \"best_epoch\": 2}}, \"preprocessor\": {\"id\": \"none\", \"name\": \"Identity / none\", \"task\": \"all\", \"module\": null, \"enabled\": true, \"curated\": true, \"params\": {}}, \"duration_ms\": 25885.5, \"log\": [\"Selected dataset: Yahoo Anomaly\", \"Selected preprocessor: Identity / none\", \"Selected model: bench-detection-devad-anomalytransformer-yahoo (DevAD family: anomaly_transformer, best_epoch=2)\", \"Threshold quantile: 0.99\", \"Loaded Yahoo Anomaly rows=1000\", \"Finished in 25885.5 ms\"]}, \"error\": null}\n"
+}

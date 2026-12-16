@@ -1,0 +1,46 @@
+{
+  "id": "forecasting-pluginparams-airline-12",
+  "task": "forecasting",
+  "ran_at": "2026-12-16T08:01:13.362187+00:00",
+  "train_command": "libraryts train --algorithm registered-forecasting-PluginParamsForecaster --dataset airline --model-id bench-forecasting-pluginparams-airline-12 --param horizon=12 --param param_est='{\"estimator\":{\"module\":\"sktime.param_est.seasonality.SeasonalityACF\",\"params\":{\"nlags\":24}}}' --param forecaster='{\"estimator\":{\"algorithm_id\":\"registered-forecasting-NaiveForecaster\"}}' --param context_window=36",
+  "run_command": "libraryts run --model-id bench-forecasting-pluginparams-airline-12 --compact",
+  "python": "/opt/sktime-venv/bin/python",
+  "returncode": 0,
+  "duration_s": 28.0,
+  "values": {
+    "MSE": 14381.0,
+    "MAE": 95.0,
+    "MAPE": 0.1828429960895482
+  },
+  "per_metric": {
+    "MSE": {
+      "gt": 14381.0,
+      "value": 14381.0,
+      "delta": 0.0,
+      "delta_rel": 0.0,
+      "status": "reproduced"
+    },
+    "MAE": {
+      "gt": 95.0,
+      "value": 95.0,
+      "delta": 0.0,
+      "delta_rel": 0.0,
+      "status": "reproduced"
+    },
+    "MAPE": {
+      "gt": 0.182843,
+      "value": 0.1828429960895482,
+      "delta": -0.0,
+      "delta_rel": 0.0,
+      "status": "reproduced"
+    }
+  },
+  "status": "reproduced",
+  "metrics": {
+    "MAE": 95.0,
+    "MSE": 14381.0,
+    "MAPE": 0.1828429960895482
+  },
+  "error": null,
+  "stdout_tail": ":bench-forecasting-pluginparams-airline-12\", \"name\": \"PluginParamsForecaster (trained: bench-forecasting-pluginparams-airline-12)\", \"task\": \"forecasting\", \"module\": \"sktime.param_est.plugin._forecaster.PluginParamsForecaster\", \"curated\": false, \"trained\": true, \"backend\": \"sktime\", \"model_dir\": \"/chatts/Project/sktime/playground/models/bench-forecasting-pluginparams-airline-12\", \"manifest\": {\"model_id\": \"bench-forecasting-pluginparams-airline-12\", \"backend\": \"sktime\", \"task\": \"forecasting\", \"algorithm_id\": \"registered-forecasting-PluginParamsForecaster\", \"algorithm_name\": \"PluginParamsForecaster\", \"module\": \"sktime.param_est.plugin._forecaster.PluginParamsForecaster\", \"params\": {\"param_est\": {\"estimator\": {\"module\": \"sktime.param_est.seasonality.SeasonalityACF\", \"params\": {\"nlags\": 24}}}, \"forecaster\": {\"estimator\": {\"algorithm_id\": \"registered-forecasting-NaiveForecaster\"}}}, \"eval_params\": {\"horizon\": 12, \"context_window\": 36}, \"created_at\": \"2026-12-16T08:01:02.073932+00:00\", \"spec\": {\"task\": \"forecasting\", \"dataset_id\": \"airline\", \"algorithm_id\": \"registered-forecasting-PluginParamsForecaster\", \"preprocessor_id\": \"none\", \"params\": {\"horizon\": 12, \"param_est\": {\"estimator\": {\"module\": \"sktime.param_est.seasonality.SeasonalityACF\", \"params\": {\"nlags\": 24}}}, \"forecaster\": {\"estimator\": {\"algorithm_id\": \"registered-forecasting-NaiveForecaster\"}}, \"context_window\": 36}, \"preprocessor_params\": {}}, \"artifacts\": {\"model\": \"model.zip\", \"preprocessor\": null}}}, \"preprocessor\": {\"id\": \"none\", \"name\": \"Identity / none\", \"task\": \"all\", \"module\": null, \"enabled\": true, \"curated\": true, \"params\": {}}, \"duration_ms\": 10316.2, \"log\": [\"Selected dataset: Airline\", \"Selected preprocessor: Identity / none\", \"Selected model: bench-forecasting-pluginparams-airline-12 (sktime backend, algorithm: registered-forecasting-PluginParamsForecaster, created: 2026-12-16T08:01:02.073932+00:00)\", \"Loaded local forecasting dataset Airline (144 rows)\", \"Finished in 10316.2 ms\"]}, \"error\": null}\n"
+}

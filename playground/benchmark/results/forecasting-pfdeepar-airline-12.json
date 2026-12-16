@@ -1,0 +1,46 @@
+{
+  "id": "forecasting-pfdeepar-airline-12",
+  "task": "forecasting",
+  "ran_at": "2026-12-16T10:55:08.740651+00:00",
+  "train_command": "libraryts train --algorithm registered-forecasting-PytorchForecastingDeepAR --dataset airline --model-id bench-forecasting-pfdeepar-airline-12 --param horizon=12 --param trainer_params='{\"max_epochs\":10}' --param context_window=36",
+  "run_command": "libraryts run --model-id bench-forecasting-pfdeepar-airline-12 --compact",
+  "python": "/opt/sktime-venv/bin/python",
+  "returncode": 0,
+  "duration_s": 106.95,
+  "values": {
+    "MSE": 10290.635593498902,
+    "MAE": 78.66708882649739,
+    "MAPE": 0.15132608259423916
+  },
+  "per_metric": {
+    "MSE": {
+      "gt": 10290.635593,
+      "value": 10290.635593498902,
+      "delta": 0.0,
+      "delta_rel": 0.0,
+      "status": "reproduced"
+    },
+    "MAE": {
+      "gt": 78.667089,
+      "value": 78.66708882649739,
+      "delta": -0.0,
+      "delta_rel": 0.0,
+      "status": "reproduced"
+    },
+    "MAPE": {
+      "gt": 0.151326,
+      "value": 0.15132608259423916,
+      "delta": 0.0,
+      "delta_rel": 1e-06,
+      "status": "reproduced"
+    }
+  },
+  "status": "reproduced",
+  "metrics": {
+    "MAE": 78.66708882649739,
+    "MSE": 10290.635593498902,
+    "MAPE": 0.15132608259423916
+  },
+  "error": null,
+  "stdout_tail": "id\": \"sktime-trained:bench-forecasting-pfdeepar-airline-12\", \"preprocessor_id\": \"none\", \"params\": {}}, \"task\": \"forecasting\", \"dataset\": {\"id\": \"airline\", \"name\": \"Airline\", \"task\": \"forecasting\", \"source\": \"local\", \"loader\": \"sktime.datasets.load_airline\", \"enabled\": true, \"default\": true}, \"algorithm\": {\"id\": \"sktime-trained:bench-forecasting-pfdeepar-airline-12\", \"name\": \"PytorchForecastingDeepAR (trained: bench-forecasting-pfdeepar-airline-12)\", \"task\": \"forecasting\", \"module\": \"sktime.forecasting.pytorchforecasting.PytorchForecastingDeepAR\", \"curated\": false, \"trained\": true, \"backend\": \"sktime\", \"model_dir\": \"/chatts/Project/sktime/playground/models/bench-forecasting-pfdeepar-airline-12\", \"manifest\": {\"model_id\": \"bench-forecasting-pfdeepar-airline-12\", \"backend\": \"sktime\", \"task\": \"forecasting\", \"algorithm_id\": \"registered-forecasting-PytorchForecastingDeepAR\", \"algorithm_name\": \"PytorchForecastingDeepAR\", \"module\": \"sktime.forecasting.pytorchforecasting.PytorchForecastingDeepAR\", \"params\": {\"trainer_params\": {\"max_epochs\": 10}}, \"eval_params\": {\"horizon\": 12, \"context_window\": 36}, \"created_at\": \"2026-12-16T10:54:17.226743+00:00\", \"spec\": {\"task\": \"forecasting\", \"dataset_id\": \"airline\", \"algorithm_id\": \"registered-forecasting-PytorchForecastingDeepAR\", \"preprocessor_id\": \"none\", \"params\": {\"horizon\": 12, \"trainer_params\": {\"max_epochs\": 10}, \"context_window\": 36}, \"preprocessor_params\": {}}, \"artifacts\": {\"model\": \"model.zip\", \"preprocessor\": null}}}, \"preprocessor\": {\"id\": \"none\", \"name\": \"Identity / none\", \"task\": \"all\", \"module\": null, \"enabled\": true, \"curated\": true, \"params\": {}}, \"duration_ms\": 42107.8, \"log\": [\"Selected dataset: Airline\", \"Selected preprocessor: Identity / none\", \"Selected model: bench-forecasting-pfdeepar-airline-12 (sktime backend, algorithm: registered-forecasting-PytorchForecastingDeepAR, created: 2026-12-16T10:54:17.226743+00:00)\", \"Loaded local forecasting dataset Airline (144 rows)\", \"Finished in 42107.8 ms\"]}, \"error\": null}\n"
+}

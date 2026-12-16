@@ -1,0 +1,33 @@
+{
+  "id": "detection-windowsegmenter-yahoo",
+  "task": "anomaly_detection",
+  "ran_at": "2026-12-16T07:53:19.332485+00:00",
+  "train_command": "libraryts train --algorithm registered-anomaly_detection-WindowSegmenter --dataset yahoo --model-id bench-detection-windowsegmenter-yahoo --param clusterer='{\"estimator\":{\"module\":\"sklearn.cluster.KMeans\",\"params\":{\"n_clusters\":2,\"random_state\":0}}}' --param window_size=10 --param step_size=1",
+  "run_command": "libraryts run --model-id bench-detection-windowsegmenter-yahoo --metric auc_roc --compact",
+  "python": "/opt/sktime-venv/bin/python",
+  "returncode": 0,
+  "duration_s": 27.98,
+  "values": {
+    "AUC-ROC": 0.500503524672709
+  },
+  "per_metric": {
+    "AUC-ROC": {
+      "gt": 0.500504,
+      "value": 0.500503524672709,
+      "delta": -0.0,
+      "delta_rel": 1e-06,
+      "status": "reproduced"
+    }
+  },
+  "status": "reproduced",
+  "metrics": {
+    "Precision": 0.007007007007007007,
+    "Recall": 1.0,
+    "F1": 0.013916500994035786,
+    "Detected": 999,
+    "Ground Truth": 7,
+    "AUC-ROC": 0.500503524672709
+  },
+  "error": null,
+  "stdout_tail": "}, \"task\": \"anomaly_detection\", \"dataset\": {\"id\": \"yahoo\", \"name\": \"Yahoo Anomaly\", \"task\": \"anomaly_detection\", \"source\": \"local\", \"path\": \"sktime/datasets/data/yahoo/yahoo.csv\", \"enabled\": true, \"default\": true}, \"algorithm\": {\"id\": \"sktime-trained:bench-detection-windowsegmenter-yahoo\", \"name\": \"WindowSegmenter (trained: bench-detection-windowsegmenter-yahoo)\", \"task\": \"anomaly_detection\", \"module\": \"sktime.detection.wclust.WindowSegmenter\", \"curated\": false, \"trained\": true, \"backend\": \"sktime\", \"model_dir\": \"/chatts/Project/sktime/playground/models/bench-detection-windowsegmenter-yahoo\", \"manifest\": {\"model_id\": \"bench-detection-windowsegmenter-yahoo\", \"backend\": \"sktime\", \"task\": \"anomaly_detection\", \"algorithm_id\": \"registered-anomaly_detection-WindowSegmenter\", \"algorithm_name\": \"WindowSegmenter\", \"module\": \"sktime.detection.wclust.WindowSegmenter\", \"params\": {\"clusterer\": {\"estimator\": {\"module\": \"sklearn.cluster.KMeans\", \"params\": {\"n_clusters\": 2, \"random_state\": 0}}}, \"window_size\": 10, \"step_size\": 1}, \"eval_params\": {}, \"created_at\": \"2026-12-16T07:53:06.974998+00:00\", \"spec\": {\"task\": \"anomaly_detection\", \"dataset_id\": \"yahoo\", \"algorithm_id\": \"registered-anomaly_detection-WindowSegmenter\", \"preprocessor_id\": \"none\", \"params\": {\"clusterer\": {\"estimator\": {\"module\": \"sklearn.cluster.KMeans\", \"params\": {\"n_clusters\": 2, \"random_state\": 0}}}, \"window_size\": 10, \"step_size\": 1}, \"preprocessor_params\": {}}, \"artifacts\": {\"model\": \"model.zip\", \"preprocessor\": null}}}, \"preprocessor\": {\"id\": \"none\", \"name\": \"Identity / none\", \"task\": \"all\", \"module\": null, \"enabled\": true, \"curated\": true, \"params\": {}}, \"duration_ms\": 10883.4, \"log\": [\"Selected dataset: Yahoo Anomaly\", \"Selected preprocessor: Identity / none\", \"Selected model: bench-detection-windowsegmenter-yahoo (sktime backend, algorithm: registered-anomaly_detection-WindowSegmenter, created: 2026-12-16T07:53:06.974998+00:00)\", \"Loaded Yahoo Anomaly rows=1000\", \"Finished in 10883.4 ms\"]}, \"error\": null}\n"
+}

@@ -1,0 +1,33 @@
+{
+  "id": "detection-movingwindow-yahoo",
+  "task": "anomaly_detection",
+  "ran_at": "2026-12-16T07:54:13.618880+00:00",
+  "train_command": "libraryts train --algorithm registered-anomaly_detection-MovingWindow --dataset yahoo --model-id bench-detection-movingwindow-yahoo --param bandwidth=30 --param local_optimum_fraction=0.4 --param min_detection_fraction=0.2",
+  "run_command": "libraryts run --model-id bench-detection-movingwindow-yahoo --metric auc_roc --compact",
+  "python": "/opt/sktime-venv/bin/python",
+  "returncode": 0,
+  "duration_s": 29.66,
+  "values": {
+    "AUC-ROC": 0.5639476334340382
+  },
+  "per_metric": {
+    "AUC-ROC": {
+      "gt": 0.563948,
+      "value": 0.5639476334340382,
+      "delta": -0.0,
+      "delta_rel": 1e-06,
+      "status": "reproduced"
+    }
+  },
+  "status": "reproduced",
+  "metrics": {
+    "Precision": 0.0,
+    "Recall": 0.0,
+    "F1": 0.0,
+    "Detected": 14,
+    "Ground Truth": 7,
+    "AUC-ROC": 0.5639476334340382
+  },
+  "error": null,
+  "stdout_tail": "etection\", \"dataset_id\": \"yahoo\", \"algorithm_id\": \"sktime-trained:bench-detection-movingwindow-yahoo\", \"preprocessor_id\": \"none\", \"params\": {}}, \"task\": \"anomaly_detection\", \"dataset\": {\"id\": \"yahoo\", \"name\": \"Yahoo Anomaly\", \"task\": \"anomaly_detection\", \"source\": \"local\", \"path\": \"sktime/datasets/data/yahoo/yahoo.csv\", \"enabled\": true, \"default\": true}, \"algorithm\": {\"id\": \"sktime-trained:bench-detection-movingwindow-yahoo\", \"name\": \"MovingWindow (trained: bench-detection-movingwindow-yahoo)\", \"task\": \"anomaly_detection\", \"module\": \"skchange.change_detectors._moving_window.MovingWindow\", \"curated\": false, \"trained\": true, \"backend\": \"sktime\", \"model_dir\": \"/chatts/Project/sktime/playground/models/bench-detection-movingwindow-yahoo\", \"manifest\": {\"model_id\": \"bench-detection-movingwindow-yahoo\", \"backend\": \"sktime\", \"task\": \"anomaly_detection\", \"algorithm_id\": \"registered-anomaly_detection-MovingWindow\", \"algorithm_name\": \"MovingWindow\", \"module\": \"skchange.change_detectors._moving_window.MovingWindow\", \"params\": {\"bandwidth\": 30, \"local_optimum_fraction\": 0.4, \"min_detection_fraction\": 0.2}, \"eval_params\": {}, \"created_at\": \"2026-12-16T07:53:55.720170+00:00\", \"spec\": {\"task\": \"anomaly_detection\", \"dataset_id\": \"yahoo\", \"algorithm_id\": \"registered-anomaly_detection-MovingWindow\", \"preprocessor_id\": \"none\", \"params\": {\"bandwidth\": 30, \"local_optimum_fraction\": 0.4, \"min_detection_fraction\": 0.2}, \"preprocessor_params\": {}}, \"artifacts\": {\"model\": \"model.zip\", \"preprocessor\": null}}}, \"preprocessor\": {\"id\": \"none\", \"name\": \"Identity / none\", \"task\": \"all\", \"module\": null, \"enabled\": true, \"curated\": true, \"params\": {}}, \"duration_ms\": 16292.2, \"log\": [\"Selected dataset: Yahoo Anomaly\", \"Selected preprocessor: Identity / none\", \"Selected model: bench-detection-movingwindow-yahoo (sktime backend, algorithm: registered-anomaly_detection-MovingWindow, created: 2026-12-16T07:53:55.720170+00:00)\", \"Loaded Yahoo Anomaly rows=1000\", \"Finished in 16292.2 ms\"]}, \"error\": null}\n"
+}

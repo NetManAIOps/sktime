@@ -1,0 +1,46 @@
+{
+  "id": "forecasting-yfromx-airline-12",
+  "task": "forecasting",
+  "ran_at": "2026-12-16T08:02:07.658281+00:00",
+  "train_command": "libraryts train --algorithm registered-forecasting-YfromX --dataset airline --model-id bench-forecasting-yfromx-airline-12 --param horizon=12 --param estimator='{\"estimator\":{\"module\":\"sklearn.linear_model.Ridge\"}}' --param context_window=36",
+  "run_command": "libraryts run --model-id bench-forecasting-yfromx-airline-12 --compact",
+  "python": "/opt/sktime-venv/bin/python",
+  "returncode": 0,
+  "duration_s": 35.74,
+  "values": {
+    "MSE": 51196.154097796134,
+    "MAE": 213.6742424242425,
+    "MAPE": 0.43621522207110036
+  },
+  "per_metric": {
+    "MSE": {
+      "gt": 51196.154098,
+      "value": 51196.154097796134,
+      "delta": -0.0,
+      "delta_rel": 0.0,
+      "status": "reproduced"
+    },
+    "MAE": {
+      "gt": 213.674242,
+      "value": 213.6742424242425,
+      "delta": 0.0,
+      "delta_rel": 0.0,
+      "status": "reproduced"
+    },
+    "MAPE": {
+      "gt": 0.436215,
+      "value": 0.43621522207110036,
+      "delta": 0.0,
+      "delta_rel": 1e-06,
+      "status": "reproduced"
+    }
+  },
+  "status": "reproduced",
+  "metrics": {
+    "MAE": 213.6742424242425,
+    "MSE": 51196.154097796134,
+    "MAPE": 0.43621522207110036
+  },
+  "error": null,
+  "stdout_tail": "2ff296ff3\", \"spec\": {\"task\": \"forecasting\", \"dataset_id\": \"airline\", \"algorithm_id\": \"sktime-trained:bench-forecasting-yfromx-airline-12\", \"preprocessor_id\": \"none\", \"params\": {}}, \"task\": \"forecasting\", \"dataset\": {\"id\": \"airline\", \"name\": \"Airline\", \"task\": \"forecasting\", \"source\": \"local\", \"loader\": \"sktime.datasets.load_airline\", \"enabled\": true, \"default\": true}, \"algorithm\": {\"id\": \"sktime-trained:bench-forecasting-yfromx-airline-12\", \"name\": \"YfromX (trained: bench-forecasting-yfromx-airline-12)\", \"task\": \"forecasting\", \"module\": \"sktime.forecasting.compose._reduce.YfromX\", \"curated\": false, \"trained\": true, \"backend\": \"sktime\", \"model_dir\": \"/chatts/Project/sktime/playground/models/bench-forecasting-yfromx-airline-12\", \"manifest\": {\"model_id\": \"bench-forecasting-yfromx-airline-12\", \"backend\": \"sktime\", \"task\": \"forecasting\", \"algorithm_id\": \"registered-forecasting-YfromX\", \"algorithm_name\": \"YfromX\", \"module\": \"sktime.forecasting.compose._reduce.YfromX\", \"params\": {\"estimator\": {\"estimator\": {\"module\": \"sklearn.linear_model.Ridge\"}}}, \"eval_params\": {\"horizon\": 12, \"context_window\": 36}, \"created_at\": \"2026-12-16T08:01:49.416069+00:00\", \"spec\": {\"task\": \"forecasting\", \"dataset_id\": \"airline\", \"algorithm_id\": \"registered-forecasting-YfromX\", \"preprocessor_id\": \"none\", \"params\": {\"horizon\": 12, \"estimator\": {\"estimator\": {\"module\": \"sklearn.linear_model.Ridge\"}}, \"context_window\": 36}, \"preprocessor_params\": {}}, \"artifacts\": {\"model\": \"model.zip\", \"preprocessor\": null}}}, \"preprocessor\": {\"id\": \"none\", \"name\": \"Identity / none\", \"task\": \"all\", \"module\": null, \"enabled\": true, \"curated\": true, \"params\": {}}, \"duration_ms\": 16981.8, \"log\": [\"Selected dataset: Airline\", \"Selected preprocessor: Identity / none\", \"Selected model: bench-forecasting-yfromx-airline-12 (sktime backend, algorithm: registered-forecasting-YfromX, created: 2026-12-16T08:01:49.416069+00:00)\", \"Loaded local forecasting dataset Airline (144 rows)\", \"Finished in 16981.8 ms\"]}, \"error\": null}\n"
+}

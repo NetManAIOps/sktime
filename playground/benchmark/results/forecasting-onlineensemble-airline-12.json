@@ -1,0 +1,46 @@
+{
+  "id": "forecasting-onlineensemble-airline-12",
+  "task": "forecasting",
+  "ran_at": "2026-12-16T08:01:01.985420+00:00",
+  "train_command": "libraryts train --algorithm registered-forecasting-OnlineEnsembleForecaster --dataset airline --model-id bench-forecasting-onlineensemble-airline-12 --param horizon=12 --param forecasters='[{\"name\":\"naive\",\"estimator\":{\"algorithm_id\":\"registered-forecasting-NaiveForecaster\",\"params\":{\"strategy\":\"last\",\"sp\":12}}},{\"name\":\"theta\",\"estimator\":{\"algorithm_id\":\"registered-forecasting-ThetaForecaster\",\"params\":{\"sp\":12}}}]' --param context_window=36",
+  "run_command": "libraryts run --model-id bench-forecasting-onlineensemble-airline-12 --compact",
+  "python": "/opt/sktime-venv/bin/python",
+  "returncode": 0,
+  "duration_s": 32.22,
+  "values": {
+    "MSE": 1388.028906717908,
+    "MAE": 34.53451573943079,
+    "MAPE": 0.07050765087684525
+  },
+  "per_metric": {
+    "MSE": {
+      "gt": 1388.028907,
+      "value": 1388.028906717908,
+      "delta": -0.0,
+      "delta_rel": 0.0,
+      "status": "reproduced"
+    },
+    "MAE": {
+      "gt": 34.534516,
+      "value": 34.53451573943079,
+      "delta": -0.0,
+      "delta_rel": 0.0,
+      "status": "reproduced"
+    },
+    "MAPE": {
+      "gt": 0.070508,
+      "value": 0.07050765087684525,
+      "delta": -0.0,
+      "delta_rel": 5e-06,
+      "status": "reproduced"
+    }
+  },
+  "status": "reproduced",
+  "metrics": {
+    "MAE": 34.53451573943079,
+    "MSE": 1388.028906717908,
+    "MAPE": 0.07050765087684525
+  },
+  "error": null,
+  "stdout_tail": "asting.online_learning._online_ensemble.OnlineEnsembleForecaster\", \"curated\": false, \"trained\": true, \"backend\": \"sktime\", \"model_dir\": \"/chatts/Project/sktime/playground/models/bench-forecasting-onlineensemble-airline-12\", \"manifest\": {\"model_id\": \"bench-forecasting-onlineensemble-airline-12\", \"backend\": \"sktime\", \"task\": \"forecasting\", \"algorithm_id\": \"registered-forecasting-OnlineEnsembleForecaster\", \"algorithm_name\": \"OnlineEnsembleForecaster\", \"module\": \"sktime.forecasting.online_learning._online_ensemble.OnlineEnsembleForecaster\", \"params\": {\"forecasters\": [{\"name\": \"naive\", \"estimator\": {\"algorithm_id\": \"registered-forecasting-NaiveForecaster\", \"params\": {\"strategy\": \"last\", \"sp\": 12}}}, {\"name\": \"theta\", \"estimator\": {\"algorithm_id\": \"registered-forecasting-ThetaForecaster\", \"params\": {\"sp\": 12}}}]}, \"eval_params\": {\"horizon\": 12, \"context_window\": 36}, \"created_at\": \"2026-12-16T08:00:47.688074+00:00\", \"spec\": {\"task\": \"forecasting\", \"dataset_id\": \"airline\", \"algorithm_id\": \"registered-forecasting-OnlineEnsembleForecaster\", \"preprocessor_id\": \"none\", \"params\": {\"horizon\": 12, \"forecasters\": [{\"name\": \"naive\", \"estimator\": {\"algorithm_id\": \"registered-forecasting-NaiveForecaster\", \"params\": {\"strategy\": \"last\", \"sp\": 12}}}, {\"name\": \"theta\", \"estimator\": {\"algorithm_id\": \"registered-forecasting-ThetaForecaster\", \"params\": {\"sp\": 12}}}], \"context_window\": 36}, \"preprocessor_params\": {}}, \"artifacts\": {\"model\": \"model.zip\", \"preprocessor\": null}}}, \"preprocessor\": {\"id\": \"none\", \"name\": \"Identity / none\", \"task\": \"all\", \"module\": null, \"enabled\": true, \"curated\": true, \"params\": {}}, \"duration_ms\": 13147.1, \"log\": [\"Selected dataset: Airline\", \"Selected preprocessor: Identity / none\", \"Selected model: bench-forecasting-onlineensemble-airline-12 (sktime backend, algorithm: registered-forecasting-OnlineEnsembleForecaster, created: 2026-12-16T08:00:47.688074+00:00)\", \"Loaded local forecasting dataset Airline (144 rows)\", \"Finished in 13147.1 ms\"]}, \"error\": null}\n"
+}

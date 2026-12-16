@@ -1,0 +1,46 @@
+{
+  "id": "forecasting-permute-airline-12",
+  "task": "forecasting",
+  "ran_at": "2026-12-16T08:02:42.410402+00:00",
+  "train_command": "libraryts train --algorithm registered-forecasting-Permute --dataset airline --model-id bench-forecasting-permute-airline-12 --param horizon=12 --param estimator='{\"estimator\":{\"algorithm_id\":\"registered-forecasting-TransformedTargetForecaster\",\"params\":{\"steps\":[{\"name\":\"log\",\"estimator\":{\"module\":\"sktime.transformations.series.boxcox.LogTransformer\"}},{\"name\":\"fcst\",\"estimator\":{\"algorithm_id\":\"registered-forecasting-NaiveForecaster\",\"params\":{\"strategy\":\"last\",\"sp\":12}}}]}}}' --param permutation='[\"log\",\"fcst\"]' --param context_window=36",
+  "run_command": "libraryts run --model-id bench-forecasting-permute-airline-12 --compact",
+  "python": "/opt/sktime-venv/bin/python",
+  "returncode": 0,
+  "duration_s": 33.93,
+  "values": {
+    "MSE": 2571.333333333335,
+    "MAE": 47.83333333333335,
+    "MAPE": 0.09987532920823493
+  },
+  "per_metric": {
+    "MSE": {
+      "gt": 2571.333333,
+      "value": 2571.333333333335,
+      "delta": 0.0,
+      "delta_rel": 0.0,
+      "status": "reproduced"
+    },
+    "MAE": {
+      "gt": 47.833333,
+      "value": 47.83333333333335,
+      "delta": 0.0,
+      "delta_rel": 0.0,
+      "status": "reproduced"
+    },
+    "MAPE": {
+      "gt": 0.099875,
+      "value": 0.09987532920823493,
+      "delta": 0.0,
+      "delta_rel": 3e-06,
+      "status": "reproduced"
+    }
+  },
+  "status": "reproduced",
+  "metrics": {
+    "MAE": 47.83333333333335,
+    "MSE": 2571.333333333335,
+    "MAPE": 0.09987532920823493
+  },
+  "error": null,
+  "stdout_tail": "e\", \"model_dir\": \"/chatts/Project/sktime/playground/models/bench-forecasting-permute-airline-12\", \"manifest\": {\"model_id\": \"bench-forecasting-permute-airline-12\", \"backend\": \"sktime\", \"task\": \"forecasting\", \"algorithm_id\": \"registered-forecasting-Permute\", \"algorithm_name\": \"Permute\", \"module\": \"sktime.forecasting.compose._pipeline.Permute\", \"params\": {\"estimator\": {\"estimator\": {\"algorithm_id\": \"registered-forecasting-TransformedTargetForecaster\", \"params\": {\"steps\": [{\"name\": \"log\", \"estimator\": {\"module\": \"sktime.transformations.series.boxcox.LogTransformer\"}}, {\"name\": \"fcst\", \"estimator\": {\"algorithm_id\": \"registered-forecasting-NaiveForecaster\", \"params\": {\"strategy\": \"last\", \"sp\": 12}}}]}}}, \"permutation\": [\"log\", \"fcst\"]}, \"eval_params\": {\"horizon\": 12, \"context_window\": 36}, \"created_at\": \"2026-12-16T08:02:28.274245+00:00\", \"spec\": {\"task\": \"forecasting\", \"dataset_id\": \"airline\", \"algorithm_id\": \"registered-forecasting-Permute\", \"preprocessor_id\": \"none\", \"params\": {\"horizon\": 12, \"estimator\": {\"estimator\": {\"algorithm_id\": \"registered-forecasting-TransformedTargetForecaster\", \"params\": {\"steps\": [{\"name\": \"log\", \"estimator\": {\"module\": \"sktime.transformations.series.boxcox.LogTransformer\"}}, {\"name\": \"fcst\", \"estimator\": {\"algorithm_id\": \"registered-forecasting-NaiveForecaster\", \"params\": {\"strategy\": \"last\", \"sp\": 12}}}]}}}, \"permutation\": [\"log\", \"fcst\"], \"context_window\": 36}, \"preprocessor_params\": {}}, \"artifacts\": {\"model\": \"model.zip\", \"preprocessor\": null}}}, \"preprocessor\": {\"id\": \"none\", \"name\": \"Identity / none\", \"task\": \"all\", \"module\": null, \"enabled\": true, \"curated\": true, \"params\": {}}, \"duration_ms\": 12499.1, \"log\": [\"Selected dataset: Airline\", \"Selected preprocessor: Identity / none\", \"Selected model: bench-forecasting-permute-airline-12 (sktime backend, algorithm: registered-forecasting-Permute, created: 2026-12-16T08:02:28.274245+00:00)\", \"Loaded local forecasting dataset Airline (144 rows)\", \"Finished in 12499.1 ms\"]}, \"error\": null}\n"
+}

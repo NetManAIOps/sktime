@@ -1,0 +1,33 @@
+{
+  "id": "detection-statthresholdanomaliser-yahoo",
+  "task": "anomaly_detection",
+  "ran_at": "2026-12-16T07:53:48.948173+00:00",
+  "train_command": "libraryts train --algorithm registered-anomaly_detection-StatThresholdAnomaliser --dataset yahoo --model-id bench-detection-statthresholdanomaliser-yahoo --param change_detector='{\"estimator\":{\"algorithm_id\":\"registered-anomaly_detection-MovingWindow\",\"params\":{\"bandwidth\":30}}}' --param stat_lower=-1 --param stat_upper=1",
+  "run_command": "libraryts run --model-id bench-detection-statthresholdanomaliser-yahoo --metric auc_roc --compact",
+  "python": "/opt/sktime-venv/bin/python",
+  "returncode": 0,
+  "duration_s": 28.96,
+  "values": {
+    "AUC-ROC": 0.5
+  },
+  "per_metric": {
+    "AUC-ROC": {
+      "gt": 0.5,
+      "value": 0.5,
+      "delta": 0.0,
+      "delta_rel": 0.0,
+      "status": "reproduced"
+    }
+  },
+  "status": "reproduced",
+  "metrics": {
+    "Precision": 0.007,
+    "Recall": 1.0,
+    "F1": 0.013902681231380339,
+    "Detected": 1000,
+    "Ground Truth": 7,
+    "AUC-ROC": 0.5
+  },
+  "error": null,
+  "stdout_tail": "sets/data/yahoo/yahoo.csv\", \"enabled\": true, \"default\": true}, \"algorithm\": {\"id\": \"sktime-trained:bench-detection-statthresholdanomaliser-yahoo\", \"name\": \"StatThresholdAnomaliser (trained: bench-detection-statthresholdanomaliser-yahoo)\", \"task\": \"anomaly_detection\", \"module\": \"skchange.anomaly_detectors._anomalisers.StatThresholdAnomaliser\", \"curated\": false, \"trained\": true, \"backend\": \"sktime\", \"model_dir\": \"/chatts/Project/sktime/playground/models/bench-detection-statthresholdanomaliser-yahoo\", \"manifest\": {\"model_id\": \"bench-detection-statthresholdanomaliser-yahoo\", \"backend\": \"sktime\", \"task\": \"anomaly_detection\", \"algorithm_id\": \"registered-anomaly_detection-StatThresholdAnomaliser\", \"algorithm_name\": \"StatThresholdAnomaliser\", \"module\": \"skchange.anomaly_detectors._anomalisers.StatThresholdAnomaliser\", \"params\": {\"change_detector\": {\"estimator\": {\"algorithm_id\": \"registered-anomaly_detection-MovingWindow\", \"params\": {\"bandwidth\": 30}}}, \"stat_lower\": -1, \"stat_upper\": 1}, \"eval_params\": {}, \"created_at\": \"2026-12-16T07:53:32.256680+00:00\", \"spec\": {\"task\": \"anomaly_detection\", \"dataset_id\": \"yahoo\", \"algorithm_id\": \"registered-anomaly_detection-StatThresholdAnomaliser\", \"preprocessor_id\": \"none\", \"params\": {\"change_detector\": {\"estimator\": {\"algorithm_id\": \"registered-anomaly_detection-MovingWindow\", \"params\": {\"bandwidth\": 30}}}, \"stat_lower\": -1, \"stat_upper\": 1}, \"preprocessor_params\": {}}, \"artifacts\": {\"model\": \"model.zip\", \"preprocessor\": null}}}, \"preprocessor\": {\"id\": \"none\", \"name\": \"Identity / none\", \"task\": \"all\", \"module\": null, \"enabled\": true, \"curated\": true, \"params\": {}}, \"duration_ms\": 14975.4, \"log\": [\"Selected dataset: Yahoo Anomaly\", \"Selected preprocessor: Identity / none\", \"Selected model: bench-detection-statthresholdanomaliser-yahoo (sktime backend, algorithm: registered-anomaly_detection-StatThresholdAnomaliser, created: 2026-12-16T07:53:32.256680+00:00)\", \"Loaded Yahoo Anomaly rows=1000\", \"Finished in 14975.4 ms\"]}, \"error\": null}\n"
+}

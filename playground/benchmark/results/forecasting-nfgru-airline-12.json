@@ -1,0 +1,46 @@
+{
+  "id": "forecasting-nfgru-airline-12",
+  "task": "forecasting",
+  "ran_at": "2026-12-16T10:54:18.267685+00:00",
+  "train_command": "libraryts train --algorithm registered-forecasting-NeuralForecastGRU --dataset airline --model-id bench-forecasting-nfgru-airline-12 --param horizon=12 --param max_steps=30 --param random_seed=42 --param batch_size=32 --param context_size=10 --param context_window=36 --param decoder_hidden_size=200 --param decoder_layers=2 --param early_stop_patience_steps=-1 --param encoder_dropout=0 --param encoder_hidden_size=200 --param encoder_n_layers=2 --param inference_input_size=-1 --param input_size=-1 --param learning_rate=0.001 --param num_lr_decays=-1 --param num_workers_loader=0 --param val_check_steps=100",
+  "run_command": "libraryts run --model-id bench-forecasting-nfgru-airline-12 --compact",
+  "python": "/opt/sktime-venv/bin/python",
+  "returncode": 0,
+  "duration_s": 121.28,
+  "values": {
+    "MSE": 14896.930896809092,
+    "MAE": 100.68445078531902,
+    "MAPE": 0.19558773053625275
+  },
+  "per_metric": {
+    "MSE": {
+      "gt": 14896.930897,
+      "value": 14896.930896809092,
+      "delta": -0.0,
+      "delta_rel": 0.0,
+      "status": "reproduced"
+    },
+    "MAE": {
+      "gt": 100.684451,
+      "value": 100.68445078531902,
+      "delta": -0.0,
+      "delta_rel": 0.0,
+      "status": "reproduced"
+    },
+    "MAPE": {
+      "gt": 0.195588,
+      "value": 0.19558773053625275,
+      "delta": -0.0,
+      "delta_rel": 1e-06,
+      "status": "reproduced"
+    }
+  },
+  "status": "reproduced",
+  "metrics": {
+    "MAE": 100.68445078531902,
+    "MSE": 14896.930896809092,
+    "MAPE": 0.19558773053625275
+  },
+  "error": null,
+  "stdout_tail": "l_dir\": \"/chatts/Project/sktime/playground/models/bench-forecasting-nfgru-airline-12\", \"manifest\": {\"model_id\": \"bench-forecasting-nfgru-airline-12\", \"backend\": \"sktime\", \"task\": \"forecasting\", \"algorithm_id\": \"registered-forecasting-NeuralForecastGRU\", \"algorithm_name\": \"NeuralForecastGRU\", \"module\": \"sktime.forecasting.neuralforecast.NeuralForecastGRU\", \"params\": {\"max_steps\": 30, \"random_seed\": 42, \"batch_size\": 32, \"context_size\": 10, \"decoder_hidden_size\": 200, \"decoder_layers\": 2, \"early_stop_patience_steps\": -1, \"encoder_dropout\": 0, \"encoder_hidden_size\": 200, \"encoder_n_layers\": 2, \"inference_input_size\": -1, \"input_size\": -1, \"learning_rate\": 0.001, \"num_lr_decays\": -1, \"num_workers_loader\": 0, \"val_check_steps\": 100}, \"eval_params\": {\"horizon\": 12, \"context_window\": 36}, \"created_at\": \"2026-12-16T10:53:20.627189+00:00\", \"spec\": {\"task\": \"forecasting\", \"dataset_id\": \"airline\", \"algorithm_id\": \"registered-forecasting-NeuralForecastGRU\", \"preprocessor_id\": \"none\", \"params\": {\"horizon\": 12, \"max_steps\": 30, \"random_seed\": 42, \"batch_size\": 32, \"context_size\": 10, \"context_window\": 36, \"decoder_hidden_size\": 200, \"decoder_layers\": 2, \"early_stop_patience_steps\": -1, \"encoder_dropout\": 0, \"encoder_hidden_size\": 200, \"encoder_n_layers\": 2, \"inference_input_size\": -1, \"input_size\": -1, \"learning_rate\": 0.001, \"num_lr_decays\": -1, \"num_workers_loader\": 0, \"val_check_steps\": 100}, \"preprocessor_params\": {}}, \"artifacts\": {\"model\": \"model.zip\", \"preprocessor\": null}}}, \"preprocessor\": {\"id\": \"none\", \"name\": \"Identity / none\", \"task\": \"all\", \"module\": null, \"enabled\": true, \"curated\": true, \"params\": {}}, \"duration_ms\": 43095.5, \"log\": [\"Selected dataset: Airline\", \"Selected preprocessor: Identity / none\", \"Selected model: bench-forecasting-nfgru-airline-12 (sktime backend, algorithm: registered-forecasting-NeuralForecastGRU, created: 2026-12-16T10:53:20.627189+00:00)\", \"Loaded local forecasting dataset Airline (144 rows)\", \"Finished in 43095.5 ms\"]}, \"error\": null}\n"
+}

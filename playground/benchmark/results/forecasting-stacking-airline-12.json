@@ -1,0 +1,46 @@
+{
+  "id": "forecasting-stacking-airline-12",
+  "task": "forecasting",
+  "ran_at": "2026-12-16T08:01:31.381798+00:00",
+  "train_command": "libraryts train --algorithm registered-forecasting-StackingForecaster --dataset airline --model-id bench-forecasting-stacking-airline-12 --param horizon=12 --param forecasters='[{\"name\":\"naive\",\"estimator\":{\"algorithm_id\":\"registered-forecasting-NaiveForecaster\",\"params\":{\"strategy\":\"last\",\"sp\":12}}},{\"name\":\"theta\",\"estimator\":{\"algorithm_id\":\"registered-forecasting-ThetaForecaster\",\"params\":{\"sp\":12}}}]' --param regressor='{\"estimator\":{\"module\":\"sklearn.linear_model.Ridge\"}}' --param context_window=36",
+  "run_command": "libraryts run --model-id bench-forecasting-stacking-airline-12 --compact",
+  "python": "/opt/sktime-venv/bin/python",
+  "returncode": 0,
+  "duration_s": 28.74,
+  "values": {
+    "MSE": 322.72515277387635,
+    "MAE": 12.651904182090723,
+    "MAPE": 0.02798567823621313
+  },
+  "per_metric": {
+    "MSE": {
+      "gt": 322.725153,
+      "value": 322.72515277387635,
+      "delta": -0.0,
+      "delta_rel": 0.0,
+      "status": "reproduced"
+    },
+    "MAE": {
+      "gt": 12.651904,
+      "value": 12.651904182090723,
+      "delta": 0.0,
+      "delta_rel": 0.0,
+      "status": "reproduced"
+    },
+    "MAPE": {
+      "gt": 0.027986,
+      "value": 0.02798567823621313,
+      "delta": -0.0,
+      "delta_rel": 1.1e-05,
+      "status": "reproduced"
+    }
+  },
+  "status": "reproduced",
+  "metrics": {
+    "MAE": 12.651904182090723,
+    "MSE": 322.72515277387635,
+    "MAPE": 0.02798567823621313
+  },
+  "error": null,
+  "stdout_tail": "d\": false, \"trained\": true, \"backend\": \"sktime\", \"model_dir\": \"/chatts/Project/sktime/playground/models/bench-forecasting-stacking-airline-12\", \"manifest\": {\"model_id\": \"bench-forecasting-stacking-airline-12\", \"backend\": \"sktime\", \"task\": \"forecasting\", \"algorithm_id\": \"registered-forecasting-StackingForecaster\", \"algorithm_name\": \"StackingForecaster\", \"module\": \"sktime.forecasting.compose._stack.StackingForecaster\", \"params\": {\"forecasters\": [{\"name\": \"naive\", \"estimator\": {\"algorithm_id\": \"registered-forecasting-NaiveForecaster\", \"params\": {\"strategy\": \"last\", \"sp\": 12}}}, {\"name\": \"theta\", \"estimator\": {\"algorithm_id\": \"registered-forecasting-ThetaForecaster\", \"params\": {\"sp\": 12}}}], \"regressor\": {\"estimator\": {\"module\": \"sklearn.linear_model.Ridge\"}}}, \"eval_params\": {\"horizon\": 12, \"context_window\": 36}, \"created_at\": \"2026-12-16T08:01:18.268024+00:00\", \"spec\": {\"task\": \"forecasting\", \"dataset_id\": \"airline\", \"algorithm_id\": \"registered-forecasting-StackingForecaster\", \"preprocessor_id\": \"none\", \"params\": {\"horizon\": 12, \"forecasters\": [{\"name\": \"naive\", \"estimator\": {\"algorithm_id\": \"registered-forecasting-NaiveForecaster\", \"params\": {\"strategy\": \"last\", \"sp\": 12}}}, {\"name\": \"theta\", \"estimator\": {\"algorithm_id\": \"registered-forecasting-ThetaForecaster\", \"params\": {\"sp\": 12}}}], \"regressor\": {\"estimator\": {\"module\": \"sklearn.linear_model.Ridge\"}}, \"context_window\": 36}, \"preprocessor_params\": {}}, \"artifacts\": {\"model\": \"model.zip\", \"preprocessor\": null}}}, \"preprocessor\": {\"id\": \"none\", \"name\": \"Identity / none\", \"task\": \"all\", \"module\": null, \"enabled\": true, \"curated\": true, \"params\": {}}, \"duration_ms\": 12241.5, \"log\": [\"Selected dataset: Airline\", \"Selected preprocessor: Identity / none\", \"Selected model: bench-forecasting-stacking-airline-12 (sktime backend, algorithm: registered-forecasting-StackingForecaster, created: 2026-12-16T08:01:18.268024+00:00)\", \"Loaded local forecasting dataset Airline (144 rows)\", \"Finished in 12241.5 ms\"]}, \"error\": null}\n"
+}

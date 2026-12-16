@@ -1,0 +1,33 @@
+{
+  "id": "detection-user-mysubpca-yahoo",
+  "task": "anomaly_detection",
+  "ran_at": "2026-12-16T07:53:43.468389+00:00",
+  "train_command": "libraryts train --algorithm user-my_subpca --dataset yahoo --model-id bench-detection-user-mysubpca-yahoo --param seed=2026 --param threshold_quantile=0.99",
+  "run_command": "libraryts run --model-id bench-detection-user-mysubpca-yahoo --metric auc_roc --compact",
+  "python": "/opt/sktime-venv/bin/python",
+  "returncode": 0,
+  "duration_s": 33.33,
+  "values": {
+    "AUC-ROC": 0.4344698604517336
+  },
+  "per_metric": {
+    "AUC-ROC": {
+      "gt": 0.43447,
+      "value": 0.4344698604517336,
+      "delta": -0.0,
+      "delta_rel": 0.0,
+      "status": "reproduced"
+    }
+  },
+  "status": "reproduced",
+  "metrics": {
+    "Precision": 0.0,
+    "Recall": 0.0,
+    "F1": 0.0,
+    "Detected": 10,
+    "Ground Truth": 7,
+    "AUC-ROC": 0.4344698604517336
+  },
+  "error": null,
+  "stdout_tail": "06, 194985.04156531993, 195669.61601669207, 196544.81227934902, 197231.72246591662, 198387.70104561222, 199274.90713497487, 200188.26691592857]}, \"run_id\": \"17e4ca6aa86c\", \"spec\": {\"task\": \"anomaly_detection\", \"dataset_id\": \"yahoo\", \"algorithm_id\": \"sktime-trained:bench-detection-user-mysubpca-yahoo\", \"preprocessor_id\": \"none\", \"params\": {}}, \"task\": \"anomaly_detection\", \"dataset\": {\"id\": \"yahoo\", \"name\": \"Yahoo Anomaly\", \"task\": \"anomaly_detection\", \"source\": \"local\", \"path\": \"sktime/datasets/data/yahoo/yahoo.csv\", \"enabled\": true, \"default\": true}, \"algorithm\": {\"id\": \"sktime-trained:bench-detection-user-mysubpca-yahoo\", \"name\": \"my_subpca (trained: bench-detection-user-mysubpca-yahoo)\", \"task\": \"anomaly_detection\", \"module\": \"experiments.my_subpca.Algorithm\", \"curated\": false, \"trained\": true, \"backend\": \"sktime\", \"model_dir\": \"/chatts/Project/sktime/playground/models/bench-detection-user-mysubpca-yahoo\", \"manifest\": {\"model_id\": \"bench-detection-user-mysubpca-yahoo\", \"backend\": \"sktime\", \"task\": \"anomaly_detection\", \"algorithm_id\": \"user-my_subpca\", \"algorithm_name\": \"my_subpca\", \"module\": \"experiments.my_subpca.Algorithm\", \"params\": {\"seed\": 2026, \"threshold_quantile\": 0.99}, \"eval_params\": {}, \"created_at\": \"2026-12-16T07:53:28.760425+00:00\", \"spec\": {\"task\": \"anomaly_detection\", \"dataset_id\": \"yahoo\", \"algorithm_id\": \"user-my_subpca\", \"preprocessor_id\": \"none\", \"params\": {\"seed\": 2026, \"threshold_quantile\": 0.99}, \"preprocessor_params\": {}}, \"artifacts\": {\"model\": \"model.zip\", \"preprocessor\": null}}}, \"preprocessor\": {\"id\": \"none\", \"name\": \"Identity / none\", \"task\": \"all\", \"module\": null, \"enabled\": true, \"curated\": true, \"params\": {}}, \"duration_ms\": 12899.5, \"log\": [\"Selected dataset: Yahoo Anomaly\", \"Selected preprocessor: Identity / none\", \"Selected model: bench-detection-user-mysubpca-yahoo (sktime backend, algorithm: user-my_subpca, created: 2026-12-16T07:53:28.760425+00:00)\", \"Loaded Yahoo Anomaly rows=1000\", \"Finished in 12899.5 ms\"]}, \"error\": null}\n"
+}

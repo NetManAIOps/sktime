@@ -1,0 +1,33 @@
+{
+  "id": "detection-binseg-yahoo",
+  "task": "anomaly_detection",
+  "ran_at": "2026-12-16T07:53:52.918905+00:00",
+  "train_command": "libraryts train --algorithm registered-anomaly_detection-BinarySegmentation --dataset yahoo --model-id bench-detection-binseg-yahoo --param threshold=5 --param max_iter=10000 --param min_cp_distance=0",
+  "run_command": "libraryts run --model-id bench-detection-binseg-yahoo --metric auc_roc --compact",
+  "python": "/opt/sktime-venv/bin/python",
+  "returncode": 0,
+  "duration_s": 21.28,
+  "values": {
+    "AUC-ROC": 0.5055387713997985
+  },
+  "per_metric": {
+    "AUC-ROC": {
+      "gt": 0.505539,
+      "value": 0.5055387713997985,
+      "delta": -0.0,
+      "delta_rel": 0.0,
+      "status": "reproduced"
+    }
+  },
+  "status": "reproduced",
+  "metrics": {
+    "Precision": 0.007077856420626896,
+    "Recall": 1.0,
+    "F1": 0.014056224899598393,
+    "Detected": 989,
+    "Ground Truth": 7,
+    "AUC-ROC": 0.5055387713997985
+  },
+  "error": null,
+  "stdout_tail": ", 1.0, 1.0, 1.0, 1.0, 0.0]}, \"run_id\": \"8c70e4aee172\", \"spec\": {\"task\": \"anomaly_detection\", \"dataset_id\": \"yahoo\", \"algorithm_id\": \"sktime-trained:bench-detection-binseg-yahoo\", \"preprocessor_id\": \"none\", \"params\": {}}, \"task\": \"anomaly_detection\", \"dataset\": {\"id\": \"yahoo\", \"name\": \"Yahoo Anomaly\", \"task\": \"anomaly_detection\", \"source\": \"local\", \"path\": \"sktime/datasets/data/yahoo/yahoo.csv\", \"enabled\": true, \"default\": true}, \"algorithm\": {\"id\": \"sktime-trained:bench-detection-binseg-yahoo\", \"name\": \"BinarySegmentation (trained: bench-detection-binseg-yahoo)\", \"task\": \"anomaly_detection\", \"module\": \"sktime.detection.bs.BinarySegmentation\", \"curated\": false, \"trained\": true, \"backend\": \"sktime\", \"model_dir\": \"/chatts/Project/sktime/playground/models/bench-detection-binseg-yahoo\", \"manifest\": {\"model_id\": \"bench-detection-binseg-yahoo\", \"backend\": \"sktime\", \"task\": \"anomaly_detection\", \"algorithm_id\": \"registered-anomaly_detection-BinarySegmentation\", \"algorithm_name\": \"BinarySegmentation\", \"module\": \"sktime.detection.bs.BinarySegmentation\", \"params\": {\"threshold\": 5, \"max_iter\": 10000, \"min_cp_distance\": 0}, \"eval_params\": {}, \"created_at\": \"2026-12-16T07:53:41.736558+00:00\", \"spec\": {\"task\": \"anomaly_detection\", \"dataset_id\": \"yahoo\", \"algorithm_id\": \"registered-anomaly_detection-BinarySegmentation\", \"preprocessor_id\": \"none\", \"params\": {\"threshold\": 5, \"max_iter\": 10000, \"min_cp_distance\": 0}, \"preprocessor_params\": {}}, \"artifacts\": {\"model\": \"model.zip\", \"preprocessor\": null}}}, \"preprocessor\": {\"id\": \"none\", \"name\": \"Identity / none\", \"task\": \"all\", \"module\": null, \"enabled\": true, \"curated\": true, \"params\": {}}, \"duration_ms\": 9626.3, \"log\": [\"Selected dataset: Yahoo Anomaly\", \"Selected preprocessor: Identity / none\", \"Selected model: bench-detection-binseg-yahoo (sktime backend, algorithm: registered-anomaly_detection-BinarySegmentation, created: 2026-12-16T07:53:41.736558+00:00)\", \"Loaded Yahoo Anomaly rows=1000\", \"Finished in 9626.3 ms\"]}, \"error\": null}\n"
+}

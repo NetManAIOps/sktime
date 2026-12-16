@@ -1,0 +1,39 @@
+{
+  "id": "clustering-kernelkmeans-unittest",
+  "task": "clustering",
+  "ran_at": "2026-12-16T07:58:08.979936+00:00",
+  "train_command": "libraryts train --algorithm registered-clustering-TimeSeriesKernelKMeans --dataset unit-test-cl --model-id bench-clustering-kernelkmeans-unittest --param n_clusters=2 --param random_state=0 --param fit_on=all --param max_iter=300 --param n_init=10 --param tol=0.0001",
+  "run_command": "libraryts run --model-id bench-clustering-kernelkmeans-unittest --compact",
+  "python": "/opt/sktime-venv/bin/python",
+  "returncode": 0,
+  "duration_s": 33.1,
+  "values": {
+    "ARI": -0.013773592531220952,
+    "NMI": 0.00967138627977446
+  },
+  "per_metric": {
+    "ARI": {
+      "gt": -0.013774,
+      "value": -0.013773592531220952,
+      "delta": 0.0,
+      "delta_rel": 3e-05,
+      "status": "reproduced"
+    },
+    "NMI": {
+      "gt": 0.009671,
+      "value": 0.00967138627977446,
+      "delta": 0.0,
+      "delta_rel": 4e-05,
+      "status": "reproduced"
+    }
+  },
+  "status": "reproduced",
+  "metrics": {
+    "ARI": -0.013773592531220952,
+    "NMI": 0.00967138627977446,
+    "Clusters": 2,
+    "Largest Cluster": 27
+  },
+  "error": null,
+  "stdout_tail": "rams\": {}}, \"task\": \"clustering\", \"dataset\": {\"id\": \"unit-test-cl\", \"name\": \"UnitTest (labels for ARI)\", \"task\": \"clustering\", \"source\": \"local\", \"loader\": \"sktime.datasets._single_problem_loaders.load_unit_test\", \"enabled\": true, \"default\": true}, \"algorithm\": {\"id\": \"sktime-trained:bench-clustering-kernelkmeans-unittest\", \"name\": \"TimeSeriesKernelKMeans (trained: bench-clustering-kernelkmeans-unittest)\", \"task\": \"clustering\", \"module\": \"sktime.clustering.kernel_k_means.TimeSeriesKernelKMeans\", \"curated\": false, \"trained\": true, \"backend\": \"sktime\", \"model_dir\": \"/chatts/Project/sktime/playground/models/bench-clustering-kernelkmeans-unittest\", \"manifest\": {\"model_id\": \"bench-clustering-kernelkmeans-unittest\", \"backend\": \"sktime\", \"task\": \"clustering\", \"algorithm_id\": \"registered-clustering-TimeSeriesKernelKMeans\", \"algorithm_name\": \"TimeSeriesKernelKMeans\", \"module\": \"sktime.clustering.kernel_k_means.TimeSeriesKernelKMeans\", \"params\": {\"n_clusters\": 2, \"random_state\": 0, \"max_iter\": 300, \"n_init\": 10, \"tol\": 0.0001}, \"eval_params\": {\"fit_on\": \"all\"}, \"created_at\": \"2026-12-16T07:57:53.993412+00:00\", \"spec\": {\"task\": \"clustering\", \"dataset_id\": \"unit-test-cl\", \"algorithm_id\": \"registered-clustering-TimeSeriesKernelKMeans\", \"preprocessor_id\": \"none\", \"params\": {\"n_clusters\": 2, \"random_state\": 0, \"fit_on\": \"all\", \"max_iter\": 300, \"n_init\": 10, \"tol\": 0.0001}, \"preprocessor_params\": {}}, \"artifacts\": {\"model\": \"model.zip\", \"preprocessor\": null}}}, \"preprocessor\": {\"id\": \"none\", \"name\": \"Identity / none\", \"task\": \"all\", \"module\": null, \"enabled\": true, \"curated\": true, \"params\": {}}, \"duration_ms\": 13002.6, \"log\": [\"Selected dataset: UnitTest (labels for ARI)\", \"Selected preprocessor: Identity / none\", \"Selected model: bench-clustering-kernelkmeans-unittest (sktime backend, algorithm: registered-clustering-TimeSeriesKernelKMeans, created: 2026-12-16T07:57:53.993412+00:00)\", \"Loaded UnitTest (labels for ARI) train=20 test=22\", \"Finished in 13002.6 ms\"]}, \"error\": null}\n"
+}

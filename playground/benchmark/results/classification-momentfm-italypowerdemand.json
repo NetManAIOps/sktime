@@ -1,29 +1,29 @@
 {
   "id": "classification-momentfm-italypowerdemand",
   "task": "classification",
-  "ran_at": "2026-12-03T08:48:45.109495+00:00",
-  "train_command": "libraryts train --algorithm MomentFMClassifier --dataset italy-power-demand --model-id bench-classification-momentfm-italypowerdemand --param device=cpu --param epochs=1 --param batch_size=32 --param eval_batch_size=64",
+  "ran_at": "2026-12-16T11:38:13.458494+00:00",
+  "train_command": "libraryts train --algorithm MomentFMClassifier --dataset italy-power-demand --model-id bench-classification-momentfm-italypowerdemand --param device=cpu --param epochs=50 --param batch_size=32 --param eval_batch_size=128 --param max_lr=0.01 --param train_val_split=0 --param head_dropout=0.1 --param max_norm=5 --param pct_start=0.3",
   "run_command": "libraryts run --model-id bench-classification-momentfm-italypowerdemand --compact",
   "python": "/opt/sktime-venv/bin/python",
   "returncode": 0,
-  "duration_s": 77.6,
+  "duration_s": 2920.25,
   "values": {
-    "Accuracy": 0.49951409135082603
+    "Accuracy": 0.9591836734693877
   },
   "per_metric": {
     "Accuracy": {
       "gt": 0.911,
-      "value": 0.49951409135082603,
-      "delta": -0.411486,
-      "delta_rel": 0.451686,
+      "value": 0.9591836734693877,
+      "delta": 0.048184,
+      "delta_rel": 0.052891,
       "status": "deviation"
     }
   },
   "status": "deviation",
   "metrics": {
-    "Accuracy": 0.49951409135082603,
-    "Macro F1": 0.33483494979898254
+    "Accuracy": 0.9591836734693877,
+    "Macro F1": 0.95918055083305
   },
   "error": null,
-  "stdout_tail": "cessor_id\": \"none\", \"params\": {}}, \"task\": \"classification\", \"dataset\": {\"id\": \"italy-power-demand\", \"name\": \"ItalyPowerDemand\", \"task\": \"classification\", \"source\": \"local\", \"loader\": \"sktime.datasets.load_italy_power_demand\", \"enabled\": true}, \"algorithm\": {\"id\": \"sktime-trained:bench-classification-momentfm-italypowerdemand\", \"name\": \"MomentFMClassifier (trained: bench-classification-momentfm-italypowerdemand)\", \"task\": \"classification\", \"module\": \"sktime.classification.foundation_models.momentfm.MomentFMClassifier\", \"curated\": false, \"trained\": true, \"backend\": \"sktime\", \"model_dir\": \"/chatts/Project/sktime/playground/models/bench-classification-momentfm-italypowerdemand\", \"manifest\": {\"model_id\": \"bench-classification-momentfm-italypowerdemand\", \"backend\": \"sktime\", \"task\": \"classification\", \"algorithm_id\": \"registered-classification-MomentFMClassifier\", \"algorithm_name\": \"MomentFMClassifier\", \"module\": \"sktime.classification.foundation_models.momentfm.MomentFMClassifier\", \"params\": {\"device\": \"cpu\", \"epochs\": 1, \"batch_size\": 32, \"eval_batch_size\": 64}, \"eval_params\": {}, \"created_at\": \"2026-12-03T08:46:34.469640+00:00\", \"spec\": {\"task\": \"classification\", \"dataset_id\": \"italy-power-demand\", \"algorithm_id\": \"registered-classification-MomentFMClassifier\", \"preprocessor_id\": \"none\", \"params\": {\"device\": \"cpu\", \"epochs\": 1, \"batch_size\": 32, \"eval_batch_size\": 64}, \"preprocessor_params\": {}}, \"artifacts\": {\"model\": \"model.zip\", \"preprocessor\": null}}}, \"preprocessor\": {\"id\": \"none\", \"name\": \"Identity / none\", \"task\": \"all\", \"module\": null, \"enabled\": true, \"curated\": true, \"params\": {}}, \"duration_ms\": 76351.7, \"log\": [\"Selected dataset: ItalyPowerDemand\", \"Selected preprocessor: Identity / none\", \"Selected model: bench-classification-momentfm-italypowerdemand (sktime backend, algorithm: registered-classification-MomentFMClassifier, created: 2026-12-03T08:46:34.469640+00:00)\", \"Loaded ItalyPowerDemand train=67 test=1029\", \"Finished in 76351.7 ms\"]}, \"error\": null}\n"
+  "stdout_tail": "datasets.load_italy_power_demand\", \"enabled\": true}, \"algorithm\": {\"id\": \"sktime-trained:bench-classification-momentfm-italypowerdemand\", \"name\": \"MomentFMClassifier (trained: bench-classification-momentfm-italypowerdemand)\", \"task\": \"classification\", \"module\": \"sktime.classification.foundation_models.momentfm.MomentFMClassifier\", \"curated\": false, \"trained\": true, \"backend\": \"sktime\", \"model_dir\": \"/chatts/Project/sktime/playground/models/bench-classification-momentfm-italypowerdemand\", \"manifest\": {\"model_id\": \"bench-classification-momentfm-italypowerdemand\", \"backend\": \"sktime\", \"task\": \"classification\", \"algorithm_id\": \"registered-classification-MomentFMClassifier\", \"algorithm_name\": \"MomentFMClassifier\", \"module\": \"sktime.classification.foundation_models.momentfm.MomentFMClassifier\", \"params\": {\"device\": \"cpu\", \"epochs\": 50, \"batch_size\": 32, \"eval_batch_size\": 128, \"max_lr\": 0.01, \"train_val_split\": 0, \"head_dropout\": 0.1, \"max_norm\": 5, \"pct_start\": 0.3}, \"eval_params\": {}, \"created_at\": \"2026-12-16T10:58:52.860466+00:00\", \"spec\": {\"task\": \"classification\", \"dataset_id\": \"italy-power-demand\", \"algorithm_id\": \"registered-classification-MomentFMClassifier\", \"preprocessor_id\": \"none\", \"params\": {\"device\": \"cpu\", \"epochs\": 50, \"batch_size\": 32, \"eval_batch_size\": 128, \"max_lr\": 0.01, \"train_val_split\": 0, \"head_dropout\": 0.1, \"max_norm\": 5, \"pct_start\": 0.3}, \"preprocessor_params\": {}}, \"artifacts\": {\"model\": \"model.zip\", \"preprocessor\": null}}}, \"preprocessor\": {\"id\": \"none\", \"name\": \"Identity / none\", \"task\": \"all\", \"module\": null, \"enabled\": true, \"curated\": true, \"params\": {}}, \"duration_ms\": 2338534.7, \"log\": [\"Selected dataset: ItalyPowerDemand\", \"Selected preprocessor: Identity / none\", \"Selected model: bench-classification-momentfm-italypowerdemand (sktime backend, algorithm: registered-classification-MomentFMClassifier, created: 2026-12-16T10:58:52.860466+00:00)\", \"Loaded ItalyPowerDemand train=67 test=1029\", \"Finished in 2338534.7 ms\"]}, \"error\": null}\n"
 }

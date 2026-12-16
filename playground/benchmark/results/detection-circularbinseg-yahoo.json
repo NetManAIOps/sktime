@@ -1,0 +1,33 @@
+{
+  "id": "detection-circularbinseg-yahoo",
+  "task": "anomaly_detection",
+  "ran_at": "2026-12-16T07:53:52.766906+00:00",
+  "train_command": "libraryts train --algorithm registered-anomaly_detection-CircularBinarySegmentation --dataset yahoo --model-id bench-detection-circularbinseg-yahoo --param max_interval_length=50 --param growth_factor=1.5 --param min_segment_length=5",
+  "run_command": "libraryts run --model-id bench-detection-circularbinseg-yahoo --metric auc_roc --compact",
+  "python": "/opt/sktime-venv/bin/python",
+  "returncode": 0,
+  "duration_s": 41.84,
+  "values": {
+    "AUC-ROC": 0.6360955258236225
+  },
+  "per_metric": {
+    "AUC-ROC": {
+      "gt": 0.636096,
+      "value": 0.6360955258236225,
+      "delta": -0.0,
+      "delta_rel": 1e-06,
+      "status": "reproduced"
+    }
+  },
+  "status": "reproduced",
+  "metrics": {
+    "Precision": 0.01126126126126126,
+    "Recall": 0.7142857142857143,
+    "F1": 0.022172949002217293,
+    "Detected": 444,
+    "Ground Truth": 7,
+    "AUC-ROC": 0.6360955258236225
+  },
+  "error": null,
+  "stdout_tail": "preprocessor_id\": \"none\", \"params\": {}}, \"task\": \"anomaly_detection\", \"dataset\": {\"id\": \"yahoo\", \"name\": \"Yahoo Anomaly\", \"task\": \"anomaly_detection\", \"source\": \"local\", \"path\": \"sktime/datasets/data/yahoo/yahoo.csv\", \"enabled\": true, \"default\": true}, \"algorithm\": {\"id\": \"sktime-trained:bench-detection-circularbinseg-yahoo\", \"name\": \"CircularBinarySegmentation (trained: bench-detection-circularbinseg-yahoo)\", \"task\": \"anomaly_detection\", \"module\": \"skchange.anomaly_detectors._circular_binseg.CircularBinarySegmentation\", \"curated\": false, \"trained\": true, \"backend\": \"sktime\", \"model_dir\": \"/chatts/Project/sktime/playground/models/bench-detection-circularbinseg-yahoo\", \"manifest\": {\"model_id\": \"bench-detection-circularbinseg-yahoo\", \"backend\": \"sktime\", \"task\": \"anomaly_detection\", \"algorithm_id\": \"registered-anomaly_detection-CircularBinarySegmentation\", \"algorithm_name\": \"CircularBinarySegmentation\", \"module\": \"skchange.anomaly_detectors._circular_binseg.CircularBinarySegmentation\", \"params\": {\"max_interval_length\": 50, \"growth_factor\": 1.5, \"min_segment_length\": 5}, \"eval_params\": {}, \"created_at\": \"2026-12-16T07:53:22.276427+00:00\", \"spec\": {\"task\": \"anomaly_detection\", \"dataset_id\": \"yahoo\", \"algorithm_id\": \"registered-anomaly_detection-CircularBinarySegmentation\", \"preprocessor_id\": \"none\", \"params\": {\"max_interval_length\": 50, \"growth_factor\": 1.5, \"min_segment_length\": 5}, \"preprocessor_params\": {}}, \"artifacts\": {\"model\": \"model.zip\", \"preprocessor\": null}}}, \"preprocessor\": {\"id\": \"none\", \"name\": \"Identity / none\", \"task\": \"all\", \"module\": null, \"enabled\": true, \"curated\": true, \"params\": {}}, \"duration_ms\": 28710.9, \"log\": [\"Selected dataset: Yahoo Anomaly\", \"Selected preprocessor: Identity / none\", \"Selected model: bench-detection-circularbinseg-yahoo (sktime backend, algorithm: registered-anomaly_detection-CircularBinarySegmentation, created: 2026-12-16T07:53:22.276427+00:00)\", \"Loaded Yahoo Anomaly rows=1000\", \"Finished in 28710.9 ms\"]}, \"error\": null}\n"
+}

@@ -1,0 +1,33 @@
+{
+  "id": "detection-devad-sublof-yahoo",
+  "task": "anomaly_detection",
+  "ran_at": "2026-12-16T07:51:46.369596+00:00",
+  "train_command": "libraryts train --algorithm registered-anomaly_detection-DevADSubLOFDetector --dataset yahoo --model-id bench-detection-devad-sublof-yahoo --param win_len=24 --param seed=2026 --param threshold_quantile=0.99",
+  "run_command": "libraryts run --model-id bench-detection-devad-sublof-yahoo --metric auc_roc --compact",
+  "python": "/opt/sktime-venv/bin/python",
+  "returncode": 0,
+  "duration_s": 31.98,
+  "values": {
+    "AUC-ROC": 0.9316645087037836
+  },
+  "per_metric": {
+    "AUC-ROC": {
+      "gt": 0.931665,
+      "value": 0.9316645087037836,
+      "delta": -0.0,
+      "delta_rel": 1e-06,
+      "status": "reproduced"
+    }
+  },
+  "status": "reproduced",
+  "metrics": {
+    "Precision": 0.1,
+    "Recall": 0.14285714285714285,
+    "F1": 0.11764705882352941,
+    "Detected": 10,
+    "Ground Truth": 7,
+    "AUC-ROC": 0.9316645087037836
+  },
+  "error": null,
+  "stdout_tail": " -0.5216642618179321, -0.5365761518478394, -0.4831279516220093, -0.5117231607437134, -0.48365187644958496, -0.4988594055175781, -0.4904658794403076, -0.4903135299682617, -0.4902827739715576, -0.4895474910736084, -0.49082422256469727, -0.49060070514678955, -0.4966698884963989, -0.4786468744277954, -0.5102337002754211, -0.47795796394348145, -0.5351616144180298, -0.5222538113594055, -0.5174975395202637, -0.5128510594367981, -0.5115737915039062, -0.510765552520752, -0.5087050199508667, -0.5081444978713989, -0.5052194595336914, -0.5206177830696106]}, \"run_id\": \"d7982bbb9be8\", \"spec\": {\"task\": \"anomaly_detection\", \"dataset_id\": \"yahoo\", \"algorithm_id\": \"devad-trained:bench-detection-devad-sublof-yahoo\", \"preprocessor_id\": \"none\", \"params\": {}}, \"task\": \"anomaly_detection\", \"dataset\": {\"id\": \"yahoo\", \"name\": \"Yahoo Anomaly\", \"task\": \"anomaly_detection\", \"source\": \"local\", \"path\": \"sktime/datasets/data/yahoo/yahoo.csv\", \"enabled\": true, \"default\": true}, \"algorithm\": {\"id\": \"devad-trained:bench-detection-devad-sublof-yahoo\", \"name\": \"sub_lof (trained: bench-detection-devad-sublof-yahoo)\", \"task\": \"anomaly_detection\", \"subtype\": \"point_anomaly\", \"module\": \"sktime.libs.devad\", \"curated\": false, \"trained\": true, \"model_dir\": \"/chatts/Project/sktime/playground/models/bench-detection-devad-sublof-yahoo\", \"manifest\": {\"model_id\": \"bench-detection-devad-sublof-yahoo\", \"family\": \"sub_lof\", \"params\": {\"n_neighbors\": 20, \"algorithm\": \"auto\", \"metric\": \"minkowski\", \"n_jobs\": 4, \"win_len\": 24}, \"seed\": 2026, \"device\": \"cpu\", \"best_epoch\": null}}, \"preprocessor\": {\"id\": \"none\", \"name\": \"Identity / none\", \"task\": \"all\", \"module\": null, \"enabled\": true, \"curated\": true, \"params\": {}}, \"duration_ms\": 14136.5, \"log\": [\"Selected dataset: Yahoo Anomaly\", \"Selected preprocessor: Identity / none\", \"Selected model: bench-detection-devad-sublof-yahoo (DevAD family: sub_lof, best_epoch=None)\", \"Threshold quantile: 0.99\", \"Loaded Yahoo Anomaly rows=1000\", \"Finished in 14136.5 ms\"]}, \"error\": null}\n"
+}

@@ -1,0 +1,33 @@
+{
+  "id": "detection-devad-beatgan-yahoo",
+  "task": "anomaly_detection",
+  "ran_at": "2026-12-16T07:50:08.381763+00:00",
+  "train_command": "libraryts train --algorithm registered-anomaly_detection-DevADBeatGANDetector --dataset yahoo --model-id bench-detection-devad-beatgan-yahoo --param epochs=3 --param batch_size=64 --param seed=2026 --param threshold_quantile=0.99",
+  "run_command": "libraryts run --model-id bench-detection-devad-beatgan-yahoo --metric auc_roc --compact",
+  "python": "/opt/sktime-venv/bin/python",
+  "returncode": 0,
+  "duration_s": 61.89,
+  "values": {
+    "AUC-ROC": 0.9463386563084448
+  },
+  "per_metric": {
+    "AUC-ROC": {
+      "gt": 0.946339,
+      "value": 0.9463386563084448,
+      "delta": -0.0,
+      "delta_rel": 0.0,
+      "status": "reproduced"
+    }
+  },
+  "status": "reproduced",
+  "metrics": {
+    "Precision": 0.4,
+    "Recall": 0.5714285714285714,
+    "F1": 0.47058823529411764,
+    "Detected": 10,
+    "Ground Truth": 7,
+    "AUC-ROC": 0.9463386563084448
+  },
+  "error": null,
+  "stdout_tail": "8, 0.3945915102958679, 0.5825926661491394, 0.9317755103111267, 1.515830159187317, 2.381796360015869, 3.1084513664245605, 3.4635279178619385, 3.1750218868255615, 2.5534842014312744, 1.8270580768585205, 1.2639399766921997, 0.9305524826049805, 0.8298540711402893, 0.9080413579940796, 1.163279414176941, 1.6902196407318115, 2.374910354614258, 2.6985533237457275, 2.8104336261749268]}, \"run_id\": \"73b863b6aa94\", \"spec\": {\"task\": \"anomaly_detection\", \"dataset_id\": \"yahoo\", \"algorithm_id\": \"devad-trained:bench-detection-devad-beatgan-yahoo\", \"preprocessor_id\": \"none\", \"params\": {}}, \"task\": \"anomaly_detection\", \"dataset\": {\"id\": \"yahoo\", \"name\": \"Yahoo Anomaly\", \"task\": \"anomaly_detection\", \"source\": \"local\", \"path\": \"sktime/datasets/data/yahoo/yahoo.csv\", \"enabled\": true, \"default\": true}, \"algorithm\": {\"id\": \"devad-trained:bench-detection-devad-beatgan-yahoo\", \"name\": \"beatgan (trained: bench-detection-devad-beatgan-yahoo)\", \"task\": \"anomaly_detection\", \"subtype\": \"point_anomaly\", \"module\": \"sktime.libs.devad\", \"curated\": false, \"trained\": true, \"model_dir\": \"/chatts/Project/sktime/playground/models/bench-detection-devad-beatgan-yahoo\", \"manifest\": {\"model_id\": \"bench-detection-devad-beatgan-yahoo\", \"family\": \"beatgan\", \"params\": {\"batch_size\": 64, \"hidden_dim\": 32, \"latent_dim\": 16, \"win_len\": 64, \"scale_mode\": \"zscore\", \"lr\": 0.0001, \"epochs\": 3, \"recon_weight\": 10.0, \"feature_weight\": 1.0, \"adv_weight\": 1.0, \"score_recon_weight\": 0.9, \"early_stop_patience\": 7, \"early_stop_delta\": 0.0}, \"seed\": 2026, \"device\": \"cpu\", \"best_epoch\": 3}}, \"preprocessor\": {\"id\": \"none\", \"name\": \"Identity / none\", \"task\": \"all\", \"module\": null, \"enabled\": true, \"curated\": true, \"params\": {}}, \"duration_ms\": 23040.4, \"log\": [\"Selected dataset: Yahoo Anomaly\", \"Selected preprocessor: Identity / none\", \"Selected model: bench-detection-devad-beatgan-yahoo (DevAD family: beatgan, best_epoch=3)\", \"Threshold quantile: 0.99\", \"Loaded Yahoo Anomaly rows=1000\", \"Finished in 23040.4 ms\"]}, \"error\": null}\n"
+}

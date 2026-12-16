@@ -1,0 +1,29 @@
+{
+  "id": "classification-sklearnpipeline-unittest",
+  "task": "classification",
+  "ran_at": "2026-12-16T07:54:56.374412+00:00",
+  "train_command": "libraryts train --algorithm registered-classification-SklearnClassifierPipeline --dataset unit-test --model-id bench-classification-sklearnpipeline-unittest --param classifier='{\"estimator\":{\"module\":\"sklearn.ensemble.RandomForestClassifier\",\"params\":{\"n_estimators\":20,\"random_state\":0}}}' --param transformers='[{\"estimator\":{\"module\":\"sktime.transformations.series.summarize.SummaryTransformer\"}}]'",
+  "run_command": "libraryts run --model-id bench-classification-sklearnpipeline-unittest --compact",
+  "python": "/opt/sktime-venv/bin/python",
+  "returncode": 0,
+  "duration_s": 26.71,
+  "values": {
+    "Accuracy": 0.8181818181818182
+  },
+  "per_metric": {
+    "Accuracy": {
+      "gt": 0.818182,
+      "value": 0.8181818181818182,
+      "delta": -0.0,
+      "delta_rel": 0.0,
+      "status": "reproduced"
+    }
+  },
+  "status": "reproduced",
+  "metrics": {
+    "Accuracy": 0.8181818181818182,
+    "Macro F1": 0.8035714285714286
+  },
+  "error": null,
+  "stdout_tail": "earnClassifierPipeline (trained: bench-classification-sklearnpipeline-unittest)\", \"task\": \"classification\", \"module\": \"sktime.classification.compose._pipeline.SklearnClassifierPipeline\", \"curated\": false, \"trained\": true, \"backend\": \"sktime\", \"model_dir\": \"/chatts/Project/sktime/playground/models/bench-classification-sklearnpipeline-unittest\", \"manifest\": {\"model_id\": \"bench-classification-sklearnpipeline-unittest\", \"backend\": \"sktime\", \"task\": \"classification\", \"algorithm_id\": \"registered-classification-SklearnClassifierPipeline\", \"algorithm_name\": \"SklearnClassifierPipeline\", \"module\": \"sktime.classification.compose._pipeline.SklearnClassifierPipeline\", \"params\": {\"classifier\": {\"estimator\": {\"module\": \"sklearn.ensemble.RandomForestClassifier\", \"params\": {\"n_estimators\": 20, \"random_state\": 0}}}, \"transformers\": [{\"estimator\": {\"module\": \"sktime.transformations.series.summarize.SummaryTransformer\"}}]}, \"eval_params\": {}, \"created_at\": \"2026-12-16T07:54:44.325710+00:00\", \"spec\": {\"task\": \"classification\", \"dataset_id\": \"unit-test\", \"algorithm_id\": \"registered-classification-SklearnClassifierPipeline\", \"preprocessor_id\": \"none\", \"params\": {\"classifier\": {\"estimator\": {\"module\": \"sklearn.ensemble.RandomForestClassifier\", \"params\": {\"n_estimators\": 20, \"random_state\": 0}}}, \"transformers\": [{\"estimator\": {\"module\": \"sktime.transformations.series.summarize.SummaryTransformer\"}}]}, \"preprocessor_params\": {}}, \"artifacts\": {\"model\": \"model.zip\", \"preprocessor\": null}}}, \"preprocessor\": {\"id\": \"none\", \"name\": \"Identity / none\", \"task\": \"all\", \"module\": null, \"enabled\": true, \"curated\": true, \"params\": {}}, \"duration_ms\": 11119.5, \"log\": [\"Selected dataset: UnitTest\", \"Selected preprocessor: Identity / none\", \"Selected model: bench-classification-sklearnpipeline-unittest (sktime backend, algorithm: registered-classification-SklearnClassifierPipeline, created: 2026-12-16T07:54:44.325710+00:00)\", \"Loaded UnitTest train=20 test=22\", \"Finished in 11119.5 ms\"]}, \"error\": null}\n"
+}

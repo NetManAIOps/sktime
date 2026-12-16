@@ -196,6 +196,36 @@
       },
       "train_command": "libraryts train --algorithm causal-ges --dataset causal-sachs-cont --model-id bench-causal-ges-sachs-fgs-shd --param max_samples=7466 --param seed=7",
       "run_command": "libraryts run --model-id bench-causal-ges-sachs-fgs-shd --compact"
+    },
+    {
+      "id": "causal-pcmci-sachs-shd",
+      "algorithm": "causal-pcmci",
+      "algorithm_name": "PCMCI",
+      "dataset": "causal-sachs-cont",
+      "dataset_name": "Sachs continuous (n=7466, d=11, 20-edge DAG)",
+      "window": "max_samples=1000 · max_lag=1",
+      "metrics": {
+        "SHD": 41.0
+      },
+      "settings": "LibraryTS baseline run of PCMCI on Sachs continuous (n=7466, d=11, 20-edge DAG).",
+      "source": {
+        "title": "libraryts baseline run (no public per-dataset values)",
+        "venue": "libraryts benchmark, this repository",
+        "url": "https://www.sktime.net/en/stable/api_reference/auto_generated/sktime.causal_discovery.pcmci.PCMCI.html",
+        "locator": "Measured 2026-12-16 via `libraryts train` + `libraryts run --model-id bench-causal-pcmci-sachs-shd` on local catalog dataset; no public per-dataset values exist for this estimator/protocol"
+      },
+      "tolerance": {
+        "type": "absolute",
+        "value": 4
+      },
+      "notes": "Baseline verification of PCMCI (optional soft dependency unlocked).",
+      "spec_params": {
+        "max_samples": 1000,
+        "max_lag": 1,
+        "alpha_level": 0.05
+      },
+      "train_command": "libraryts train --algorithm causal-pcmci --dataset causal-sachs-cont --model-id bench-causal-pcmci-sachs-shd --param max_samples=1000 --param max_lag=1 --param alpha_level=0.05 --param seed=7",
+      "run_command": "libraryts run --model-id bench-causal-pcmci-sachs-shd --compact"
     }
   ]
 }
