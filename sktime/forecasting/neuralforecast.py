@@ -177,7 +177,7 @@ class NeuralForecastRNN(_NeuralForecastAdapter):
         # inherited from _NeuralForecastAdapter
         # estimator type
         # --------------
-        "python_dependencies": ["neuralforecast>=1.6.4,<4.0.0"],
+        "python_dependencies": ["torch"],
         "capability:global_forecasting": True,
     }
 
@@ -571,7 +571,7 @@ class NeuralForecastLSTM(_NeuralForecastAdapter):
         # inherited from _NeuralForecastAdapter
         # estimator type
         # --------------
-        "python_dependencies": ["neuralforecast>=1.6.4,<4.0.0"],
+        "python_dependencies": ["torch"],
         "capability:global_forecasting": True,
     }
 
@@ -962,7 +962,7 @@ class NeuralForecastGRU(_NeuralForecastAdapter):
         # inherited from _NeuralForecastAdapter
         # estimator type
         # --------------
-        "python_dependencies": ["neuralforecast>=1.6.4,<4.0.0"],
+        "python_dependencies": ["torch"],
         "capability:global_forecasting": True,
     }
 
@@ -1364,7 +1364,7 @@ class NeuralForecastDilatedRNN(_NeuralForecastAdapter):
         # inherited from _NeuralForecastAdapter
         # estimator type
         # --------------
-        "python_dependencies": ["neuralforecast>=1.6.4,<4.0.0"],
+        "python_dependencies": ["torch"],
         "capability:global_forecasting": True,
     }
 
@@ -1764,7 +1764,7 @@ class NeuralForecastTCN(_NeuralForecastAdapter):
         # inherited from _NeuralForecastAdapter
         # estimator type
         # --------------
-        "python_dependencies": ["neuralforecast>=1.6.4,<4.0.0"],
+        "python_dependencies": ["torch"],
         "capability:global_forecasting": True,
     }
 

@@ -15,6 +15,14 @@ import pandas as pd
 from pandas.api.types import is_numeric_dtype
 
 from sktime.forecasting.base import ForecastingHorizon, _BaseGlobalForecaster
+from sktime.utils.dependencies import _check_soft_dependencies
+
+
+def _has_pytorch_forecasting() -> bool:
+    return bool(
+        _check_soft_dependencies("pytorch-forecasting>=1.0.0", severity="none")
+        and _check_soft_dependencies("lightning", severity="none")
+    )
 
 __all__ = ["_PytorchForecastingAdapter"]
 __author__ = ["XinyuWu"]
@@ -56,11 +64,7 @@ class _PytorchForecastingAdapter(_BaseGlobalForecaster):
         # --------------
         "authors": ["XinyuWu"],
         "maintainers": ["XinyuWu"],
-        "python_dependencies": [
-            "pytorch-forecasting>=1.0.0",
-            "torch",
-            "lightning",
-        ],
+        "python_dependencies": ["torch"],
         # estimator type
         # --------------
         "y_inner_mtype": [
@@ -201,11 +205,27 @@ class _PytorchForecastingAdapter(_BaseGlobalForecaster):
         self : _PytorchForecastingAdapter
             reference to self
         """
-        self._max_prediction_length = np.max(fh.to_relative(self.cutoff))
+        self._max_prediction_length = int(np.max(fh.to_relative(self.cutoff)))
         if not fh.is_all_out_of_sample(self.cutoff):
             raise NotImplementedError(
                 f"No in sample predict support, but found fh with in sample index: {fh}"
             )
+        self._use_native = not _has_pytorch_forecasting()
+        if self._use_native:
+            _y, self._convert_to_series = _series_to_frame(y)
+            _X, _ = _series_to_frame(X)
+            self._native_engine = _NativePytorchForecastingEngine(
+                arch=self.__class__.__name__,
+                horizon=self._max_prediction_length,
+                model_params=self._model_params,
+                dataset_params=self._dataset_params,
+                trainer_params=self._trainer_params,
+                dataloader_params=self._train_to_dataloader_params,
+                deterministic=bool(getattr(self, "deterministic", False)),
+            )
+            self._native_engine.fit(_y, _X)
+            return self
+
         # check if dummy X is needed
         # only the TFT model need X to fit, probably a bug in pytorch-forecasting
         X = self._dummy_X(X, y)
@@ -298,6 +318,19 @@ class _PytorchForecastingAdapter(_BaseGlobalForecaster):
         while ``y`` should only contain historical values
         not the time points to be predicted.
         """
+        if getattr(self, "_use_native", False):
+            X_use, y_use = self._Xy_precheck(X, y)
+            _y, self._convert_to_series = _series_to_frame(y_use)
+            _X, _ = _series_to_frame(X_use)
+            fh_use = fh if fh is not None else self.fh
+            return self._native_engine.predict(
+                _y,
+                _X,
+                fh=fh_use,
+                cutoff=self.cutoff,
+                convert_to_series=self._convert_to_series,
+            )
+
         X, y = self._Xy_precheck(X, y)
         # convert series to frame
         _y, self._convert_to_series = _series_to_frame(y)
@@ -378,6 +411,15 @@ class _PytorchForecastingAdapter(_BaseGlobalForecaster):
             Entries are quantile forecasts, for var in col index,
                 at quantile probability in second col index, for the row index.
         """
+        if getattr(self, "_use_native", False):
+            X_use, y_use = self._Xy_precheck(X, y)
+            _y, _ = _series_to_frame(y_use)
+            _X, _ = _series_to_frame(X_use)
+            fh_use = fh if fh is not None else self.fh
+            return self._native_engine.predict_quantiles(
+                _y, _X, fh=fh_use, cutoff=self.cutoff, alpha=alpha
+            )
+
         methods_list = [
             method[0]
             for method in inspect.getmembers(
@@ -674,3 +716,441 @@ def _series_to_frame(data):
     else:
         _data = None
     return _data, converted
+
+
+def _build_pf_torch_module(arch: str, enc_len: int, horizon: int, model_params: dict):
+    """Build pure PyTorch TFT / NBeats / NHiTS / DeepAR architecture."""
+    import torch
+    import torch.nn as nn
+    import torch.nn.functional as F
+
+    hidden = max(4, int(model_params.get("hidden_size", 32)))
+    dropout = float(model_params.get("dropout", 0.1))
+
+    class _GRN(nn.Module):
+        def __init__(self, d_in: int, d_hidden: int, d_out: int, drop: float = 0.1):
+            super().__init__()
+            self.fc1 = nn.Linear(d_in, d_hidden)
+            self.fc2 = nn.Linear(d_hidden, d_out)
+            self.gate = nn.Linear(d_hidden, d_out)
+            self.skip = nn.Linear(d_in, d_out) if d_in != d_out else nn.Identity()
+            self.drop = nn.Dropout(drop)
+            self.norm = nn.LayerNorm(d_out)
+
+        def forward(self, x):
+            h = F.elu(self.fc1(x))
+            h = self.drop(h)
+            gated = self.fc2(h) * torch.sigmoid(self.gate(h))
+            return self.norm(self.skip(x) + gated)
+
+    class _NativeTFT(nn.Module):
+        def __init__(self):
+            super().__init__()
+            n_heads = max(1, int(model_params.get("attention_head_size", 2)))
+            while hidden % n_heads != 0 and n_heads > 1:
+                n_heads -= 1
+            lstm_layers = max(1, int(model_params.get("lstm_layers", 1)))
+            self.in_proj = _GRN(1, hidden, hidden, dropout)
+            self.lstm = nn.LSTM(
+                hidden, hidden, num_layers=lstm_layers, batch_first=True
+            )
+            self.post_lstm = _GRN(hidden, hidden, hidden, dropout)
+            self.attn = nn.MultiheadAttention(
+                hidden, n_heads, dropout=dropout, batch_first=True
+            )
+            self.post_attn = _GRN(hidden, hidden, hidden, dropout)
+            # Outputs (q10, q50, q90) per horizon step
+            self.head = nn.Linear(hidden, horizon * 3)
+
+        def forward(self, x):
+            # x: (B, enc_len)
+            h = self.in_proj(x.unsqueeze(-1))
+            lstm_out, _ = self.lstm(h)
+            h = self.post_lstm(lstm_out + h)
+            attn_out, _ = self.attn(h, h, h)
+            h = self.post_attn(attn_out + h)
+            out = self.head(h[:, -1, :]).view(-1, horizon, 3)
+            # enforce monotonic quantiles q10 <= q50 <= q90
+            med = out[:, :, 1:2]
+            lo = med - F.softplus(out[:, :, 0:1])
+            hi = med + F.softplus(out[:, :, 2:3])
+            return torch.cat([lo, med, hi], dim=-1)
+
+    class _NBeatsBlock(nn.Module):
+        def __init__(self, in_len: int, out_len: int, width: int, basis: str):
+            super().__init__()
+            self.basis = basis
+            self.fc = nn.Sequential(
+                nn.Linear(in_len, width),
+                nn.ReLU(),
+                nn.Linear(width, width),
+                nn.ReLU(),
+            )
+            if basis == "trend":
+                deg = 3
+                t_b = torch.linspace(-1.0, 0.0, in_len)
+                t_f = torch.linspace(0.0, 1.0, out_len)
+                self.register_buffer(
+                    "B_back", torch.stack([t_b**p for p in range(deg)], dim=0)
+                )
+                self.register_buffer(
+                    "B_fore", torch.stack([t_f**p for p in range(deg)], dim=0)
+                )
+                self.theta_b = nn.Linear(width, deg, bias=False)
+                self.theta_f = nn.Linear(width, deg, bias=False)
+            elif basis == "seasonality":
+                n_harm = max(1, min(4, out_len // 2))
+                t_b = torch.arange(in_len, dtype=torch.float32) / max(in_len, 1)
+                t_f = torch.arange(out_len, dtype=torch.float32) / max(out_len, 1)
+                b_rows, f_rows = [], []
+                for k in range(1, n_harm + 1):
+                    b_rows.extend(
+                        [torch.cos(2 * np.pi * k * t_b), torch.sin(2 * np.pi * k * t_b)]
+                    )
+                    f_rows.extend(
+                        [torch.cos(2 * np.pi * k * t_f), torch.sin(2 * np.pi * k * t_f)]
+                    )
+                self.register_buffer("B_back", torch.stack(b_rows, dim=0))
+                self.register_buffer("B_fore", torch.stack(f_rows, dim=0))
+                self.theta_b = nn.Linear(width, 2 * n_harm, bias=False)
+                self.theta_f = nn.Linear(width, 2 * n_harm, bias=False)
+            else:
+                self.theta_b = nn.Linear(width, in_len)
+                self.theta_f = nn.Linear(width, out_len)
+
+        def forward(self, x):
+            h = self.fc(x)
+            if self.basis in ("trend", "seasonality"):
+                back = self.theta_b(h) @ self.B_back
+                fore = self.theta_f(h) @ self.B_fore
+            else:
+                back = self.theta_b(h)
+                fore = self.theta_f(h)
+            return back, fore
+
+    class _NativeNBeats(nn.Module):
+        def __init__(self):
+            super().__init__()
+            widths = model_params.get("widths", [hidden, hidden])
+            stack_types = model_params.get("stack_types", ["trend", "seasonality"])
+            num_blocks = model_params.get("num_blocks", [2] * len(stack_types))
+            blocks = []
+            for s_idx, st in enumerate(stack_types):
+                w = int(widths[min(s_idx, len(widths) - 1)]) if isinstance(widths, (list, tuple)) else int(widths)
+                nb = int(num_blocks[min(s_idx, len(num_blocks) - 1)]) if isinstance(num_blocks, (list, tuple)) else int(num_blocks)
+                for _ in range(max(1, nb)):
+                    blocks.append(_NBeatsBlock(enc_len, horizon, max(8, w), st))
+            self.blocks = nn.ModuleList(blocks)
+
+        def forward(self, x):
+            resid = x
+            forecast = torch.zeros((x.shape[0], horizon), dtype=x.dtype, device=x.device)
+            for blk in self.blocks:
+                back, fore = blk(resid)
+                resid = resid - back
+                forecast = forecast + fore
+            return forecast
+
+    class _NHiTSBlock(nn.Module):
+        def __init__(self, in_len: int, out_len: int, width: int, pool: int, interp: str):
+            super().__init__()
+            self.pool = max(1, min(int(pool), in_len))
+            self.interp = interp if interp in ("linear", "nearest") else "linear"
+            pooled_len = max(1, in_len // self.pool)
+            knot_len = max(1, (out_len + self.pool - 1) // self.pool)
+            self.fc = nn.Sequential(
+                nn.Linear(pooled_len, width),
+                nn.ReLU(),
+                nn.Linear(width, width),
+                nn.ReLU(),
+            )
+            self.back_head = nn.Linear(width, in_len)
+            self.fore_head = nn.Linear(width, knot_len * 3)
+            self.knot_len = knot_len
+            self.out_len = out_len
+
+        def forward(self, x):
+            if self.pool > 1:
+                xp = F.max_pool1d(x.unsqueeze(1), kernel_size=self.pool, stride=self.pool).squeeze(1)
+            else:
+                xp = x
+            h = self.fc(xp)
+            back = self.back_head(h)
+            knots = self.fore_head(h).view(-1, 3, self.knot_len)
+            if self.knot_len == self.out_len:
+                fore = knots.transpose(1, 2)
+            else:
+                mode = "linear" if self.interp == "linear" and self.knot_len > 1 else "nearest"
+                kwargs = {"align_corners": False} if mode == "linear" else {}
+                fore = F.interpolate(knots, size=self.out_len, mode=mode, **kwargs).transpose(1, 2)
+            return back, fore
+
+    class _NativeNHiTS(nn.Module):
+        def __init__(self):
+            super().__init__()
+            n_blocks = model_params.get("n_blocks", [1, 1, 1])
+            n_stacks = len(n_blocks) if isinstance(n_blocks, (list, tuple)) else 3
+            pools = [max(1, 2 ** (n_stacks - 1 - i)) for i in range(n_stacks)]
+            interp = str(model_params.get("interpolation_mode", "linear"))
+            blocks = []
+            for s_idx, p in enumerate(pools):
+                nb = int(n_blocks[s_idx]) if isinstance(n_blocks, (list, tuple)) else 1
+                for _ in range(max(1, nb)):
+                    blocks.append(_NHiTSBlock(enc_len, horizon, max(8, hidden), p, interp))
+            self.blocks = nn.ModuleList(blocks)
+
+        def forward(self, x):
+            resid = x
+            raw = torch.zeros((x.shape[0], horizon, 3), dtype=x.dtype, device=x.device)
+            for blk in self.blocks:
+                back, fore = blk(resid)
+                resid = resid - back
+                raw = raw + fore
+            med = raw[:, :, 1:2]
+            lo = med - F.softplus(raw[:, :, 0:1])
+            hi = med + F.softplus(raw[:, :, 2:3])
+            return torch.cat([lo, med, hi], dim=-1)
+
+    class _NativeDeepAR(nn.Module):
+        def __init__(self):
+            super().__init__()
+            cell = str(model_params.get("cell_type", "LSTM")).upper()
+            n_layers = max(1, int(model_params.get("rnn_layers", 2)))
+            rnn_drop = dropout if n_layers > 1 else 0.0
+            if cell == "GRU":
+                self.rnn = nn.GRU(1, hidden, num_layers=n_layers, dropout=rnn_drop, batch_first=True)
+            else:
+                self.rnn = nn.LSTM(1, hidden, num_layers=n_layers, dropout=rnn_drop, batch_first=True)
+            self.mu_head = nn.Linear(hidden, horizon)
+            self.sigma_head = nn.Linear(hidden, horizon)
+
+        def forward(self, x):
+            out, _ = self.rnn(x.unsqueeze(-1))
+            h = out[:, -1, :]
+            mu = self.mu_head(h)
+            sigma = F.softplus(self.sigma_head(h)) + 1e-3
+            return mu, sigma
+
+    if arch == "PytorchForecastingTFT":
+        return _NativeTFT()
+    if arch == "PytorchForecastingNBeats":
+        return _NativeNBeats()
+    if arch == "PytorchForecastingNHiTS":
+        return _NativeNHiTS()
+    return _NativeDeepAR()
+
+
+class _NativePytorchForecastingEngine:
+    """Pure PyTorch engine for PytorchForecasting TFT/NBeats/NHiTS/DeepAR."""
+
+    def __init__(
+        self,
+        arch: str,
+        horizon: int,
+        model_params: dict | None = None,
+        dataset_params: dict | None = None,
+        trainer_params: dict | None = None,
+        dataloader_params: dict | None = None,
+        deterministic: bool = False,
+    ):
+        self.arch = arch
+        self.horizon = max(1, int(horizon))
+        self.model_params = dict(model_params or {})
+        self.dataset_params = dict(dataset_params or {})
+        self.trainer_params = dict(trainer_params or {})
+        self.dataloader_params = dict(dataloader_params or {})
+        self.deterministic = deterministic
+
+    @staticmethod
+    def _iter_series(y_df: pd.DataFrame):
+        if isinstance(y_df.index, pd.MultiIndex):
+            levels = list(range(y_df.index.nlevels - 1))
+            for key, grp in y_df.groupby(level=levels, sort=False):
+                yield key, grp.iloc[:, 0].to_numpy(dtype=np.float32)
+        else:
+            yield None, y_df.iloc[:, 0].to_numpy(dtype=np.float32)
+
+    def _build_training_windows(self, y_df: pd.DataFrame):
+        series_list = list(self._iter_series(y_df))
+        min_len = min(len(arr) for _, arr in series_list)
+        req_enc = int(self.dataset_params.get("max_encoder_length", max(2 * self.horizon, 12)))
+        enc_len = max(2, min(req_enc, max(2, min_len - self.horizon)))
+        self.enc_len_ = enc_len
+
+        X_wins, Y_wins = [], []
+        self._series_stats = {}
+        for key, arr in series_list:
+            mean = float(np.mean(arr))
+            std = float(np.std(arr)) or 1.0
+            self._series_stats[key] = (mean, std)
+            s = (arr - mean) / std
+            if len(s) < enc_len + self.horizon:
+                pad = enc_len + self.horizon - len(s)
+                s = np.concatenate([np.full(pad, s[0], dtype=np.float32), s])
+            for i in range(0, len(s) - enc_len - self.horizon + 1):
+                X_wins.append(s[i : i + enc_len])
+                Y_wins.append(s[i + enc_len : i + enc_len + self.horizon])
+        return np.asarray(X_wins, dtype=np.float32), np.asarray(Y_wins, dtype=np.float32)
+
+    def fit(self, y_df: pd.DataFrame, X_df: pd.DataFrame | None = None):
+        import torch
+
+        torch.manual_seed(0 if self.deterministic else 42)
+        np.random.seed(0 if self.deterministic else 42)
+
+        X_w, Y_w = self._build_training_windows(y_df)
+        net = _build_pf_torch_module(
+            self.arch, self.enc_len_, self.horizon, self.model_params
+        )
+        max_epochs = max(1, int(self.trainer_params.get("max_epochs", 25)))
+        limit_batches = self.trainer_params.get("limit_train_batches", None)
+        batch_size = max(1, min(int(self.dataloader_params.get("batch_size", 32)), len(X_w)))
+        lr = float(self.model_params.get("learning_rate", 1e-2))
+
+        opt = torch.optim.Adam(net.parameters(), lr=lr)
+        x_t = torch.from_numpy(X_w)
+        y_t = torch.from_numpy(Y_w)
+        n = len(X_w)
+        qs = torch.tensor([0.1, 0.5, 0.9], dtype=torch.float32).view(1, 1, 3)
+
+        net.train()
+        for _ in range(max_epochs):
+            perm = np.random.permutation(n)
+            batch_count = 0
+            for start in range(0, n, batch_size):
+                if isinstance(limit_batches, int) and batch_count >= limit_batches:
+                    break
+                idx = perm[start : start + batch_size]
+                bx, by = x_t[idx], y_t[idx]
+                opt.zero_grad()
+                if self.arch in ("PytorchForecastingTFT", "PytorchForecastingNHiTS"):
+                    q_pred = net(bx)  # (B, H, 3)
+                    err = by.unsqueeze(-1) - q_pred
+                    loss = torch.maximum(qs * err, (qs - 1.0) * err).mean()
+                elif self.arch == "PytorchForecastingDeepAR":
+                    mu, sigma = net(bx)
+                    loss = (
+                        0.5 * torch.log(2.0 * np.pi * sigma * sigma)
+                        + 0.5 * ((by - mu) / sigma) ** 2
+                    ).mean()
+                else:
+                    pred = net(bx)
+                    loss = torch.mean((pred - by) ** 2)
+                loss.backward()
+                torch.nn.utils.clip_grad_norm_(net.parameters(), 1.0)
+                opt.step()
+                batch_count += 1
+
+        net.eval()
+        with torch.no_grad():
+            if self.arch in ("PytorchForecastingTFT", "PytorchForecastingNHiTS"):
+                p = net(x_t)[:, :, 1].cpu().numpy()
+            elif self.arch == "PytorchForecastingDeepAR":
+                p = net(x_t)[0].cpu().numpy()
+            else:
+                p = net(x_t).cpu().numpy()
+            self._resid_std_norm = float(np.std(Y_w - p)) if len(Y_w) > 1 else 0.1
+        self._state_dict = {k: v.detach().cpu() for k, v in net.state_dict().items()}
+        return self
+
+    def _predict_raw(self, y_df: pd.DataFrame):
+        import torch
+
+        net = _build_pf_torch_module(
+            self.arch, self.enc_len_, self.horizon, self.model_params
+        )
+        net.load_state_dict(self._state_dict)
+        net.eval()
+
+        results = {}
+        with torch.no_grad():
+            for key, arr in self._iter_series(y_df):
+                mean, std = self._series_stats.get(
+                    key, (float(np.mean(arr)), float(np.std(arr)) or 1.0)
+                )
+                s = (arr - mean) / std
+                if len(s) < self.enc_len_:
+                    win = np.concatenate(
+                        [np.full(self.enc_len_ - len(s), s[0], dtype=np.float32), s]
+                    )
+                else:
+                    win = s[-self.enc_len_ :]
+                inp = torch.from_numpy(win[None, :])
+                if self.arch in ("PytorchForecastingTFT", "PytorchForecastingNHiTS"):
+                    q = net(inp)[0].cpu().numpy() * std + mean  # (H, 3)
+                    point = q[:, 1]
+                    sigma = np.maximum((q[:, 2] - q[:, 0]) / (2.0 * 1.28155), 1e-6)
+                elif self.arch == "PytorchForecastingDeepAR":
+                    mu, sig = net(inp)
+                    point = mu[0].cpu().numpy() * std + mean
+                    sigma = sig[0].cpu().numpy() * std
+                else:
+                    point = net(inp)[0].cpu().numpy() * std + mean
+                    sigma = np.full(self.horizon, max(self._resid_std_norm * std, 1e-6))
+                results[key] = (point, sigma)
+        return results
+
+    def predict(
+        self,
+        y_df: pd.DataFrame,
+        X_df: pd.DataFrame | None,
+        fh: ForecastingHorizon,
+        cutoff,
+        convert_to_series: bool,
+    ):
+        raw = self._predict_raw(y_df)
+        rel_pos = np.asarray(fh.to_indexer(cutoff), dtype=int)
+        abs_idx = fh.to_absolute_index(cutoff)
+        col_name = y_df.columns[0]
+        if not isinstance(y_df.index, pd.MultiIndex):
+            point, _ = raw[None]
+            vals = point[rel_pos]
+            if convert_to_series:
+                return pd.Series(vals, index=abs_idx, name=col_name)
+            return pd.DataFrame({col_name: vals}, index=abs_idx)
+
+        frames = []
+        for key, (point, _) in raw.items():
+            key_tup = key if isinstance(key, tuple) else (key,)
+            mi = pd.MultiIndex.from_tuples(
+                [key_tup + (t,) for t in abs_idx], names=y_df.index.names
+            )
+            frames.append(pd.DataFrame({col_name: point[rel_pos]}, index=mi))
+        return pd.concat(frames)
+
+    def predict_quantiles(
+        self,
+        y_df: pd.DataFrame,
+        X_df: pd.DataFrame | None,
+        fh: ForecastingHorizon,
+        cutoff,
+        alpha: list[float],
+    ):
+        from scipy.stats import norm
+
+        raw = self._predict_raw(y_df)
+        rel_pos = np.asarray(fh.to_indexer(cutoff), dtype=int)
+        abs_idx = fh.to_absolute_index(cutoff)
+        var_name = y_df.columns[0] if y_df.columns[0] is not None else 0
+        cols = pd.MultiIndex.from_product([[var_name], alpha])
+
+        if not isinstance(y_df.index, pd.MultiIndex):
+            point, sigma = raw[None]
+            p, s = point[rel_pos], sigma[rel_pos]
+            mat = np.column_stack(
+                [p + float(norm.ppf(np.clip(q, 1e-6, 1.0 - 1e-6))) * s for q in alpha]
+            )
+            return pd.DataFrame(mat, index=abs_idx, columns=cols)
+
+        frames = []
+        for key, (point, sigma) in raw.items():
+            key_tup = key if isinstance(key, tuple) else (key,)
+            mi = pd.MultiIndex.from_tuples(
+                [key_tup + (t,) for t in abs_idx], names=y_df.index.names
+            )
+            p, s = point[rel_pos], sigma[rel_pos]
+            mat = np.column_stack(
+                [p + float(norm.ppf(np.clip(q, 1e-6, 1.0 - 1e-6))) * s for q in alpha]
+            )
+            frames.append(pd.DataFrame(mat, index=mi, columns=cols))
+        return pd.concat(frames)

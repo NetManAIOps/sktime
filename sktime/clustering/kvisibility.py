@@ -71,7 +71,7 @@ class TimeSeriesKvisibility(BaseClusterer):
         "capability:multivariate": False,
         "capability:unequal_length": False,
         "capability:missing_values": False,
-        "X_inner_mtype": ["pd-multiindex", "numpy3D"],
+        "X_inner_mtype": "numpy3D",
         # required by the update_data utility
         # otherwise, we could pass through to the distance directly
         "capability:out_of_sample": False,
@@ -99,7 +99,7 @@ class TimeSeriesKvisibility(BaseClusterer):
         X_ts = []
 
         for i in range(len(X)):
-            X_ts.append(X[i].reshape(1, X[1].shape[0])[0])
+            X_ts.append(np.asarray(X[i], dtype=float).ravel())
         for ts in X_ts:
             # ts for each time series
             g = HorizontalVG()
@@ -148,12 +148,7 @@ class TimeSeriesKvisibility(BaseClusterer):
 
         self.ts_features = self._ts_to_graph(X)
 
-        self.kmeans_ = KMeans(
-            init=self.init,
-            n_clusters=self.n_clusters,
-            n_init=self.n_init,
-            **deleg_param_dict,
-        )
+        self.kmeans_ = KMeans(**deleg_param_dict)
         self.kmeans_.fit(self.ts_features)
 
         for key in self.DELEGATED_FITTED_PARAMS:
@@ -184,12 +179,7 @@ class TimeSeriesKvisibility(BaseClusterer):
 
         self.ts_features = self._ts_to_graph(X)
 
-        self.kmeans_ = KMeans(
-            init=self.init,
-            n_clusters=self.n_clusters,
-            n_init=self.n_init,
-            **deleg_param_dict,
-        )
+        self.kmeans_ = KMeans(**deleg_param_dict)
         self.kmeans_.fit(self.ts_features)
 
         for key in self.DELEGATED_FITTED_PARAMS:
@@ -217,7 +207,7 @@ class TimeSeriesKvisibility(BaseClusterer):
             return self.labels_
         else:
             self.ts_features = self._ts_to_graph(X)
-            return self.clone().fit_predict(self.ts_features)
+            return self.kmeans_.predict(self.ts_features)
 
     @classmethod
     def get_test_params(cls, parameter_set="default"):

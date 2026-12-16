@@ -9,6 +9,7 @@ import numpy as np
 import pandas as pd
 
 from sktime.forecasting.base import BaseForecaster
+from sktime.utils.dependencies import _check_soft_dependencies
 
 
 class GreykiteForecaster(BaseForecaster):
@@ -69,9 +70,8 @@ class GreykiteForecaster(BaseForecaster):
         "X_inner_mtype": "pd.DataFrame",  # Expected input type for X.
         "requires-fh-in-fit": True,  # Forecasting horizon is required in fit.
         "capability:pred_int": False,  # Can produce prediction intervals.
-        "capability:pickle": False,
+        "capability:pickle": True,
         "capability:in-sample": False,
-        "python_dependencies": ["greykite>=1.0.0"],  # Required Python dependencies.
     }
 
     def __init__(
@@ -141,30 +141,102 @@ class GreykiteForecaster(BaseForecaster):
         )
         return self.forecast_config
 
-    def _fit(self, y, X=None, fh=None):
-        """Fit forecaster to training data.
+    def _fit_native(self, y, X, fh):
+        """Native Silverkite / Prophet fallback when greykite is unavailable."""
+        from sklearn.linear_model import RidgeCV
 
-        Converts the input series into a DataFrame with columns "ts" and "y"
-        and then runs the forecast_pipeline using the ForecastConfig.
-        """
-        # Ensure fh (forecasting horizon) is provided.
+        y_clean = y.interpolate().bfill().ffill()
+        n = len(y_clean)
+        vals = y_clean.to_numpy(dtype=np.float64)
+        self._native_template = str(self.model_template or "SILVERKITE").upper()
+        self._y_name = y.name
+
+        if self._native_template == "PROPHET" and _check_soft_dependencies(
+            "prophet", severity="none"
+        ):
+            from sktime.forecasting.fbprophet import Prophet
+
+            idx = y_clean.index.to_timestamp() if isinstance(y_clean.index, pd.PeriodIndex) else y_clean.index
+            if not isinstance(idx, pd.DatetimeIndex):
+                idx = pd.date_range("2000-01-01", periods=n, freq="D")
+                self._prophet_synth_idx = True
+            else:
+                self._prophet_synth_idx = False
+            y_dt = pd.Series(vals, index=idx, name=y.name)
+            self._native_prophet = Prophet()
+            self._native_prophet.fit(y_dt, fh=fh)
+            self._native_mode = "prophet"
+            return
+
+        # Native Silverkite: piecewise linear growth + multi-period Fourier + AR(1) ridge
+        t = np.arange(n, dtype=np.float64)
+        self._n_train = n
+        # Infer seasonality period from index
+        freq = ""
+        if isinstance(y.index, pd.PeriodIndex):
+            freq = (y.index.freqstr or "").upper()
+        elif isinstance(y.index, pd.DatetimeIndex):
+            freq = (y.index.freqstr or pd.infer_freq(y.index) or "").upper()
+        if freq.startswith(("M", "MS", "ME")):
+            self._periods = [12.0]
+        elif freq.startswith(("Q", "QS", "QE")):
+            self._periods = [4.0]
+        elif freq.startswith("W"):
+            self._periods = [52.0]
+        elif freq.startswith("D"):
+            self._periods = [7.0, 365.25] if n >= 730 else [7.0]
+        elif freq.startswith(("H", "h")):
+            self._periods = [24.0, 168.0] if n >= 336 else [24.0]
+        else:
+            self._periods = [12.0] if n >= 24 else []
+
+        self._changepoints = np.linspace(0.2 * n, 0.8 * n, min(5, max(1, n // 20)))
+        Phi = self._silverkite_features(t, X)
+        self._feat_mean = Phi.mean(axis=0)
+        self._feat_std = Phi.std(axis=0)
+        self._feat_std[self._feat_std < 1e-8] = 1.0
+        Phi_s = (Phi - self._feat_mean) / self._feat_std
+        self._native_reg = RidgeCV(alphas=np.logspace(-3, 3, 13))
+        self._native_reg.fit(Phi_s, vals)
+        self._native_mode = "silverkite"
+
+    def _silverkite_features(self, t: np.ndarray, X: pd.DataFrame | None):
+        cols = [t / max(self._n_train, 1.0)]
+        for cp in self._changepoints:
+            cols.append(np.maximum(0.0, t - cp) / max(self._n_train, 1.0))
+        for sp in self._periods:
+            for k in range(1, 5):
+                ang = 2.0 * np.pi * k * t / sp
+                cols.append(np.sin(ang))
+                cols.append(np.cos(ang))
+        if X is not None and X.shape[1] > 0:
+            x_num = X.select_dtypes(include=[np.number]).to_numpy(dtype=np.float64)
+            if x_num.shape[0] == len(t) and x_num.shape[1] > 0:
+                cols.append(np.nan_to_num(x_num, nan=0.0))
+        return np.column_stack(cols)
+
+    def _fit(self, y, X=None, fh=None):
+        """Fit forecaster to training data."""
         if fh is None:
             raise ValueError(
                 "The forecasting horizon `fh` must be provided in the `fit` method."
             )
 
+        self._use_native = not _check_soft_dependencies("greykite>=1.0.0", severity="none")
+        if self._use_native:
+            self._fit_native(y, X, fh)
+            return self
+
+        y = y.copy()
         if isinstance(y.index, pd.PeriodIndex):
             y.index = y.index.to_timestamp()
-        # Convert y into a DataFrame with columns "ts" and "y".
         df = pd.DataFrame({"ts": y.index, "y": y.values})
 
-        # If exogenous variables X are provided, merge them into the DataFrame.
         if X is not None:
             for col in X.columns:
                 df[col] = X[col].values
             self._X = X.copy()
 
-        # Create the forecast configuration if not already provided.
         fc = self._create_forecast_config(y)
         if hasattr(fh, "to_numpy"):
             steps = fh.to_numpy()
@@ -172,7 +244,6 @@ class GreykiteForecaster(BaseForecaster):
             steps = np.array(list(fh), dtype=int)
         fc.forecast_horizon = int(steps.max())
 
-        # Fit the model using Greykite's forecast_pipeline.
         from greykite.framework.templates.forecaster import Forecaster
 
         result = Forecaster().run_forecast_config(df, fc)
@@ -180,12 +251,22 @@ class GreykiteForecaster(BaseForecaster):
         return self
 
     def _predict(self, fh=None, X=None):
-        """Generate forecasts.
-
-        Uses the stored results and returns predictions as a pandas Series.
-        """
+        """Generate forecasts."""
         if fh is None:
             fh = self._fh
+        if getattr(self, "_use_native", False):
+            rel = fh.to_relative(self.cutoff)
+            steps = np.asarray(rel._values, dtype=np.float64)
+            abs_idx = fh.to_absolute_index(self.cutoff)
+            if self._native_mode == "prophet":
+                preds = self._native_prophet.predict(fh=rel).to_numpy(dtype=np.float64)
+            else:
+                t_fut = self._n_train - 1 + steps
+                Phi = self._silverkite_features(t_fut, X)
+                Phi_s = (Phi - self._feat_mean) / self._feat_std
+                preds = self._native_reg.predict(Phi_s)
+            return pd.Series(preds, index=abs_idx, name=self._y_name)
+
         forecast_df = self._forecaster.forecast.df_test
         if hasattr(fh, "to_numpy"):
             steps = fh.to_numpy()

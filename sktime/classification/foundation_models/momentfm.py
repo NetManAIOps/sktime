@@ -220,16 +220,39 @@ class MomentFMClassifier(BaseClassifier):
             },
         )
         self.model.init()
-        # preparing the datasets
-        y_train, y_test, X_train, X_test = temporal_train_test_split(
-            y, X, train_size=1 - self.train_val_split, test_size=self.train_val_split
-        )
-
-        # if we need to transform the labels, do it here
-        y_train, y_test, mapping, inverse_mapping = _transform_labels(y_train, y_test)
+        # Map labels across the full training set before splitting so no class
+        # is lost if a stratified/random validation split is enabled.
+        y_encoded, _, mapping, inverse_mapping = _transform_labels(y)
 
         self.mapping = mapping
         self.inverse_mapping = inverse_mapping
+
+        if self.train_val_split and self.train_val_split > 0:
+            from sklearn.model_selection import train_test_split
+
+            _, counts = np.unique(y_encoded, return_counts=True)
+            stratify = y_encoded if len(counts) > 1 and counts.min() >= 2 else None
+            try:
+                X_train, X_test, y_train, y_test = train_test_split(
+                    X,
+                    y_encoded,
+                    test_size=self.train_val_split,
+                    shuffle=True,
+                    stratify=stratify,
+                    random_state=42,
+                )
+            except ValueError:
+                X_train, X_test, y_train, y_test = train_test_split(
+                    X,
+                    y_encoded,
+                    test_size=self.train_val_split,
+                    shuffle=True,
+                    random_state=42,
+                )
+        else:
+            X_train, y_train = X, y_encoded
+            X_test = X[:0]
+            y_test = y_encoded[:0]
 
         train_dataset = MomentFMClassifierPytorchDataset(
             y=y_train,
@@ -253,17 +276,21 @@ class MomentFMClassifier(BaseClassifier):
                 self._eval_batch_size = self.eval_batch_size
 
             val_dataloader = DataLoader(
-                val_dataset, batch_size=self._eval_batch_size, shuffle=True
+                val_dataset, batch_size=self._eval_batch_size, shuffle=False
             )
         else:
             val_dataloader = None
 
         criterion = CrossEntropyLoss()
-        optimizer = Adam(self.model.parameters(), lr=self.max_lr)
+        trainable_params = [p for p in self.model.parameters() if p.requires_grad]
+        optimizer = Adam(
+            trainable_params if trainable_params else self.model.parameters(),
+            lr=self.max_lr,
+        )
         # Enable mixed precision training
 
         # Create a OneCycleLR scheduler
-        total_steps = len(train_dataloader) * max_epoch
+        total_steps = max(1, len(train_dataloader) * max_epoch)
         scheduler = OneCycleLR(
             optimizer,
             max_lr=self.max_lr,
@@ -280,18 +307,55 @@ class MomentFMClassifier(BaseClassifier):
             )
         )
 
-        while cur_epoch < max_epoch:
-            cur_epoch = _run_epoch(
-                cur_epoch,
-                accelerator,
-                criterion,
-                optimizer,
-                scheduler,
-                self.model,
-                max_norm,
-                train_dataloader,
-                val_dataloader,
-            )
+        frozen_backbone = getattr(self.model, "freeze_encoder", False) and getattr(
+            self.model, "freeze_embedder", False
+        )
+        if frozen_backbone:
+            # Backbone is completely frozen: compute patch embeddings once under
+            # no_grad and train the classification head directly across epochs.
+            import torch
+
+            self.model.eval()
+            emb_list, mask_list, lbl_list = [], [], []
+            with torch.no_grad():
+                for data in train_dataloader:
+                    out = self.model(
+                        x_enc=data["historical_X"],
+                        input_mask=data["input_mask"],
+                    )
+                    emb_list.append(out.embeddings.detach())
+                    mask_list.append(data["input_mask"].detach())
+                    lbl_list.append(data["labels"].detach())
+            all_emb = torch.cat(emb_list, dim=0)
+            all_mask = torch.cat(mask_list, dim=0)
+            all_lbl = torch.cat(lbl_list, dim=0)
+            n_train = all_emb.shape[0]
+            bs = max(1, int(self.batch_size))
+            self.model.head.train()
+            for _ in range(max_epoch):
+                perm = torch.randperm(n_train, device=all_emb.device)
+                for start in range(0, n_train, bs):
+                    idx = perm[start : start + bs]
+                    logits = self.model.head(all_emb[idx], input_mask=all_mask[idx])
+                    loss = criterion(logits, all_lbl[idx])
+                    accelerator.backward(loss)
+                    torch.nn.utils.clip_grad_norm_(self.model.head.parameters(), max_norm)
+                    optimizer.step()
+                    optimizer.zero_grad(set_to_none=True)
+                    scheduler.step()
+        else:
+            while cur_epoch < max_epoch:
+                cur_epoch = _run_epoch(
+                    cur_epoch,
+                    accelerator,
+                    criterion,
+                    optimizer,
+                    scheduler,
+                    self.model,
+                    max_norm,
+                    train_dataloader,
+                    val_dataloader,
+                )
 
         if self.to_cpu_after_fit:
             self.model.to("cpu")
@@ -320,49 +384,58 @@ class MomentFMClassifier(BaseClassifier):
             predicted classes.
 
         """
+        import torch
         from torch import from_numpy
 
         X_ = deepcopy(X)
+        if X_.ndim == 2:
+            X_ = X_[:, np.newaxis, :]
 
         # if length of time series is greater than 512, then we will
         # use the most recent 512 time steps
         if X_.shape[-1] > 512:
-            if len(X_.shape) == 2:
-                X_ = X_[:, -512:]
-            elif len(X.shape) == 3:
-                X_ = X_[:, :, -512:]
-            input_mask = np.ones(X_.shape[-1])
-
-        # if length of time series is less than 512, then we will pad
-        if X_.shape[-1] < 512:
-            pad_length = 512 - X_.shape[-1]
+            X_ = X_[:, :, -512:]
+            base_mask = np.ones(512, dtype=np.float32)
+        elif X_.shape[-1] < 512:
+            orig_len = X_.shape[-1]
+            pad_length = 512 - orig_len
             pad_shape = list(X_.shape)
             pad_shape[-1] = pad_length
-            pad = np.zeros(pad_shape)
+            pad = np.zeros(pad_shape, dtype=X_.dtype)
             X_ = np.concatenate((X_, pad), axis=-1)
-            input_mask = np.concatenate((np.ones(X.shape[-1]), np.zeros(pad_length)))
+            base_mask = np.concatenate(
+                (np.ones(orig_len, dtype=np.float32), np.zeros(pad_length, dtype=np.float32))
+            )
         else:
-            input_mask = np.ones(X_.shape[-1])
+            base_mask = np.ones(512, dtype=np.float32)
 
         self.model.eval()
         self.model.to(self._device)
 
-        # Move the data to the specified device
-        X_ = from_numpy(X_).to(self._device).float()
+        batch_sz = (
+            len(X_)
+            if self.eval_batch_size == "all" or not self.eval_batch_size
+            else int(self.eval_batch_size)
+        )
+        preds = []
+        with torch.no_grad():
+            for start in range(0, len(X_), max(1, batch_sz)):
+                xb = from_numpy(X_[start : start + batch_sz]).to(self._device).float()
+                mb = (
+                    from_numpy(np.broadcast_to(base_mask, (len(xb), 512)).copy())
+                    .to(self._device)
+                    .float()
+                )
+                outputs = self.model(x_enc=xb, input_mask=mb)
+                _, idx = outputs.logits.max(1)
+                preds.append(idx.cpu().numpy())
 
-        input_mask = from_numpy(input_mask).to(self._device)
-
-        outputs = self.model(x_enc=X_, mask=input_mask)
-        logits = outputs.logits
-
-        # Get the predicted class
-        _, indices = logits.max(1)
+        indices = np.concatenate(preds, axis=0)
 
         if self.inverse_mapping is not None:
-            indices = indices.cpu().numpy()
             y_pred = np.vectorize(self.inverse_mapping.get)(indices)
         else:
-            y_pred = indices.cpu().numpy()
+            y_pred = indices
 
         if self.to_cpu_after_fit:
             self.model.to("cpu")
@@ -415,18 +488,22 @@ def _run_epoch(
     train_dataloader,
     val_dataloader,
 ):
-    import torch.cuda.amp
+    import torch
     from tqdm import tqdm
 
+    use_cuda_amp = torch.cuda.is_available() and str(accelerator.device).startswith(
+        "cuda"
+    )
+    model.train()
     losses = []
     for data in tqdm(train_dataloader, total=len(train_dataloader)):
-        # Move the data to the GPU
+        # Move the data to the target device
         timeseries = data["historical_X"]
         input_mask = data["input_mask"]
         labels = data["labels"]
 
-        with torch.cuda.amp.autocast():
-            output = model(x_enc=timeseries, mask=input_mask)
+        with torch.amp.autocast(device_type="cuda", enabled=use_cuda_amp):
+            output = model(x_enc=timeseries, input_mask=input_mask)
         loss = criterion(output.logits, labels)
 
         accelerator.backward(loss)
@@ -436,6 +513,8 @@ def _run_epoch(
 
         optimizer.step()
         optimizer.zero_grad(set_to_none=True)
+        # OneCycleLR is configured with total_steps = len(train_dataloader) * max_epoch
+        scheduler.step()
 
         losses.append(loss.item())
 
@@ -443,21 +522,17 @@ def _run_epoch(
     average_loss = np.average(losses)
     tqdm.write(f"Epoch {cur_epoch}: Train loss: {average_loss:.3f}")
 
-    # Step the learning rate scheduler
-    scheduler.step()
-
-    # Evaluate the model on the test split
+    # Evaluate the model on the validation split
     if val_dataloader:
         model.eval()
         with torch.no_grad():
             running_loss = 0.0
             for data in tqdm(val_dataloader, total=len(val_dataloader)):
-                # Move the data to the specified device
                 timeseries = data["historical_X"]
                 input_mask = data["input_mask"]
                 labels = data["labels"]
-                with torch.cuda.amp.autocast():
-                    output = model(x_enc=timeseries, mask=input_mask)
+                with torch.amp.autocast(device_type="cuda", enabled=use_cuda_amp):
+                    output = model(x_enc=timeseries, input_mask=input_mask)
                 loss = criterion(output.logits, labels)
                 running_loss += loss.item()
         avg_loss = running_loss / len(val_dataloader)
@@ -548,17 +623,17 @@ class MomentFMClassifierPytorchDataset(Dataset):
 
         self.y = from_numpy(y) if isinstance(y, np.ndarray) else y
         self.X = from_numpy(X) if isinstance(X, np.ndarray) else X
+        if self.X.ndim == 2:
+            self.X = self.X.unsqueeze(1)
         self.seq_len = 512
         self.shape = y.shape
         self.device = device
+        self.pad_length = 0
 
-        if X.shape[-1] > self.seq_len:
-            if len(self.shape) == 2:
-                self.X = X[:, -self.seq_len :]
-            elif len(self.shape) == 3:
-                self.X = X[:, :, -self.seq_len :]
-        elif X.shape[-1] < self.seq_len:
-            self.pad_length = self.seq_len - X.shape[-1]
+        if self.X.shape[-1] > self.seq_len:
+            self.X = self.X[:, :, -self.seq_len :]
+        elif self.X.shape[-1] < self.seq_len:
+            self.pad_length = self.seq_len - self.X.shape[-1]
 
         if len(self.y.shape) == 2:
             # in case its (n, 1) change it to (n,)
@@ -578,7 +653,9 @@ class MomentFMClassifierPytorchDataset(Dataset):
         labels = self.y[i].long().to(self.device)
 
         if self.pad_length > 0:
-            self.input_mask = cat((ones(self.X.shape[-1]), zeros(self.pad_length)))
+            self.input_mask = cat(
+                (ones(self.X.shape[-1]), zeros(self.pad_length))
+            ).to(self.device)
             pad_shape = list(historical_X.shape)
             pad_shape[-1] = self.pad_length
             pad = zeros(pad_shape).to(self.device)

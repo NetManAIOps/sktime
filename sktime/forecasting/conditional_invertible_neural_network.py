@@ -215,6 +215,10 @@ class CINNForecaster(BaseDeepNetworkPyTorch):
         -------
         self : reference to self
         """
+        if self.deterministic:
+            np.random.seed(42)
+            torch.manual_seed(42)
+
         if self.window_size > len(y):
             raise ValueError(
                 f"Invalid window_size: {self.window_size}. "
@@ -260,7 +264,13 @@ class CINNForecaster(BaseDeepNetworkPyTorch):
         dataset = self._prepare_data(
             y[:split_index], X[:split_index] if X is not None else None
         )
-        data_loader = DataLoader(dataset, batch_size=self.batch_size, shuffle=True)
+        generator = None
+        if self.deterministic:
+            generator = torch.Generator()
+            generator.manual_seed(42)
+        data_loader = DataLoader(
+            dataset, batch_size=self.batch_size, shuffle=True, generator=generator
+        )
 
         val_data_loader_nll = None
         if self.val_split > 0:

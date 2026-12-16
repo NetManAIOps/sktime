@@ -7,7 +7,9 @@ from sktime.forecasting.base.adapters._darts import (
     PAST_LAGS_TYPE,
     _DartsRegressionAdapter,
     _DartsRegressionModelsAdapter,
+    _NativeDartsLaggedModel,
 )
+from sktime.utils.dependencies import _check_soft_dependencies
 from sktime.utils.warnings import warn
 
 __author__ = ["yarnabrina", "fnhirwa"]
@@ -312,7 +314,6 @@ class DartsXGBModel(_DartsRegressionModelsAdapter):
         # --------------
         "authors": ["yarnabrina", "fnhirwa"],
         "maintainers": ["yarnabrina", "fnhirwa"],
-        "python_dependencies": [["u8darts>=0.29", "darts>=0.29"], "xgboost"],
         # estimator type
         # --------------
         "scitype:y": "univariate",
@@ -364,6 +365,22 @@ class DartsXGBModel(_DartsRegressionModelsAdapter):
             use_static_covariates=use_static_covariates,
             past_covariates=past_covariates,
             num_samples=num_samples,
+        )
+
+    def _create_native_forecaster(self: "DartsXGBModel"):
+        """Create native gradient-boosting lagged forecaster when darts is absent."""
+        return _NativeDartsLaggedModel(
+            backend_kind="xgb",
+            lags=self.lags,
+            lags_past_covariates=self.lags_past_covariates,
+            lags_future_covariates=self.lags_future_covariates,
+            output_chunk_length=self.output_chunk_length,
+            output_chunk_shift=self.output_chunk_shift,
+            multi_models=self.multi_models,
+            likelihood=self.likelihood,
+            quantiles=self.quantiles,
+            random_state=self.random_state,
+            kwargs=self.kwargs,
         )
 
     def _create_forecaster(self: "DartsXGBModel"):
@@ -595,6 +612,22 @@ class DartsLinearRegressionModel(_DartsRegressionModelsAdapter):
             use_static_covariates=use_static_covariates,
             past_covariates=past_covariates,
             num_samples=num_samples,
+        )
+
+    def _create_native_forecaster(self: "DartsLinearRegressionModel"):
+        """Create native scikit-learn linear lagged forecaster when darts is absent."""
+        return _NativeDartsLaggedModel(
+            backend_kind="linear",
+            lags=self.lags,
+            lags_past_covariates=self.lags_past_covariates,
+            lags_future_covariates=self.lags_future_covariates,
+            output_chunk_length=self.output_chunk_length,
+            output_chunk_shift=self.output_chunk_shift,
+            multi_models=self.multi_models,
+            likelihood=self.likelihood,
+            quantiles=self.quantiles,
+            random_state=self.random_state,
+            kwargs=self.kwargs,
         )
 
     def _create_forecaster(self: "DartsLinearRegressionModel"):

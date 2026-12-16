@@ -126,8 +126,15 @@ def expand_entry(entry: dict, task: str, catalog_defaults: dict) -> dict:
         f"libraryts train --algorithm {entry['algorithm']} "
         f"--dataset {entry['dataset']} --model-id {model_id} {params}"
     )
+    extra_metrics = list(entry.get("run_metrics") or [])
+    if not extra_metrics and entry.get("run_command"):
+        toks = shlex.split(entry["run_command"])
+        for idx, tok in enumerate(toks):
+            if tok == "--metric" and idx + 1 < len(toks):
+                extra_metrics.append(toks[idx + 1])
+    metric_flags = "".join(f" --metric {m}" for m in extra_metrics)
     entry["run_command"] = (
-        f"libraryts run --model-id {model_id} --compact"
+        f"libraryts run --model-id {model_id}{metric_flags} --compact"
     )
     entry.pop("command", None)
     return entry

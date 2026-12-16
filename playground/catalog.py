@@ -178,9 +178,21 @@ def _write_disk_cache(name: str, rows: list[dict]) -> None:
         pass  # caching is best-effort; discovery results are still returned
 
 
-def split_params(task: str, params: dict) -> tuple[dict, dict]:
+def split_params(
+    task: str, params: dict, algorithm: dict | None = None
+) -> tuple[dict, dict]:
     """Split a flat param dict into (eval_params, estimator_params)."""
-    eval_keys = EVAL_PARAMS.get(task, set())
+    eval_keys = set(EVAL_PARAMS.get(task, set()))
+    if (
+        task == "anomaly_detection"
+        and algorithm is not None
+        and not algorithm.get("curated")
+    ):
+        # `threshold` / `window` are eval params only for the curated
+        # `threshold-detector`; registered detectors (e.g. BinarySegmentation)
+        # use them as estimator constructor parameters.
+        eval_keys.discard("threshold")
+        eval_keys.discard("window")
     eval_params = {k: v for k, v in params.items() if k in eval_keys}
     est_params = {k: v for k, v in params.items() if k not in eval_keys}
     return eval_params, est_params
@@ -1189,7 +1201,9 @@ def hf_metadata() -> dict:
         if cache_file is not None and configs:
             try:
                 cache_file.parent.mkdir(parents=True, exist_ok=True)
-                cache_file.write_text(json.dumps(_HF_METADATA_CACHE), encoding="utf-8")
+                tmp = cache_file.with_suffix(f".tmp{os.getpid()}")
+                tmp.write_text(json.dumps(_HF_METADATA_CACHE), encoding="utf-8")
+                tmp.replace(cache_file)
             except OSError:
                 pass
     except Exception as exc:

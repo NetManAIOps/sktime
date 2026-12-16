@@ -132,6 +132,9 @@ class NOTEARS(BaseCausalDiscoverer):
 
     def _fit(self, X):
         X_np = X.to_numpy(dtype=float)
+        # Linear NOTEARS fits an intercept-free SEM (X = XW + E); centering
+        # prevents nonzero column means from inducing spurious edges.
+        X_np = X_np - np.mean(X_np, axis=0, keepdims=True)
 
         W = _notears_linear(
             X=X_np,

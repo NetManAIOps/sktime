@@ -123,7 +123,8 @@ class BaseTSLibForecaster(BaseDeepNetworkPyTorch):
         num_epochs=3,
         batch_size=32,
         lr=1e-3,
-        lr_decay=1.0,
+        lr_decay=0.5,
+        patience=3,
         device="auto",
         criterion=None,
         criterion_kwargs=None,
@@ -148,6 +149,7 @@ class BaseTSLibForecaster(BaseDeepNetworkPyTorch):
         self.num_kernels = num_kernels
         self.channel_independence = channel_independence
         self.lr_decay = lr_decay
+        self.patience = patience
         self.device = device
 
         super().__init__(
@@ -256,30 +258,105 @@ class BaseTSLibForecaster(BaseDeepNetworkPyTorch):
             return "cuda" if torch.cuda.is_available() else "cpu"
         return str(self.device)
 
+    def set_rolling_validation(self, y_val_full, train_end: int):
+        """Attach a chronological validation prefix ``y[:test_start]`` for early stopping.
+
+        Only windows whose targets lie strictly in ``[train_end, len(y_val_full))``
+        are scored; normalization statistics remain fitted strictly on ``y[:train_end]``.
+        The reference is cleared automatically after ``fit`` so serialized models stay small.
+        """
+        self._rolling_val = (y_val_full, int(train_end))
+        return self
+
+    def _build_rolling_val_dataloader(self):
+        rv = getattr(self, "_rolling_val", None)
+        if rv is None or not self.patience or int(self.patience) <= 0:
+            return None
+        y_val_full, train_end = rv
+        if len(y_val_full) < train_end + self.network.pred_len:
+            return None
+        val_start = max(0, train_end - self.seq_len)
+        val_slice = y_val_full.iloc[val_start:]
+        values = (val_slice.to_numpy(dtype=np.float32) - self._mean) / self._std
+        marks = self._time_marks(val_slice.index)
+        dataset = _TSLibWindowDataset(
+            values=values,
+            marks=marks,
+            seq_len=self.seq_len,
+            label_len=self.label_len,
+            pred_len=self.network.pred_len,
+        )
+        if len(dataset) == 0:
+            return None
+        return DataLoader(dataset, max(int(self.batch_size), 128), shuffle=False)
+
+    def _eval_loss(self, dataloader) -> float:
+        self.network.eval()
+        total = 0.0
+        n_batches = 0
+        with torch.no_grad():
+            for x_enc, x_mark, x_dec, x_mark_dec, y_true in dataloader:
+                x_enc = x_enc.to(self._device)
+                x_dec = x_dec.to(self._device)
+                y_true = y_true.to(self._device)
+                if x_mark is not None:
+                    x_mark = x_mark.to(self._device)
+                if x_mark_dec is not None:
+                    x_mark_dec = x_mark_dec.to(self._device)
+                y_pred = self.network(x_enc, x_mark, x_dec, x_mark_dec)
+                total += float(self._criterion(y_pred, y_true).item())
+                n_batches += 1
+        self.network.train()
+        return total / max(1, n_batches)
+
     def _fit(self, y, fh, X=None):
         """Fit the TSLib model; fh may be None (pred_len fallback)."""
-        fh_max = 0
-        if fh is not None:
-            fh_max = int(max(fh.to_relative(self.cutoff)._values))
+        try:
+            fh_max = 0
+            if fh is not None:
+                fh_max = int(max(fh.to_relative(self.cutoff)._values))
 
-        self._n_channels = y.shape[1]
-        self._y_len = len(y)
-        self.network = self._build_network(fh_max)
-        self._device = self._resolve_device()
-        self.network.to(self._device)
-        self._criterion = self._instantiate_criterion()
-        self._optimizer = self._instantiate_optimizer()
+            self._n_channels = y.shape[1]
+            self._y_len = len(y)
+            self.network = self._build_network(fh_max)
+            self._device = self._resolve_device()
+            self.network.to(self._device)
+            self._criterion = self._instantiate_criterion()
+            self._optimizer = self._instantiate_optimizer()
 
-        dataloader = self.build_pytorch_train_dataloader(y)
-        self.network.train()
-        base_lr = self.lr
-        for epoch in range(self.num_epochs):
-            if float(self.lr_decay) != 1.0:
-                # paper schedule (Autoformer lradj=type1): lr * decay ** epoch
-                for group in self._optimizer.param_groups:
-                    group["lr"] = base_lr * (float(self.lr_decay) ** epoch)
-            self._run_epoch(epoch, dataloader)
-        return self
+            dataloader = self.build_pytorch_train_dataloader(y)
+            val_loader = self._build_rolling_val_dataloader()
+            best_val = float("inf")
+            best_state = None
+            no_improve = 0
+            patience = int(self.patience) if self.patience is not None else 0
+
+            self.network.train()
+            base_lr = self.lr
+            for epoch in range(self.num_epochs):
+                if float(self.lr_decay) != 1.0:
+                    # paper schedule (TSLib lradj=type1): base_lr for epochs 0..1, then lr * decay ** (epoch - 1)
+                    for group in self._optimizer.param_groups:
+                        group["lr"] = base_lr * (float(self.lr_decay) ** max(0, epoch - 1))
+                self._run_epoch(epoch, dataloader)
+                if val_loader is not None:
+                    val_loss = self._eval_loss(val_loader)
+                    if val_loss < best_val:
+                        best_val = val_loss
+                        best_state = {
+                            k: v.detach().cpu().clone()
+                            for k, v in self.network.state_dict().items()
+                        }
+                        no_improve = 0
+                    else:
+                        no_improve += 1
+                        if patience > 0 and no_improve >= patience:
+                            break
+            if best_state is not None:
+                self.network.load_state_dict(best_state)
+            return self
+        finally:
+            self._rolling_val = None
 
     def _run_epoch(self, epoch, dataloader):
         for x_enc, x_mark, x_dec, x_mark_dec, y_true in dataloader:
@@ -396,21 +473,17 @@ class BaseTSLibForecaster(BaseDeepNetworkPyTorch):
                     x_dec[j, :label_len] = torch.from_numpy(
                         scaled[s - label_len : s]
                     ).float()
-                # future marks are unknown; reuse the last known mark row
+                # Slice actual calendar timestamps for the decoder [s - label_len, s + horizon);
+                # only pad with the last mark row if the window reaches past the end of `marks`.
                 last = marks[-1:]
-                x_mark_dec = torch.stack(
-                    [
-                        torch.from_numpy(
-                            np.concatenate(
-                                [
-                                    marks[s - label_len : s],
-                                    np.repeat(last, horizon, axis=0),
-                                ]
-                            )
-                        ).float()
-                        for s in batch
-                    ]
-                ).to(self._device)
+                dec_marks = []
+                for s in batch:
+                    seg = marks[s - label_len : s + horizon]
+                    if len(seg) < label_len + horizon:
+                        pad = np.repeat(last, label_len + horizon - len(seg), axis=0)
+                        seg = np.concatenate([seg, pad], axis=0)
+                    dec_marks.append(torch.from_numpy(seg).float())
+                x_mark_dec = torch.stack(dec_marks).to(self._device)
                 x_dec = x_dec.to(self._device)
                 out = self.network(x_enc, x_mark, x_dec, x_mark_dec)
                 outputs.append(out[:, :horizon, :].cpu().numpy())

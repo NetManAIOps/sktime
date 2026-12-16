@@ -66,7 +66,6 @@ class SignatureTransformer(BaseTransformer):
         # --------------
         "authors": "jambo6",
         "maintainers": "jambo6",
-        "python_dependencies": ["esig"],
         # estimator type
         # --------------
         "scitype:transform-input": "Series",
@@ -108,20 +107,28 @@ class SignatureTransformer(BaseTransformer):
         super().__init__()
 
         if backend == "esig":
-            _check_soft_dependencies("esig")
+            if not _check_soft_dependencies("esig", severity="none"):
+                self._backend = "numpy"
+            else:
+                self._backend = "esig"
         elif backend == "iisignature":
-            _check_soft_dependencies("iisignature")
-            warn(
-                "iisignature backend of SignatureTransformer is experimental "
-                "and not systematically tested, due to lack of stable installation "
-                "process for iisignature via pip. Kindly exercise caution, "
-                "and report any issues on the sktime issue tracker.",
-                stacklevel=2,
-            )
+            if not _check_soft_dependencies("iisignature", severity="none"):
+                self._backend = "numpy"
+            else:
+                self._backend = "iisignature"
+                warn(
+                    "iisignature backend of SignatureTransformer is experimental "
+                    "and not systematically tested, due to lack of stable installation "
+                    "process for iisignature via pip. Kindly exercise caution, "
+                    "and report any issues on the sktime issue tracker.",
+                    stacklevel=2,
+                )
+        elif backend == "numpy":
+            self._backend = "numpy"
         else:
             raise ValueError(
                 "Error in SignatureTransformer, backend "
-                "must be one of 'esig' or 'iisignature'"
+                "must be one of 'esig', 'iisignature', or 'numpy'"
             )
 
         self.setup_feature_pipeline()
@@ -137,7 +144,7 @@ class SignatureTransformer(BaseTransformer):
             sig_tfm=self.sig_tfm,
             sig_depth=self.depth,
             rescaling=self.rescaling,
-            backend=self.backend,
+            backend=getattr(self, "_backend", self.backend),
         )
 
         # The so-called 'signature method' as defined in the reference paper

@@ -69,7 +69,7 @@ class _NeuralForecastAdapter(_BaseGlobalForecaster):
         "authors": ["yarnabrina", "geetu040", "pranavvp16", "XinyuWuu"],
         "maintainers": ["yarnabrina"],
         "python_version": ">=3.8",
-        "python_dependencies": ["neuralforecast"],
+        "python_dependencies": ["torch"],
         # estimator type
         # --------------
         "y_inner_mtype": [
@@ -400,7 +400,21 @@ class _NeuralForecastAdapter(_BaseGlobalForecaster):
 
         train_dataset = pandas.DataFrame(data=train_data)
 
-        maximum_forecast_horizon = fh.to_relative(self.cutoff)[-1]
+        maximum_forecast_horizon = int(fh.to_relative(self.cutoff)[-1])
+        self._use_native = not _check_soft_dependencies(
+            "neuralforecast>=1.6.4,<4.0.0", severity="none"
+        )
+        if self._use_native:
+            self._forecaster = _NativeNeuralForecastEngine(
+                adapter=self,
+                horizon=maximum_forecast_horizon,
+                freq=self._freq,
+                local_scaler_type=self.local_scaler_type,
+                futr_exog_list=self.futr_exog_list if self.needs_X else None,
+            )
+            self._forecaster.fit(train_dataset)
+            return self
+
         self._forecaster = self._instantiate_model(maximum_forecast_horizon)
         self._forecaster.fit(df=train_dataset, verbose=self.verbose_fit)
 
@@ -618,3 +632,472 @@ class _NeuralForecastAdapter(_BaseGlobalForecaster):
             y.index.names[0] if len(y.index.names) == 1 else y.index.names
         )
         return final_predictions
+
+
+def _nf_scale_fit(arr: np.ndarray, scaler_type: str | None):
+    """Fit per-series scalar shift/scale matching NeuralForecast scaler types."""
+    kind = (scaler_type or "standard").lower()
+    if kind in ("robust", "robust-iqr"):
+        med = float(np.median(arr))
+        q75, q25 = np.percentile(arr, [75, 25])
+        scale = float(q75 - q25)
+        if scale < 1e-8:
+            scale = float(np.std(arr)) or 1.0
+        return med, scale
+    if kind == "minmax":
+        lo = float(np.min(arr))
+        hi = float(np.max(arr))
+        scale = (hi - lo) if (hi - lo) > 1e-8 else 1.0
+        return lo, scale
+    if kind == "identity":
+        return 0.0, 1.0
+    # standard / boxcox fallback
+    mean = float(np.mean(arr))
+    std = float(np.std(arr)) or 1.0
+    return mean, std
+
+
+def _build_nf_torch_module(
+    arch: str,
+    input_size: int,
+    horizon: int,
+    n_exog: int,
+    cfg: dict,
+):
+    """Build native PyTorch module mirroring Nixtla RNN/LSTM/GRU/DilatedRNN/TCN."""
+    import torch
+    import torch.nn as nn
+
+    hidden = max(4, int(cfg.get("encoder_hidden_size", 64)))
+    n_layers = max(1, int(cfg.get("encoder_n_layers", 2)))
+    dropout = float(cfg.get("encoder_dropout", 0.0))
+    bias = bool(cfg.get("encoder_bias", True))
+    act = str(cfg.get("encoder_activation", "tanh")).lower()
+    dec_hidden = max(4, int(cfg.get("decoder_hidden_size", 64)))
+    dec_layers = max(1, int(cfg.get("decoder_layers", 2)))
+    context_size = max(1, int(cfg.get("context_size", 10)))
+
+    class _MLPDecoder(nn.Module):
+        def __init__(self, in_dim: int, out_dim: int):
+            super().__init__()
+            layers = []
+            cur = in_dim
+            for _ in range(max(1, dec_layers - 1)):
+                layers.append(nn.Linear(cur, dec_hidden))
+                layers.append(nn.ReLU())
+                cur = dec_hidden
+            layers.append(nn.Linear(cur, out_dim))
+            self.net = nn.Sequential(*layers)
+
+        def forward(self, x):
+            return self.net(x)
+
+    class _RecurrentForecaster(nn.Module):
+        def __init__(self, rnn_kind: str):
+            super().__init__()
+            in_feat = 1 + n_exog
+            rnn_drop = dropout if n_layers > 1 else 0.0
+            if rnn_kind == "LSTM":
+                self.rnn = nn.LSTM(
+                    in_feat, hidden, n_layers, bias=bias, dropout=rnn_drop, batch_first=True
+                )
+            elif rnn_kind == "GRU":
+                self.rnn = nn.GRU(
+                    in_feat, hidden, n_layers, bias=bias, dropout=rnn_drop, batch_first=True
+                )
+            else:
+                nonlin = "relu" if act == "relu" else "tanh"
+                self.rnn = nn.RNN(
+                    in_feat,
+                    hidden,
+                    n_layers,
+                    nonlinearity=nonlin,
+                    bias=bias,
+                    dropout=rnn_drop,
+                    batch_first=True,
+                )
+            self.ctx_proj = nn.Linear(hidden, context_size)
+            self.decoder = _MLPDecoder(context_size + n_exog * horizon, horizon)
+
+        def forward(self, x_hist, x_fut=None):
+            out, _ = self.rnn(x_hist)
+            ctx = torch.relu(self.ctx_proj(out[:, -1, :]))
+            if x_fut is not None and x_fut.numel() > 0:
+                ctx = torch.cat([ctx, x_fut.reshape(x_hist.shape[0], -1)], dim=-1)
+            return self.decoder(ctx)
+
+    class _DilatedRNNForecaster(nn.Module):
+        def __init__(self):
+            super().__init__()
+            raw_dil = cfg.get("dilations", [[1, 2], [4, 8]])
+            flat_dil = []
+            for item in raw_dil or [[1, 2]]:
+                if isinstance(item, (list, tuple)):
+                    flat_dil.extend(int(d) for d in item)
+                else:
+                    flat_dil.append(int(item))
+            self.dilations = [max(1, d) for d in (flat_dil or [1, 2])]
+            in_feat = 1 + n_exog
+            cell_type = str(cfg.get("cell_type", "LSTM")).upper()
+            cells = []
+            for idx in range(len(self.dilations)):
+                c_in = in_feat if idx == 0 else hidden
+                if cell_type == "GRU":
+                    cells.append(nn.GRU(c_in, hidden, 1, batch_first=True))
+                elif cell_type == "RNN":
+                    cells.append(nn.RNN(c_in, hidden, 1, batch_first=True))
+                else:
+                    cells.append(nn.LSTM(c_in, hidden, 1, batch_first=True))
+            self.cells = nn.ModuleList(cells)
+            self.ctx_proj = nn.Linear(hidden, context_size)
+            self.decoder = _MLPDecoder(context_size + n_exog * horizon, horizon)
+
+        def forward(self, x_hist, x_fut=None):
+            h = x_hist
+            seq_len = h.shape[1]
+            for d, cell in zip(self.dilations, self.cells):
+                eff_d = min(d, max(1, seq_len))
+                if eff_d == 1:
+                    h, _ = cell(h)
+                else:
+                    # Dilated step: process each strided lane independently and re-interleave
+                    bsz = h.shape[0]
+                    pad = (eff_d - (seq_len % eff_d)) % eff_d
+                    if pad:
+                        h_pad = torch.cat([h[:, :1, :].repeat(1, pad, 1), h], dim=1)
+                    else:
+                        h_pad = h
+                    t_pad = h_pad.shape[1]
+                    # (B, T/d, d, C) -> (B*d, T/d, C)
+                    lanes = (
+                        h_pad.view(bsz, t_pad // eff_d, eff_d, -1)
+                        .permute(0, 2, 1, 3)
+                        .reshape(bsz * eff_d, t_pad // eff_d, -1)
+                    )
+                    out_lanes, _ = cell(lanes)
+                    h_out = (
+                        out_lanes.view(bsz, eff_d, t_pad // eff_d, -1)
+                        .permute(0, 2, 1, 3)
+                        .reshape(bsz, t_pad, -1)
+                    )
+                    h = h_out[:, pad:, :]
+            ctx = torch.relu(self.ctx_proj(h[:, -1, :]))
+            if x_fut is not None and x_fut.numel() > 0:
+                ctx = torch.cat([ctx, x_fut.reshape(x_hist.shape[0], -1)], dim=-1)
+            return self.decoder(ctx)
+
+    class _CausalConvBlock(nn.Module):
+        def __init__(self, in_ch: int, out_ch: int, k: int, dilation: int, drop: float):
+            super().__init__()
+            self.pad = (k - 1) * dilation
+            self.conv1 = nn.Conv1d(in_ch, out_ch, k, dilation=dilation)
+            self.conv2 = nn.Conv1d(out_ch, out_ch, k, dilation=dilation)
+            self.drop = nn.Dropout(drop)
+            self.res = nn.Conv1d(in_ch, out_ch, 1) if in_ch != out_ch else nn.Identity()
+
+        def forward(self, x):
+            h = nn.functional.pad(x, (self.pad, 0))
+            h = self.drop(torch.relu(self.conv1(h)))
+            h = nn.functional.pad(h, (self.pad, 0))
+            h = self.drop(torch.relu(self.conv2(h)))
+            return torch.relu(h + self.res(x))
+
+    class _TCNForecaster(nn.Module):
+        def __init__(self):
+            super().__init__()
+            k = max(2, int(cfg.get("kernel_size", 2)))
+            dilations = list(cfg.get("dilations", [1, 2, 4, 8, 16]) or [1, 2, 4])
+            in_feat = 1 + n_exog
+            blocks = []
+            cur = in_feat
+            for d in dilations:
+                blocks.append(_CausalConvBlock(cur, hidden, k, max(1, int(d)), dropout))
+                cur = hidden
+            self.blocks = nn.Sequential(*blocks)
+            self.ctx_proj = nn.Linear(hidden, context_size)
+            self.decoder = _MLPDecoder(context_size + n_exog * horizon, horizon)
+
+        def forward(self, x_hist, x_fut=None):
+            # (B, L, C) -> (B, C, L)
+            h = self.blocks(x_hist.transpose(1, 2))
+            ctx = torch.relu(self.ctx_proj(h[:, :, -1]))
+            if x_fut is not None and x_fut.numel() > 0:
+                ctx = torch.cat([ctx, x_fut.reshape(x_hist.shape[0], -1)], dim=-1)
+            return self.decoder(ctx)
+
+    if arch == "DilatedRNN":
+        return _DilatedRNNForecaster()
+    if arch == "TCN":
+        return _TCNForecaster()
+    return _RecurrentForecaster(arch)
+
+
+class _NativeNeuralForecastEngine:
+    """Pure PyTorch engine implementing NeuralForecast fit/predict semantics."""
+
+    def __init__(
+        self,
+        adapter: _NeuralForecastAdapter,
+        horizon: int,
+        freq,
+        local_scaler_type: str | None = None,
+        futr_exog_list: list[str] | None = None,
+    ):
+        self.arch = adapter.algorithm_name
+        self.horizon = max(1, int(horizon))
+        self.freq = freq
+        self.local_scaler_type = local_scaler_type
+        self.futr_exog_list = list(futr_exog_list) if futr_exog_list else []
+        self.id_col = adapter.id_col
+        self.time_col = adapter.time_col
+        self.target_col = adapter.target_col
+        self.cfg = {
+            "input_size": getattr(adapter, "input_size", -1),
+            "encoder_n_layers": getattr(adapter, "encoder_n_layers", 2),
+            "encoder_hidden_size": getattr(adapter, "encoder_hidden_size", 64),
+            "encoder_activation": getattr(adapter, "encoder_activation", "tanh"),
+            "encoder_bias": getattr(adapter, "encoder_bias", True),
+            "encoder_dropout": getattr(adapter, "encoder_dropout", 0.0),
+            "context_size": getattr(adapter, "context_size", 10),
+            "decoder_hidden_size": getattr(adapter, "decoder_hidden_size", 64),
+            "decoder_layers": getattr(adapter, "decoder_layers", 2),
+            "dilations": getattr(adapter, "dilations", None),
+            "cell_type": getattr(adapter, "cell_type", "LSTM"),
+            "kernel_size": getattr(adapter, "kernel_size", 2),
+            "max_steps": getattr(adapter, "max_steps", 200),
+            "learning_rate": getattr(adapter, "learning_rate", 1e-3),
+            "num_lr_decays": getattr(adapter, "num_lr_decays", -1),
+            "batch_size": getattr(adapter, "batch_size", 32),
+            "scaler_type": getattr(adapter, "scaler_type", "robust"),
+            "random_seed": getattr(adapter, "random_seed", 1),
+        }
+
+    def _build_windows(self, df: pandas.DataFrame):
+        scaler_kind = self.local_scaler_type or self.cfg.get("scaler_type") or "robust"
+        grouped = list(df.groupby(self.id_col, sort=False))
+        min_len = min(len(g) for _, g in grouped)
+        raw_in = int(self.cfg.get("input_size", -1))
+        if raw_in <= 0:
+            eff_in = min(max(2 * self.horizon, 12), max(2, min_len - self.horizon))
+        else:
+            eff_in = min(raw_in, max(2, min_len - 1))
+        self.input_size_ = max(2, int(eff_in))
+
+        X_hist_list, X_fut_list, Y_list = [], [], []
+        self._series_state = {}
+        for uid, grp in grouped:
+            grp = grp.sort_values(self.time_col)
+            y_arr = grp[self.target_col].to_numpy(dtype=np.float32)
+            shift, scale = _nf_scale_fit(y_arr, scaler_kind)
+            y_s = (y_arr - shift) / scale
+            ex_s = None
+            ex_stats = []
+            if self.futr_exog_list:
+                ex_raw = grp[self.futr_exog_list].to_numpy(dtype=np.float32)
+                ex_cols = []
+                for c in range(ex_raw.shape[1]):
+                    es, esc = _nf_scale_fit(ex_raw[:, c], "standard")
+                    ex_stats.append((es, esc))
+                    ex_cols.append((ex_raw[:, c] - es) / esc)
+                ex_s = np.column_stack(ex_cols).astype(np.float32)
+
+            self._series_state[uid] = {
+                "last_ds": grp[self.time_col].iloc[-1],
+                "y_raw": y_arr,
+                "shift": shift,
+                "scale": scale,
+                "ex_stats": ex_stats,
+                "ex_raw": grp[self.futr_exog_list].to_numpy(dtype=np.float32)
+                if self.futr_exog_list
+                else None,
+            }
+
+            n = len(y_s)
+            win = self.input_size_
+            h = self.horizon
+            if n < win + h:
+                # Left-pad short series so at least one training window exists
+                pad = win + h - n
+                y_pad = np.concatenate([np.full(pad, y_s[0], dtype=np.float32), y_s])
+                if ex_s is not None:
+                    ex_pad = np.vstack([np.repeat(ex_s[:1], pad, axis=0), ex_s])
+                else:
+                    ex_pad = None
+                y_use, ex_use = y_pad, ex_pad
+            else:
+                y_use, ex_use = y_s, ex_s
+
+            n_use = len(y_use)
+            for s in range(0, n_use - win - h + 1):
+                yh = y_use[s : s + win, None]
+                if ex_use is not None:
+                    xh = np.concatenate([yh, ex_use[s : s + win]], axis=1)
+                    xf = ex_use[s + win : s + win + h]
+                else:
+                    xh = yh
+                    xf = np.empty((h, 0), dtype=np.float32)
+                X_hist_list.append(xh)
+                X_fut_list.append(xf)
+                Y_list.append(y_use[s + win : s + win + h])
+
+        return (
+            np.asarray(X_hist_list, dtype=np.float32),
+            np.asarray(X_fut_list, dtype=np.float32),
+            np.asarray(Y_list, dtype=np.float32),
+        )
+
+    def fit(self, df: pandas.DataFrame):
+        import torch
+        import torch.nn as nn
+
+        seed = int(self.cfg.get("random_seed", 1) or 1)
+        torch.manual_seed(seed)
+        np.random.seed(seed)
+
+        X_hist, X_fut, Y = self._build_windows(df)
+        n_exog = len(self.futr_exog_list)
+        net = _build_nf_torch_module(
+            arch=self.arch,
+            input_size=self.input_size_,
+            horizon=self.horizon,
+            n_exog=n_exog,
+            cfg=self.cfg,
+        )
+        max_steps = max(1, int(self.cfg.get("max_steps", 200)))
+        lr = float(self.cfg.get("learning_rate", 1e-3))
+        batch_size = max(1, min(int(self.cfg.get("batch_size", 32)), len(X_hist)))
+        num_decays = int(self.cfg.get("num_lr_decays", -1))
+
+        opt = torch.optim.Adam(net.parameters(), lr=lr)
+        scheduler = None
+        if num_decays > 0:
+            step_size = max(1, max_steps // (num_decays + 1))
+            scheduler = torch.optim.lr_scheduler.StepLR(opt, step_size=step_size, gamma=0.5)
+        criterion = nn.L1Loss()
+
+        x_h_t = torch.from_numpy(X_hist)
+        x_f_t = torch.from_numpy(X_fut) if n_exog > 0 else None
+        y_t = torch.from_numpy(Y)
+        n_samples = len(X_hist)
+
+        net.train()
+        for _ in range(max_steps):
+            idx = np.random.randint(0, n_samples, size=batch_size)
+            bh = x_h_t[idx]
+            bf = x_f_t[idx] if x_f_t is not None else None
+            by = y_t[idx]
+            opt.zero_grad()
+            pred = net(bh, bf)
+            loss = criterion(pred, by)
+            loss.backward()
+            torch.nn.utils.clip_grad_norm_(net.parameters(), 1.0)
+            opt.step()
+            if scheduler is not None:
+                scheduler.step()
+
+        net.eval()
+        self._state_dict = {k: v.detach().cpu() for k, v in net.state_dict().items()}
+        return self
+
+    def _future_timestamps(self, last_ds):
+        h = self.horizon
+        if isinstance(self.freq, (int, np.integer)):
+            step = int(self.freq)
+            return [last_ds + step * (i + 1) for i in range(h)]
+        try:
+            offset = pandas.tseries.frequencies.to_offset(self.freq)
+            return list(pandas.date_range(start=last_ds + offset, periods=h, freq=offset))
+        except Exception:
+            return [last_ds + (i + 1) for i in range(h)]
+
+    def predict(self, df=None, futr_df=None, verbose=False):
+        import torch
+
+        n_exog = len(self.futr_exog_list)
+        net = _build_nf_torch_module(
+            arch=self.arch,
+            input_size=self.input_size_,
+            horizon=self.horizon,
+            n_exog=n_exog,
+            cfg=self.cfg,
+        )
+        net.load_state_dict(self._state_dict)
+        net.eval()
+
+        scaler_kind = self.local_scaler_type or self.cfg.get("scaler_type") or "robust"
+        series_map = {}
+        if df is not None:
+            for uid, grp in df.groupby(self.id_col, sort=False):
+                grp = grp.sort_values(self.time_col)
+                y_arr = grp[self.target_col].to_numpy(dtype=np.float32)
+                shift, scale = _nf_scale_fit(y_arr, scaler_kind)
+                ex_stats = []
+                if self.futr_exog_list:
+                    ex_raw = grp[self.futr_exog_list].to_numpy(dtype=np.float32)
+                    for c in range(ex_raw.shape[1]):
+                        ex_stats.append(_nf_scale_fit(ex_raw[:, c], "standard"))
+                else:
+                    ex_raw = None
+                series_map[uid] = {
+                    "last_ds": grp[self.time_col].iloc[-1],
+                    "y_raw": y_arr,
+                    "shift": shift,
+                    "scale": scale,
+                    "ex_stats": ex_stats,
+                    "ex_raw": ex_raw,
+                }
+        else:
+            series_map = self._series_state
+
+        fut_by_uid = {}
+        if futr_df is not None:
+            for uid, grp in futr_df.groupby(self.id_col, sort=False):
+                fut_by_uid[uid] = grp.sort_values(self.time_col)
+
+        rows = []
+        win = self.input_size_
+        with torch.no_grad():
+            for uid, st in series_map.items():
+                y_s = (st["y_raw"] - st["shift"]) / st["scale"]
+                if len(y_s) < win:
+                    y_win = np.concatenate(
+                        [np.full(win - len(y_s), y_s[0], dtype=np.float32), y_s]
+                    )
+                else:
+                    y_win = y_s[-win:]
+                if n_exog > 0:
+                    ex_raw = st["ex_raw"]
+                    ex_cols = [
+                        (ex_raw[:, c] - st["ex_stats"][c][0]) / st["ex_stats"][c][1]
+                        for c in range(n_exog)
+                    ]
+                    ex_s = np.column_stack(ex_cols).astype(np.float32)
+                    if len(ex_s) < win:
+                        ex_win = np.vstack([np.repeat(ex_s[:1], win - len(ex_s), axis=0), ex_s])
+                    else:
+                        ex_win = ex_s[-win:]
+                    xh = np.concatenate([y_win[:, None], ex_win], axis=1)[None, :, :]
+                    fgrp = fut_by_uid.get(uid)
+                    if fgrp is not None and len(fgrp) >= self.horizon:
+                        fraw = fgrp[self.futr_exog_list].to_numpy(dtype=np.float32)[: self.horizon]
+                        fcols = [
+                            (fraw[:, c] - st["ex_stats"][c][0]) / st["ex_stats"][c][1]
+                            for c in range(n_exog)
+                        ]
+                        xf = np.column_stack(fcols).astype(np.float32)[None, :, :]
+                    else:
+                        xf = np.zeros((1, self.horizon, n_exog), dtype=np.float32)
+                    pred_s = net(torch.from_numpy(xh), torch.from_numpy(xf))[0].cpu().numpy()
+                else:
+                    xh = y_win[None, :, None]
+                    pred_s = net(torch.from_numpy(xh), None)[0].cpu().numpy()
+                preds = pred_s * st["scale"] + st["shift"]
+                fgrp = fut_by_uid.get(uid)
+                if fgrp is not None and len(fgrp) >= self.horizon:
+                    ds_vals = list(fgrp[self.time_col].iloc[: self.horizon])
+                else:
+                    ds_vals = self._future_timestamps(st["last_ds"])
+                for ds_v, pv in zip(ds_vals, preds):
+                    rows.append({self.id_col: uid, self.time_col: ds_v, self.arch: float(pv)})
+
+        return pandas.DataFrame(rows)

@@ -189,7 +189,19 @@ class MVTSTransformerClassifier(BaseDeepClassifierPytorch):
 
     def _build_dataloader(self, X, y=None):
         dataset = PytorchDataset(X, y)
-        return DataLoader(dataset, self.batch_size)
+        shuffle = y is not None
+        generator = None
+        if shuffle and getattr(self, "random_state", None) is not None:
+            seed = (
+                int(self.random_state)
+                if isinstance(self.random_state, (int, np.integer))
+                else 0
+            )
+            generator = torch.Generator()
+            generator.manual_seed(seed)
+        return DataLoader(
+            dataset, self.batch_size, shuffle=shuffle, generator=generator
+        )
 
     @classmethod
     def get_test_params(cls, parameter_set="default"):

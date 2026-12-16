@@ -295,7 +295,7 @@ def _train_sktime(spec: dict, algorithm: dict) -> dict:
         )
 
     params = spec.get("params") or {}
-    eval_params, est_params = split_params(task, params)
+    eval_params, est_params = split_params(task, params, algorithm=algorithm)
     estimator = _build_train_estimator(algorithm, est_params)
     if not callable(getattr(estimator, "save", None)):
         raise PlaygroundError(
@@ -738,7 +738,9 @@ def _fit_sktime_estimator(
                     "Use the default single-origin eval instead."
                 )
             y = _load_forecasting_frame(dataset, log)
-            train_end, _, _ = _rolling_split(len(y), horizon, eval_params)
+            train_end, test_start, _ = _rolling_split(len(y), horizon, eval_params)
+            if test_start > train_end and hasattr(estimator, "set_rolling_validation"):
+                estimator.set_rolling_validation(y.iloc[:test_start], train_end)
             estimator.fit(y.iloc[:train_end])
             log.append(f"Rolling train: fit on {train_end} rows")
             return {"train_length": int(train_end)}, {**eval_params, "horizon": horizon}
@@ -1583,7 +1585,18 @@ def detect_devad(spec: dict) -> dict:
     except Exception as exc:
         raise PlaygroundError(f"Detection failed: {type(exc).__name__}: {exc}") from exc
 
-    result = build_anomaly_result(raw, y_true, pred_indices, display_name)
+    s = np.asarray(detect_result.scores, dtype=float).ravel()
+    start = min(max(int(getattr(detect_result, "start_pos", 0)), 0), len(raw))
+    full_scores = np.zeros(len(raw), dtype=float)
+    if s.size:
+        full_scores[:start] = s[0]
+        take = min(s.size, len(raw) - start)
+        full_scores[start : start + take] = s[:take]
+        if start + take < len(raw):
+            full_scores[start + take :] = s[take - 1] if take else 0.0
+    result = build_anomaly_result(
+        raw, y_true, pred_indices, display_name, scores=full_scores
+    )
     elapsed_ms = round((time.perf_counter() - started) * 1000, 1)
     run_id = uuid.uuid4().hex[:12]
     spec_out = {

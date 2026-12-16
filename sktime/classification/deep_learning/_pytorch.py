@@ -140,10 +140,22 @@ class BaseDeepClassifierPytorch(BaseClassifier):
         pass
 
     def _build_dataloader(self, X, y=None):
-        # default behaviour if estimator doesnot implement
+        # default behaviour if estimator does not implement
         # dataloader of its own
         dataset = PytorchDataset(X, y)
-        return DataLoader(dataset, self.batch_size)
+        shuffle = y is not None
+        generator = None
+        if shuffle and getattr(self, "random_state", None) is not None:
+            seed = (
+                int(self.random_state)
+                if isinstance(self.random_state, (int, np.integer))
+                else 0
+            )
+            generator = torch.Generator()
+            generator.manual_seed(seed)
+        return DataLoader(
+            dataset, self.batch_size, shuffle=shuffle, generator=generator
+        )
 
     def _predict(self, X):
         """Predict labels for sequences in X.

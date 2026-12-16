@@ -797,11 +797,11 @@ def _apply_panel_preprocessor(X_train, X_test, preprocessor, spec: dict, log: li
 
 
 _TASK_SCITYPES = {
-    "forecasting": {"forecaster", "transformer"},
-    "classification": {"classifier", "transformer"},
-    "regression": {"regressor", "transformer"},
-    "clustering": {"clusterer", "transformer"},
-    "anomaly_detection": {"detector", "transformer"},
+    "forecasting": {"forecaster", "transformer", "splitter", "param_est", "regressor"},
+    "classification": {"classifier", "transformer", "splitter"},
+    "regression": {"regressor", "transformer", "splitter"},
+    "clustering": {"clusterer", "transformer", "splitter"},
+    "anomaly_detection": {"detector", "transformer", "clusterer", "splitter"},
     "causal": {"causal_discoverer"},
 }
 
@@ -830,6 +830,8 @@ def _parent_estimator_scitype(parent_algorithm: dict | None) -> str | None:
 def _allowed_sub_tasks(parent_algorithm: dict | None) -> set[str]:
     parent_task = (parent_algorithm or {}).get("task")
     allowed = {parent_task, "all"} if parent_task else {"all"}
+    if parent_task == "anomaly_detection":
+        allowed.add("clustering")
     if (
         parent_task == "forecasting"
         and _parent_estimator_scitype(parent_algorithm) == "time-series-regressor"
@@ -935,6 +937,10 @@ def _resolve_nested_params(value, parent_algorithm: dict):
         if "estimator" in value:
             est = _build_sub_estimator(value["estimator"], parent_algorithm)
             if value.get("name") is not None:
+                if "columns" in value:
+                    return (str(value["name"]), est, value["columns"])
+                if "level" in value:
+                    return (str(value["name"]), est, value["level"])
                 return (str(value["name"]), est)
             return est
         return {k: _resolve_nested_params(v, parent_algorithm) for k, v in value.items()}
@@ -1028,7 +1034,21 @@ def _load_forecasting_frame(dataset: dict, log: list[str]):
     else:
         y = pd.DataFrame(_load_forecasting_series(dataset, log))
     y = y.astype(float).dropna()
-    if not isinstance(y.index, pd.RangeIndex):
+    if (
+        isinstance(y.index, pd.DatetimeIndex)
+        and y.index.is_monotonic_increasing
+        and not y.index.has_duplicates
+    ):
+        # Preserve calendar timestamps so temporal-embedding forecasters
+        # (Autoformer, FEDformer, TimesNet, iTransformer) get real time features.
+        if y.index.freq is None:
+            inferred = pd.infer_freq(y.index[: min(len(y), 100)])
+            if inferred:
+                try:
+                    y.index = pd.DatetimeIndex(y.index, freq=inferred)
+                except ValueError:
+                    pass
+    elif not isinstance(y.index, pd.RangeIndex):
         y.index = pd.RangeIndex(start=0, stop=len(y), step=1)
         log.append("Normalized time index to RangeIndex for reproducible forecasting")
     return y
@@ -1090,6 +1110,8 @@ def _run_forecasting_rolling(
             "Use the default single-origin eval instead."
         )
 
+    if test_start > train_end and hasattr(forecaster, "set_rolling_validation"):
+        forecaster.set_rolling_validation(y.iloc[:test_start], train_end)
     forecaster.fit(y.iloc[:train_end])
     return _rolling_forecast_result(
         forecaster, algorithm["name"], y, train_end, test_start, test_end, horizon, log
@@ -1483,6 +1505,10 @@ def build_anomaly_result(raw, y_true, pred_indices, detector_name: str, scores=N
     scores = np.asarray(scores, dtype=float).ravel()
     if scores.size != len(raw):
         scores = y_pred.astype(float)
+    elif not np.isfinite(scores).all():
+        finite = np.isfinite(scores)
+        fill = float(np.min(scores[finite])) if finite.any() else 0.0
+        scores = np.where(finite, scores, fill)
 
     tp = int(((y_true == 1) & (y_pred == 1)).sum())
     fp = int(((y_true == 0) & (y_pred == 1)).sum())
@@ -1720,7 +1746,9 @@ def _run_anomaly_multiseries(
 def _run_anomaly_generic(spec: dict, dataset: dict, algorithm: dict, preprocessor, log: list[str]) -> dict:
     import numpy as np
 
-    _eval_params, est_params = split_params("anomaly_detection", spec.get("params") or {})
+    _eval_params, est_params = split_params(
+        "anomaly_detection", spec.get("params") or {}, algorithm=algorithm
+    )
     if dataset.get("series_dir"):
         log.append(f"Estimator: {algorithm['name']} params={est_params or 'defaults'}")
         return _run_anomaly_multiseries(
@@ -1863,6 +1891,10 @@ def _render_param_value(value, imports: set) -> str:
     if isinstance(value, dict) and "estimator" in value:
         code = _render_sub_estimator(value["estimator"], imports)
         if value.get("name") is not None:
+            if "columns" in value:
+                return f"({value['name']!r}, {code}, {value['columns']!r})"
+            if "level" in value:
+                return f"({value['name']!r}, {code}, {value['level']!r})"
             return f"({value['name']!r}, {code})"
         return code
     if isinstance(value, (list, tuple)):

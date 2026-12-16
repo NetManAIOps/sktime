@@ -880,6 +880,185 @@ class NestedAndFallbackTests(TrainerTestCase):
         )
         self.assertEqual(sanitized, {"arr": [1.0, None, 2.5], "scalar": 7, "bad": None})
 
+    def test_split_params_preserves_registered_detector_threshold(self):
+        from catalog import split_params
+
+        curated = {"id": "threshold-detector", "curated": True}
+        reg = {"id": "registered-anomaly_detection-BinarySegmentation", "curated": False}
+        ev_c, est_c = split_params("anomaly_detection", {"threshold": 2.5}, algorithm=curated)
+        self.assertEqual(ev_c, {"threshold": 2.5})
+        self.assertEqual(est_c, {})
+        ev_r, est_r = split_params("anomaly_detection", {"threshold": 5.0}, algorithm=reg)
+        self.assertEqual(ev_r, {})
+        self.assertEqual(est_r, {"threshold": 5.0})
+
+    def test_build_anomaly_result_sanitizes_nan_scores(self):
+        import numpy as np
+        import pandas as pd
+        from runners import build_anomaly_result
+
+        raw = pd.Series(np.arange(10, dtype=float))
+        y_true = np.array([0, 0, 0, 0, 1, 0, 0, 0, 0, 0], dtype=int)
+        scores = np.array([np.nan, 0.1, 0.2, 0.3, 0.9, 0.2, 0.1, 0.1, np.nan, np.inf])
+        res = build_anomaly_result(raw, y_true, np.array([4]), "MovingWindow", scores=scores)
+        self.assertTrue(all(np.isfinite(res["_metric_context"]["scores"])))
+
+    def test_nested_three_tuple_column_ensemble_render(self):
+        from runners import _render_param_value, _resolve_nested_params
+
+        spec = [
+            {
+                "name": "naive",
+                "estimator": {"module": "sktime.forecasting.naive.NaiveForecaster"},
+                "columns": [0],
+            }
+        ]
+        parent = {"task": "forecasting", "module": "sktime.forecasting.compose._column_ensemble.ColumnEnsembleForecaster"}
+        resolved = _resolve_nested_params(spec, parent)
+        self.assertEqual(len(resolved), 1)
+        self.assertEqual(resolved[0][0], "naive")
+        self.assertEqual(resolved[0][2], [0])
+        imports = set()
+        rendered = _render_param_value(spec, imports)
+        self.assertIn("('naive', NaiveForecaster(), [0])", rendered)
+
+    def test_notears_centering_invariance(self):
+        import numpy as np
+        import pandas as pd
+        from sktime.causal_discovery.notears import NOTEARS
+
+        rng = np.random.default_rng(7)
+        x0 = rng.normal(size=120)
+        x1 = 0.8 * x0 + rng.normal(scale=0.3, size=120)
+        x2 = -0.6 * x1 + rng.normal(scale=0.3, size=120)
+        df = pd.DataFrame({"a": x0, "b": x1, "c": x2})
+        df_shifted = df + np.array([100.0, 250.0, 50.0])
+
+        m1 = NOTEARS(lambda1=0.05, max_iter=20).fit(df)
+        m2 = NOTEARS(lambda1=0.05, max_iter=20).fit(df_shifted)
+        self.assertTrue(np.array_equal(m1.adjacency_matrix_, m2.adjacency_matrix_))
+        self.assertTrue(np.allclose(m1.link_coefficients_, m2.link_coefficients_, atol=1e-3))
+
+    def test_deep_classifier_dataloader_shuffles_train_only(self):
+        import numpy as np
+        from sktime.classification.deep_learning.convtimenet import ConvTimeNetClassifier
+        from sktime.classification.deep_learning.mvts_transformer import (
+            MVTSTransformerClassifier,
+        )
+
+        X = np.arange(40 * 2 * 16, dtype=np.float32).reshape(40, 2, 16)
+        y = np.repeat(np.arange(4), 10)  # strictly class-sorted
+
+        for clf in (
+            ConvTimeNetClassifier(
+                d_model=16, patch_size=4, patch_stride=2, batch_size=8, num_epochs=1, random_state=42
+            ),
+            MVTSTransformerClassifier(batch_size=8, num_epochs=1, random_state=42),
+        ):
+            dl_train = clf._build_dataloader(X, y)
+            first_batch_y = next(iter(dl_train))[1].numpy()
+            # Shuffled batch should not consist solely of class 0
+            self.assertGreater(len(set(first_batch_y.tolist())), 1)
+
+            dl_pred = clf._build_dataloader(X, None)
+            first_pred_x = next(iter(dl_pred))["X"].numpy()
+            # Predict dataloader preserves exact input order
+            self.assertTrue(np.allclose(first_pred_x[0], X[0].T))
+
+    def test_tslib_predict_windows_future_marks_and_rolling_val(self):
+        import numpy as np
+        import pandas as pd
+        from sktime.forecasting.tslib import DLinearForecaster
+
+        idx = pd.date_range("2020-01-01", periods=140, freq="h")
+        vals = np.column_stack(
+            [
+                np.sin(np.arange(140) * 0.2),
+                np.cos(np.arange(140) * 0.2),
+            ]
+        )
+        df = pd.DataFrame(vals, index=idx, columns=["a", "b"])
+        m = DLinearForecaster(seq_len=24, label_len=12, pred_len=6, num_epochs=4, batch_size=16)
+        m.set_rolling_validation(df.iloc[:110], train_end=80)
+        m.fit(df.iloc[:80])
+        self.assertIsNone(getattr(m, "_rolling_val", None))
+
+        captured = {}
+        orig_forward = m.network.forward
+
+        def spy_forward(x_enc, x_mark, x_dec, x_mark_dec, *args, **kwargs):
+            captured["x_mark_dec"] = x_mark_dec.detach().cpu().numpy()
+            return orig_forward(x_enc, x_mark, x_dec, x_mark_dec, *args, **kwargs)
+
+        m.network.forward = spy_forward
+        preds = m.predict_windows(df, starts=[110, 120], horizon=6)
+        self.assertEqual(preds.shape, (2, 6, 2))
+        expected_marks = m._time_marks(df.index)
+        # Future decoder marks for s=110 must match marks[98:116], not repeated marks[-1:]
+        self.assertTrue(
+            np.allclose(captured["x_mark_dec"][0], expected_marks[110 - 12 : 110 + 6])
+        )
+
+    def test_momentfm_dataset_and_masked_head(self):
+        import numpy as np
+        import torch
+        from sktime.classification.foundation_models.momentfm import (
+            MomentFMClassifierPytorchDataset,
+        )
+        from sktime.libs.momentfm.models.moment import ClassificationHead
+
+        # Length > 512 must initialize pad_length=0 and slice last 512 without error
+        X_long = np.zeros((3, 1, 600), dtype=np.float32)
+        y_long = np.array([0, 1, 0], dtype=np.int64)
+        ds = MomentFMClassifierPytorchDataset(y=y_long, X=X_long, device="cpu")
+        self.assertEqual(ds.pad_length, 0)
+        item = ds[0]
+        self.assertEqual(tuple(item["historical_X"].shape), (1, 512))
+        self.assertEqual(tuple(item["input_mask"].shape), (512,))
+
+        # ClassificationHead must ignore zero-masked padding patches
+        head = ClassificationHead(n_channels=1, d_model=4, n_classes=2, head_dropout=0.0)
+        head.eval()
+        with torch.no_grad():
+            emb = torch.zeros(1, 4, 4)
+            emb[0, 0, :] = 1.0  # only first patch is real
+            emb[0, 1:, :] = 100.0  # padded patches should be ignored
+            mask = torch.zeros(1, 32)
+            mask[0, :8] = 1.0  # first patch valid
+            out_masked = head(emb, input_mask=mask)
+            out_expected = head.linear(torch.ones(1, 4))
+            self.assertTrue(torch.allclose(out_masked, out_expected, atol=1e-5))
+
+    def test_native_adapters_core_contract(self):
+        import numpy as np
+        from sktime.classification.model_selection import TSCOptCV
+        from sktime.classification.shapelet_based import MrSEQL, MrSQM
+        from sktime.datasets import load_airline, load_italy_power_demand
+        from sktime.forecasting.darts import DartsLinearRegressionModel
+        from sktime.forecasting.greykite import GreykiteForecaster
+        from sktime.forecasting.prophetverse import Prophetverse
+        from sktime.transformations.panel.signature_based import SignatureTransformer
+
+        y = load_airline().iloc[:48]
+        for fc in (
+            DartsLinearRegressionModel(lags=6),
+            Prophetverse(),
+            GreykiteForecaster(),
+        ):
+            yp = fc.fit(y, fh=[1, 2, 3]).predict(fh=[1, 2, 3])
+            self.assertEqual(len(yp), 3)
+            self.assertTrue(np.isfinite(yp.to_numpy()).all())
+
+        Xtr, ytr = load_italy_power_demand(split="train", return_X_y=True)
+        Xtr, ytr = Xtr.iloc[:16], ytr[:16]
+        tx = SignatureTransformer(depth=2, sig_tfm="signature")
+        feats = tx.fit_transform(Xtr)
+        self.assertTrue(np.isfinite(feats.to_numpy()).all())
+        self.assertEqual(TSCOptCV.get_class_tag("object_type"), "classifier")
+        for clf in (MrSEQL(), MrSQM(random_state=0)):
+            preds = clf.fit(Xtr, ytr).predict(Xtr.iloc[:4])
+            self.assertEqual(len(preds), 4)
+
 
 if __name__ == "__main__":
     unittest.main()

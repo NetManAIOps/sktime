@@ -84,7 +84,21 @@ if _check_soft_dependencies(
 
         def forward(self, x, input_mask: torch.Tensor = None):
             """Forward Function."""
-            x = torch.mean(x, dim=1)
+            if input_mask is not None and x.ndim == 3 and x.shape[1] > 0:
+                n_patches = x.shape[1]
+                seq_len = input_mask.shape[-1]
+                if seq_len >= n_patches and seq_len % n_patches == 0:
+                    patch_mask = (
+                        input_mask.reshape(x.shape[0], n_patches, -1)
+                        .max(dim=-1)
+                        .values.to(dtype=x.dtype, device=x.device)
+                    )
+                    denom = patch_mask.sum(dim=1, keepdim=True).clamp(min=1.0)
+                    x = (x * patch_mask.unsqueeze(-1)).sum(dim=1) / denom
+                else:
+                    x = torch.mean(x, dim=1)
+            else:
+                x = torch.mean(x, dim=1)
             x = self.dropout(x)
             y = self.linear(x)
             return y
@@ -246,7 +260,10 @@ if _check_soft_dependencies(
 
             transformer_backbone = transformer_backbone.get_encoder()
 
-            if config.getattr("enable_gradient_checkpointing", True):
+            if (
+                config.getattr("enable_gradient_checkpointing", True)
+                and not config.getattr("freeze_encoder", True)
+            ):
                 transformer_backbone.gradient_checkpointing_enable()
                 logging.info("Enabling gradient checkpointing.")
 
@@ -554,46 +571,49 @@ if _check_soft_dependencies(
             if input_mask is None:
                 input_mask = torch.ones((batch_size, seq_len)).to(x_enc.device)
 
-            x_enc = self.normalizer(x=x_enc, mask=input_mask, mode="norm")
-            x_enc = torch.nan_to_num(x_enc, nan=0, posinf=0, neginf=0)
-
-            # input_mask_patch_view = Masking.convert_seq_to_patch_view(
-            #     input_mask, self.patch_len
-            # )
-
-            x_enc = self.tokenizer(x=x_enc)
-            enc_in = self.patch_embedding(x_enc, mask=input_mask)
-
-            n_patches = enc_in.shape[2]
-            enc_in = enc_in.reshape(
-                (batch_size * n_channels, n_patches, self.config.d_model)
+            frozen_backbone = getattr(self, "freeze_embedder", False) and getattr(
+                self, "freeze_encoder", False
             )
+            with torch.no_grad() if frozen_backbone else torch.enable_grad():
+                x_enc = self.normalizer(x=x_enc, mask=input_mask, mode="norm")
+                x_enc = torch.nan_to_num(x_enc, nan=0, posinf=0, neginf=0)
 
-            patch_view_mask = Masking.convert_seq_to_patch_view(
-                input_mask, self.patch_len
-            )
-            attention_mask = patch_view_mask.repeat_interleave(n_channels, dim=0)
-            outputs = self.encoder(inputs_embeds=enc_in, attention_mask=attention_mask)
-            enc_out = outputs.last_hidden_state
+                x_enc = self.tokenizer(x=x_enc)
+                enc_in = self.patch_embedding(x_enc, mask=input_mask)
 
-            enc_out = enc_out.reshape((-1, n_channels, n_patches, self.config.d_model))
-            # [batch_size x n_channels x n_patches x d_model]
-
-            # Mean across channels
-            if reduction == "mean":
-                # [batch_size x n_patches x d_model]
-                enc_out = enc_out.mean(dim=1, keepdim=False)
-            # Concatenate across channels
-            elif reduction == "concat":
-                # [batch_size x n_patches x d_model * n_channels]
-                enc_out = enc_out.permute(0, 2, 3, 1).reshape(
-                    batch_size, n_patches, self.config.d_model * n_channels
+                n_patches = enc_in.shape[2]
+                enc_in = enc_in.reshape(
+                    (batch_size * n_channels, n_patches, self.config.d_model)
                 )
 
-            else:
-                raise NotImplementedError(
-                    f"Reduction method {reduction} not implemented."
+                patch_view_mask = Masking.convert_seq_to_patch_view(
+                    input_mask, self.patch_len
                 )
+                attention_mask = patch_view_mask.repeat_interleave(n_channels, dim=0)
+                outputs = self.encoder(
+                    inputs_embeds=enc_in, attention_mask=attention_mask
+                )
+                enc_out = outputs.last_hidden_state
+
+                enc_out = enc_out.reshape(
+                    (-1, n_channels, n_patches, self.config.d_model)
+                )
+                # [batch_size x n_channels x n_patches x d_model]
+
+                # Mean across channels
+                if reduction == "mean":
+                    # [batch_size x n_patches x d_model]
+                    enc_out = enc_out.mean(dim=1, keepdim=False)
+                # Concatenate across channels
+                elif reduction == "concat":
+                    # [batch_size x n_patches x d_model * n_channels]
+                    enc_out = enc_out.permute(0, 2, 3, 1).reshape(
+                        batch_size, n_patches, self.config.d_model * n_channels
+                    )
+                else:
+                    raise NotImplementedError(
+                        f"Reduction method {reduction} not implemented."
+                    )
 
             logits = self.head(enc_out, input_mask=input_mask)
 

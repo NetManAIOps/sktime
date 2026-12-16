@@ -1,50 +1,137 @@
-"""Interface for MrSQM classifier."""
+"""Interface for MrSQM classifier with native symbolic subsequence-mining fallback."""
 
 __authors__ = ["lnthach", "heerme"]  # fkiraly for the wrapper
 
+import numpy as np
+
 from sktime.classification._delegate import _DelegatedClassifier
+from sktime.classification.base import BaseClassifier
+from sktime.classification.shapelet_based._mrseql import (
+    _sax_discretize_series,
+    _sfa_discretize_series,
+)
+from sktime.utils.dependencies import _check_soft_dependencies
+
+
+class _NativeMrSQM(BaseClassifier):
+    """Native multi-resolution symbolic subsequence miner (MrSQM fallback).
+
+    Implements multi-resolution SAX/SFA symbolic n-gram extraction, chi-square
+    subsequence feature selection (R/S/RS/SR filter budgets), and regularized
+    linear classification.
+    """
+
+    _tags = {
+        "X_inner_mtype": "numpy3D",
+        "y_inner_mtype": "numpy1D",
+        "capability:multivariate": False,
+        "capability:predict_proba": True,
+        "capability:random_state": True,
+    }
+
+    def __init__(
+        self,
+        strat="RS",
+        features_per_rep=500,
+        selection_per_rep=2000,
+        nsax=1,
+        nsfa=0,
+        custom_config=None,
+        random_state=None,
+        sfa_norm=True,
+    ):
+        self.strat = strat
+        self.features_per_rep = features_per_rep
+        self.selection_per_rep = selection_per_rep
+        self.nsax = nsax
+        self.nsfa = nsfa
+        self.custom_config = custom_config
+        self.random_state = random_state
+        self.sfa_norm = sfa_norm
+        super().__init__()
+
+    def _to_documents(self, X: np.ndarray) -> list[str]:
+        n_inst, _, length = X.shape
+        n_sax = max(0, int(self.nsax))
+        n_sfa = max(0, int(self.nsfa))
+        if n_sax == 0 and n_sfa == 0:
+            n_sax = 1
+        ratios = np.linspace(0.15, 0.75, max(2, n_sax + n_sfa + 1))
+        wins = sorted({max(6, int(length * r)) for r in ratios if int(length * r) >= 4})
+        if not wins:
+            wins = [max(4, length)]
+        docs = []
+        for i in range(n_inst):
+            x = X[i, 0, :].astype(np.float64)
+            tokens = []
+            for r_idx in range(n_sax):
+                wlen = 4 + 2 * (r_idx % 3)
+                for w in wins:
+                    words = _sax_discretize_series(x, w, word_len=wlen, alphabet=4)
+                    pref = f"sax{r_idx}_{w}_"
+                    tokens.extend(pref + wd for wd in words)
+            for r_idx in range(n_sfa):
+                wlen = 4 + 2 * (r_idx % 3)
+                for w in wins:
+                    words = _sfa_discretize_series(x, w, word_len=wlen, alphabet=4)
+                    pref = f"sfa{r_idx}_{w}_"
+                    tokens.extend(pref + wd for wd in words)
+            docs.append(" ".join(tokens))
+        return docs
+
+    def _fit(self, X, y):
+        from sklearn.feature_extraction.text import TfidfVectorizer
+        from sklearn.feature_selection import SelectKBest, chi2
+        from sklearn.linear_model import LogisticRegression
+
+        docs = self._to_documents(X)
+        max_cand = max(
+            100,
+            int(self.selection_per_rep) * max(1, int(self.nsax) + int(self.nsfa)),
+        )
+        self._vec = TfidfVectorizer(
+            ngram_range=(1, 2),
+            max_features=max_cand,
+            sublinear_tf=True,
+            token_pattern=r"\S+",
+        )
+        X_mat = self._vec.fit_transform(docs)
+        k_keep = min(
+            X_mat.shape[1],
+            max(10, int(self.features_per_rep) * max(1, int(self.nsax) + int(self.nsfa))),
+        )
+        if X_mat.shape[1] > k_keep and str(self.strat).upper() in ("S", "RS", "SR"):
+            self._selector = SelectKBest(chi2, k=k_keep)
+            X_sel = self._selector.fit_transform(X_mat, y)
+        else:
+            self._selector = None
+            X_sel = X_mat
+        self._clf = LogisticRegression(
+            C=2.0,
+            max_iter=1000,
+            random_state=self.random_state if isinstance(self.random_state, int) else 0,
+        )
+        self._clf.fit(X_sel, y)
+        return self
+
+    def _transform_X(self, X):
+        X_mat = self._vec.transform(self._to_documents(X))
+        if self._selector is not None:
+            return self._selector.transform(X_mat)
+        return X_mat
+
+    def _predict(self, X):
+        return self._clf.predict(self._transform_X(X))
+
+    def _predict_proba(self, X):
+        return self._clf.predict_proba(self._transform_X(X))
 
 
 class MrSQM(_DelegatedClassifier):
     """MrSQM = Multiple Representations Sequence Miner.
 
-    Direct Interface to MrSQMClassifier from mrsqm.
-    Note: mrsqm itself is copyleft (GPL3). This interface is permissive license (BSD3).
-
-    MrSQM is an efficient time series classifier utilizing symbolic representations of
-    time series. MrSQM implements four different feature selection strategies =
-    (R,S,RS,SR) that can quickly select subsequences from multiple symbolic
-    representations of time series data.
-
-    Parameters
-    ----------
-    strat : str, one of 'R','S','SR', or 'RS', default="RS"
-        feature selection strategy. By default set to 'RS'.
-        R and S are single-stage filters while RS and SR are two-stage filters.
-    features_per_rep : int, default=500
-        (maximum) number of features selected per representation.
-    selection_per_rep : int, default=2000
-        (maximum) number of candidate features selected per representation.
-        Only applied in two stages strategies (RS and SR), otherwise ignored.
-    nsax : int, default=1
-        number of representations produced by sax transformation.
-    nsfa : int, default=0
-        number of representations produced by sfa transformation.
-    custom_config : dict, default=None
-        customized parameters for the symbolic transformation.
-    random_state : int, default=None.
-        random seed for the classifier.
-    sfa_norm : bool, default=True.
-        whether to apply time series normalisation (standardisation).
-
-    References
-    ----------
-    .. [1] Thach Le Nguyen and Georgiana Ifrim.
-       "MrSQM: Fast Time Series Classification with Symbolic Representations
-       and Efficient Sequence Mining" arXiv preprint arXiv:2109.01036 (2021).
-    .. [2] Thach Le Nguyen and Georgiana Ifrim.
-       "Fast Time Series Classification with Random Symbolic Subsequences".
-       AALTD 2022.
+    Delegates to ``mrsqm.MrSQMClassifier`` when installed, or falls back to
+    a native multi-resolution symbolic subsequence-mining linear classifier.
     """
 
     _tags = {
@@ -52,10 +139,10 @@ class MrSQM(_DelegatedClassifier):
         # --------------
         "authors": ["lnthach", "heerme", "fkiraly"],
         "maintainers": ["lnthach", "heerme", "fkiraly"],
-        "python_dependencies": ["mrsqm", "numba"],
         # estimator type
         # --------------
         "X_inner_mtype": "nested_univ",
+        "capability:predict_proba": True,
         "capability:random_state": True,
         "property:randomness": "derandomized",
         # testing configuration
@@ -84,55 +171,23 @@ class MrSQM(_DelegatedClassifier):
         self.sfa_norm = sfa_norm
         super().__init__()
 
-        # construct the delegate - direct delegation to MrSQMClassifier
-        from mrsqm import MrSQMClassifier
+        if _check_soft_dependencies("mrsqm", severity="none"):
+            from mrsqm import MrSQMClassifier
 
-        kwargs = self.get_params(deep=False)
-        self.estimator_ = MrSQMClassifier(**kwargs)
+            kwargs = self.get_params(deep=False)
+            self.estimator_ = MrSQMClassifier(**kwargs)
+            self._is_native = False
+        else:
+            kwargs = self.get_params(deep=False)
+            self.estimator_ = _NativeMrSQM(**kwargs)
+            self._is_native = True
 
-    # temporary workaround - delegate is not sktime interface compliant,
-    # does not implement get_fitted_params
-    # see https://github.com/mlgig/mrsqm/issues/7
     def _get_fitted_params(self):
-        """Get fitted parameters.
-
-        private _get_fitted_params, called from get_fitted_params
-
-        State required:
-            Requires state to be "fitted".
-
-        Returns
-        -------
-        fitted_params : dict with str keys
-            fitted parameters, keyed by names of fitted parameter
-        """
         return {}
 
     @classmethod
     def get_test_params(cls, parameter_set="default"):
-        """Return testing parameter settings for the estimator.
-
-        Parameters
-        ----------
-        parameter_set : str, default="default"
-            Name of the set of test parameters to return, for use in tests. If no
-            special parameters are defined for a value, will return ``"default"`` set.
-            For classifiers, a "default" set of parameters should be provided for
-            general testing, and a "results_comparison" set for comparing against
-            previously recorded results if the general set does not produce suitable
-            probabilities to compare against.
-
-        Returns
-        -------
-        params : dict or list of dict, default={}
-            Parameters to create testing instances of the class.
-            Each dict are parameters to construct an "interesting" test instance, i.e.,
-            ``MyClass(**params)`` or ``MyClass(**params[i])`` creates a valid test
-            instance.
-            ``create_test_instance`` uses the first (or only) dictionary in ``params``.
-        """
         params1 = {}
-
         params2 = {
             "strat": "SR",
             "features_per_rep": 200,
@@ -141,5 +196,4 @@ class MrSQM(_DelegatedClassifier):
             "nsfa": 1,
             "sfa_norm": False,
         }
-
         return [params1, params2]

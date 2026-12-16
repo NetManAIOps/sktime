@@ -19,10 +19,12 @@ def _check_fh(fh, cutoff):
 
 
 def _check_index(index):
+    if isinstance(index, pd.PeriodIndex):
+        return index.to_timestamp()
     if not isinstance(index, pd.DatetimeIndex):
         raise NotImplementedError(
-            "`HCrystalBallForecaster` currently only supports `pd.DatetimeIndex`. "
-            "Please convert the data index to `pd.DatetimeIndex`."
+            "`HCrystalBallForecaster` currently only supports `pd.DatetimeIndex` "
+            "or `pd.PeriodIndex`. Please convert the data index."
         )
     return index
 
@@ -77,20 +79,16 @@ def _get_X_pred(X_pred, index):
     return X_pred
 
 
-def _adapt_y_pred(y_pred):
+def _adapt_y_pred(y_pred, index=None):
     """Translate wrapper prediction to sktime format.
 
-    From Dataframe to series.
-
-    Parameters
-    ----------
-    y_pred : pd.DataFrame
-
-    Returns
-    -------
-    pd.Series : Predictions in form of series
+    From DataFrame, Series, or 1D array to Series.
     """
-    return y_pred.iloc[:, 0]
+    if isinstance(y_pred, pd.DataFrame):
+        return y_pred.iloc[:, 0]
+    if isinstance(y_pred, pd.Series):
+        return y_pred
+    return pd.Series(y_pred, index=index)
 
 
 class HCrystalBallAdapter(BaseForecaster):
@@ -109,7 +107,6 @@ class HCrystalBallAdapter(BaseForecaster):
         # --------------
         "authors": "MichalChromcak",
         "maintainers": "MichalChromcak",
-        "python_dependencies": "hcrystalball",
         # estimator type
         # --------------
         "capability:exogenous": False,
@@ -139,7 +136,29 @@ class HCrystalBallAdapter(BaseForecaster):
         """
         y, X = _adapt_y_X(y, X)
         self.model_ = clone(self.model)
-        self.model_.fit(X, y)
+        if X.shape[1] == 0 and not hasattr(self.model_, "_hcb_wrapper"):
+            import numpy as np
+
+            self._use_ordinal_time = True
+            ts_index = X.index
+            self._t0 = ts_index[0]
+            self._t_scale = (
+                float((ts_index[1] - ts_index[0]).total_seconds())
+                if len(ts_index) > 1
+                else 86400.0
+            ) or 86400.0
+            t_feat = np.asarray(
+                [(ts - self._t0).total_seconds() / self._t_scale for ts in ts_index],
+                dtype=float,
+            ).reshape(-1, 1)
+            try:
+                self.model_.fit(X, y)
+                self._use_ordinal_time = False
+            except Exception:
+                self.model_.fit(t_feat, y.to_numpy(dtype=float))
+        else:
+            self._use_ordinal_time = False
+            self.model_.fit(X, y)
 
         return self
 
@@ -158,9 +177,20 @@ class HCrystalBallAdapter(BaseForecaster):
         y_pred : pd.Series
             Point predictions for the forecast
         """
-        X_pred = _get_X_pred(X, index=fh.to_absolute_index(self.cutoff))
+        pred_index = fh.to_absolute_index(self.cutoff)
+        ts_pred_index = _check_index(pred_index)
+        X_pred = _get_X_pred(X, index=ts_pred_index)
+        if getattr(self, "_use_ordinal_time", False):
+            import numpy as np
+
+            t_feat = np.asarray(
+                [(ts - self._t0).total_seconds() / self._t_scale for ts in ts_pred_index],
+                dtype=float,
+            ).reshape(-1, 1)
+            y_pred = self.model_.predict(t_feat)
+            return _adapt_y_pred(y_pred, index=pred_index)
         y_pred = self.model_.predict(X=X_pred)
-        return _adapt_y_pred(y_pred)
+        return _adapt_y_pred(y_pred, index=pred_index)
 
     @classmethod
     def get_test_params(cls, parameter_set="default"):

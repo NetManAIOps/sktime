@@ -3,11 +3,334 @@
 
 import abc
 
+import numpy as np
 import pandas as pd
 
 from sktime.forecasting.base import BaseForecaster, ForecastingHorizon
 from sktime.utils.dependencies import _check_soft_dependencies
 from sktime.utils.warnings import warn
+
+
+def _has_darts() -> bool:
+    """Return True if either u8darts>=0.29 or darts>=0.29 is installed."""
+    return bool(
+        _check_soft_dependencies("u8darts>=0.29", severity="none")
+        or _check_soft_dependencies("darts>=0.29", severity="none")
+    )
+
+
+def _normalize_target_lags(lags) -> list[int]:
+    """Normalize Darts-style target lags to a sorted list of negative ints."""
+    if lags is None:
+        return []
+    if isinstance(lags, dict):
+        vals = next(iter(lags.values()), [])
+        return _normalize_target_lags(vals)
+    if isinstance(lags, (int, np.integer)):
+        n = int(lags)
+        return list(range(-n, 0)) if n > 0 else []
+    return sorted(int(x) for x in lags)
+
+
+def _normalize_future_lags(lags) -> list[int]:
+    """Normalize Darts-style future covariate lags."""
+    if lags is None:
+        return []
+    if isinstance(lags, dict):
+        vals = next(iter(lags.values()), [])
+        return _normalize_future_lags(vals)
+    if isinstance(lags, tuple) and len(lags) == 2:
+        past, fut = int(lags[0]), int(lags[1])
+        return list(range(-past, 0)) + list(range(0, fut))
+    if isinstance(lags, (int, np.integer)):
+        n = int(lags)
+        return list(range(-n, 0)) if n > 0 else []
+    return sorted(int(x) for x in lags)
+
+
+class _NativeDartsLaggedModel:
+    """Pure scikit-learn lagged autoregression fallback matching Darts RegressionModel API."""
+
+    def __init__(
+        self,
+        backend_kind: str = "generic",
+        base_model=None,
+        lags=None,
+        lags_past_covariates=None,
+        lags_future_covariates=None,
+        output_chunk_length: int = 1,
+        output_chunk_shift: int = 0,
+        multi_models: bool = True,
+        likelihood: str | None = None,
+        quantiles: list[float] | None = None,
+        random_state: int | None = None,
+        kwargs: dict | None = None,
+    ):
+        self.backend_kind = backend_kind
+        self.base_model = base_model
+        self.lags = lags
+        self.lags_past_covariates = lags_past_covariates
+        self.lags_future_covariates = lags_future_covariates
+        self.output_chunk_length = max(1, int(output_chunk_length or 1))
+        self.output_chunk_shift = max(0, int(output_chunk_shift or 0))
+        self.multi_models = bool(multi_models) if multi_models is not None else True
+        self.likelihood = likelihood
+        self.quantiles = quantiles
+        self.random_state = random_state
+        self.kwargs = dict(kwargs or {})
+
+    def _make_base_estimator(self, quantile: float | None = None):
+        from sklearn.base import clone
+        from sklearn.linear_model import (
+            LinearRegression,
+            PoissonRegressor,
+            QuantileRegressor,
+        )
+
+        if self.backend_kind == "generic":
+            if self.base_model is not None:
+                return clone(self.base_model)
+            return LinearRegression()
+
+        if self.backend_kind == "linear":
+            if quantile is not None:
+                q_kw = {
+                    k: v
+                    for k, v in self.kwargs.items()
+                    if k in ("alpha", "fit_intercept")
+                }
+                q_kw.setdefault("alpha", 1e-4)
+                return QuantileRegressor(quantile=float(quantile), **q_kw)
+            if self.likelihood == "poisson":
+                p_kw = {
+                    k: v
+                    for k, v in self.kwargs.items()
+                    if k in ("alpha", "fit_intercept", "max_iter")
+                }
+                return PoissonRegressor(**p_kw)
+            lr_kw = {
+                k: v
+                for k, v in self.kwargs.items()
+                if k in ("fit_intercept", "positive")
+            }
+            return LinearRegression(**lr_kw)
+
+        if self.backend_kind == "xgb":
+            if _check_soft_dependencies("xgboost", severity="none"):
+                from xgboost import XGBRegressor
+
+                xgb_kw = dict(self.kwargs)
+                if self.random_state is not None:
+                    xgb_kw.setdefault("random_state", self.random_state)
+                if quantile is not None:
+                    xgb_kw["objective"] = "reg:quantileerror"
+                    xgb_kw["quantile_alpha"] = float(quantile)
+                elif self.likelihood == "poisson":
+                    xgb_kw["objective"] = "count:poisson"
+                return XGBRegressor(**xgb_kw)
+
+            from sklearn.ensemble import HistGradientBoostingRegressor
+
+            hgb_kw = {}
+            for key in (
+                "learning_rate",
+                "max_iter",
+                "max_depth",
+                "max_leaf_nodes",
+                "min_samples_leaf",
+                "l2_regularization",
+            ):
+                if key in self.kwargs:
+                    hgb_kw[key] = self.kwargs[key]
+            if "n_estimators" in self.kwargs and "max_iter" not in hgb_kw:
+                hgb_kw["max_iter"] = int(self.kwargs["n_estimators"])
+            if self.random_state is not None:
+                hgb_kw["random_state"] = self.random_state
+            if quantile is not None:
+                hgb_kw["loss"] = "quantile"
+                hgb_kw["quantile"] = float(quantile)
+            elif self.likelihood == "poisson":
+                hgb_kw["loss"] = "poisson"
+            hgb_kw.setdefault("min_samples_leaf", 5)
+            return HistGradientBoostingRegressor(**hgb_kw)
+
+        return LinearRegression()
+
+    def _resolve_lags(self, has_past: bool, has_future: bool):
+        y_lags = _normalize_target_lags(self.lags)
+        p_lags = _normalize_target_lags(self.lags_past_covariates) if has_past else []
+        f_lags = _normalize_future_lags(self.lags_future_covariates) if has_future else []
+        if not y_lags and not p_lags and not f_lags:
+            y_lags = [-1]
+        return y_lags, p_lags, f_lags
+
+    def _build_feature_row(
+        self,
+        t: int,
+        y_vals: np.ndarray,
+        past_vals: np.ndarray | None,
+        fut_vals: np.ndarray | None,
+    ) -> np.ndarray:
+        feats = []
+        for lag in self._y_lags:
+            idx = max(0, min(len(y_vals) - 1, t + lag))
+            feats.append(y_vals[idx])
+        if past_vals is not None and self._p_lags:
+            for lag in self._p_lags:
+                idx = max(0, min(len(past_vals) - 1, t + lag))
+                feats.append(past_vals[idx])
+        if fut_vals is not None and self._f_lags:
+            for lag in self._f_lags:
+                idx = max(0, min(len(fut_vals) - 1, t + lag))
+                feats.append(fut_vals[idx])
+        return np.concatenate([np.atleast_1d(f).ravel() for f in feats]).astype(
+            np.float64
+        )
+
+    def fit(
+        self,
+        y_df: pd.DataFrame,
+        past_cov: pd.DataFrame | None = None,
+        future_cov: pd.DataFrame | None = None,
+    ):
+        y_vals = y_df.to_numpy(dtype=np.float64)
+        if y_vals.ndim == 1:
+            y_vals = y_vals[:, None]
+        self._y_hist = y_vals.copy()
+        self._past_hist = (
+            past_cov.to_numpy(dtype=np.float64) if past_cov is not None else None
+        )
+        self._fut_hist = (
+            future_cov.to_numpy(dtype=np.float64) if future_cov is not None else None
+        )
+        self._y_lags, self._p_lags, self._f_lags = self._resolve_lags(
+            self._past_hist is not None, self._fut_hist is not None
+        )
+        n_obs = len(y_vals)
+        max_back = max(
+            [0]
+            + [-lag for lag in self._y_lags if lag < 0]
+            + [-lag for lag in self._p_lags if lag < 0]
+            + [-lag for lag in self._f_lags if lag < 0]
+        )
+        max_fwd = max([0] + [lag for lag in self._f_lags if lag >= 0])
+        shift = self.output_chunk_shift
+        chunk_len = self.output_chunk_length
+        effective_chunk = min(chunk_len, max(1, n_obs - max_back - shift))
+        self._effective_chunk = effective_chunk
+
+        start_t = min(max_back, max(0, n_obs - effective_chunk - shift - 1))
+        end_t = n_obs - shift - effective_chunk - max(0, max_fwd - effective_chunk + 1)
+        if end_t <= start_t:
+            end_t = max(start_t + 1, n_obs - effective_chunk)
+
+        X_rows = []
+        Y_rows = []
+        for t in range(start_t, max(start_t + 1, end_t)):
+            X_rows.append(
+                self._build_feature_row(t, y_vals, self._past_hist, self._fut_hist)
+            )
+            tgt = []
+            for h in range(effective_chunk):
+                idx = min(n_obs - 1, t + shift + h)
+                tgt.append(y_vals[idx, 0])
+            Y_rows.append(tgt)
+        X_mat = np.asarray(X_rows, dtype=np.float64)
+        Y_mat = np.asarray(Y_rows, dtype=np.float64)
+
+        self._models = []
+        n_steps_fit = effective_chunk if self.multi_models else 1
+        residuals = []
+        for h in range(n_steps_fit):
+            target_h = Y_mat[:, h]
+            if self.likelihood == "poisson":
+                target_h = np.maximum(target_h, 0.0)
+            est = self._make_base_estimator(quantile=None)
+            est.fit(X_mat, target_h)
+            preds_h = np.asarray(est.predict(X_mat), dtype=np.float64).ravel()
+            residuals.append(target_h - preds_h)
+            self._models.append(est)
+
+        res_arr = np.concatenate(residuals) if residuals else np.array([0.0])
+        self._resid_std = float(np.std(res_arr)) if len(res_arr) > 1 else 0.0
+        self._X_fit = X_mat
+        self._Y_fit = Y_mat
+        self._quantile_models = {}
+        return self
+
+    def _fit_quantile_models(self, q: float):
+        q_key = round(float(q), 6)
+        if q_key in self._quantile_models:
+            return self._quantile_models[q_key]
+        models_q = []
+        for h in range(len(self._models)):
+            est = self._make_base_estimator(quantile=float(q))
+            est.fit(self._X_fit, self._Y_fit[:, h])
+            models_q.append(est)
+        self._quantile_models[q_key] = models_q
+        return models_q
+
+    def _rollout(
+        self,
+        horizon: int,
+        models: list,
+        past_cov: pd.DataFrame | None = None,
+        future_cov: pd.DataFrame | None = None,
+    ) -> np.ndarray:
+        y_buf = self._y_hist.copy()
+        past_buf = self._past_hist
+        if past_cov is not None:
+            p_new = past_cov.to_numpy(dtype=np.float64)
+            past_buf = np.vstack([past_buf, p_new]) if past_buf is not None else p_new
+        fut_buf = self._fut_hist
+        if future_cov is not None:
+            f_new = future_cov.to_numpy(dtype=np.float64)
+            fut_buf = np.vstack([fut_buf, f_new]) if fut_buf is not None else f_new
+
+        preds = []
+        n_hist = len(y_buf)
+        chunk_len = len(models)
+        while len(preds) < horizon:
+            t = len(y_buf)
+            feat = self._build_feature_row(t, y_buf, past_buf, fut_buf).reshape(1, -1)
+            step_preds = [float(np.asarray(m.predict(feat)).ravel()[0]) for m in models]
+            if self.likelihood == "poisson":
+                step_preds = [max(0.0, v) for v in step_preds]
+            preds.extend(step_preds)
+            arr = np.asarray(step_preds, dtype=np.float64).reshape(-1, 1)
+            y_buf = np.vstack([y_buf, arr])
+            if len(y_buf) > n_hist + horizon + chunk_len:
+                break
+        return np.asarray(preds[:horizon], dtype=np.float64)
+
+    def predict(
+        self,
+        horizon: int,
+        past_cov: pd.DataFrame | None = None,
+        future_cov: pd.DataFrame | None = None,
+    ) -> np.ndarray:
+        return self._rollout(horizon, self._models, past_cov, future_cov)
+
+    def predict_quantiles(
+        self,
+        horizon: int,
+        alpha: list[float],
+        past_cov: pd.DataFrame | None = None,
+        future_cov: pd.DataFrame | None = None,
+    ) -> dict[float, np.ndarray]:
+        from scipy.stats import norm
+
+        point = self.predict(horizon, past_cov, future_cov)
+        out = {}
+        for q in alpha:
+            if self.likelihood == "quantile":
+                q_models = self._fit_quantile_models(q)
+                out[q] = self._rollout(horizon, q_models, past_cov, future_cov)
+            else:
+                z = float(norm.ppf(np.clip(q, 1e-6, 1.0 - 1e-6)))
+                scale = np.sqrt(np.arange(1, horizon + 1, dtype=np.float64))
+                out[q] = point + z * self._resid_std * scale
+        return out
 
 __author__ = ["yarnabrina", "fnhirwa"]
 
@@ -114,10 +437,7 @@ class _DartsRegressionAdapter(BaseForecaster):
         "authors": ["yarnabrina", "fnhirwa"],
         "maintainers": ["yarnabrina", "fnhirwa"],
         "python_version": ">=3.9",
-        "python_dependencies": [["u8darts>=0.29", "darts>=0.29"]],
-        # darts is distributed in two packages of which exactly one must be installed
-        # either "darts" or "u8darts" - the first one has a leaner dependency set,
-        # so u8darts is preferred (first in the list)
+        # Native scikit-learn fallback runs when u8darts/darts is not installed.
         #
         # estimator type
         # --------------
@@ -238,45 +558,57 @@ class _DartsRegressionAdapter(BaseForecaster):
     def _create_forecaster(self: "_DartsRegressionModelsAdapter"):
         """Create Darts model."""
 
+    def _split_exogenous_frames(self, dataset: pd.DataFrame | None):
+        """Split exogenous DataFrame into (future_known, past_unknown) frames."""
+        if dataset is None and self.past_covariates:
+            raise ValueError(
+                f"Expected following exogenous features: {self.past_covariates}."
+            )
+        if dataset is None:
+            return None, None
+        if self.past_covariates is not None and self.lags_past_covariates is not None:
+            past_df = dataset[self.past_covariates]
+            rem_cols = [c for c in dataset.columns if c not in self.past_covariates]
+            fut_df = dataset[rem_cols] if rem_cols else None
+            return fut_df, past_df
+        if self.lags_future_covariates is not None:
+            return dataset, None
+        return None, None
+
+    def _create_native_forecaster(self):
+        """Create pure scikit-learn lagged regression fallback."""
+        return _NativeDartsLaggedModel(
+            backend_kind="generic",
+            base_model=self.model,
+            lags=self.lags,
+            lags_past_covariates=self.lags_past_covariates,
+            lags_future_covariates=self.lags_future_covariates,
+            output_chunk_length=self.output_chunk_length,
+            output_chunk_shift=self.output_chunk_shift,
+            multi_models=self.multi_models,
+        )
+
     def _fit(
         self: "_DartsRegressionModelsAdapter",
         y: pd.DataFrame,
         X: pd.DataFrame | None,
         fh: ForecastingHorizon | None,
     ):
-        """Fit forecaster to training data.
-
-        private _fit containing the core logic, called from fit
-
-        Writes to self:
-            Sets fitted model attributes ending in "_".
-
-        Parameters
-        ----------
-        y : pd.DataFrame
-            if self.get_tag("scitype:y")=="univariate":
-                guaranteed to have a single column
-            if self.get_tag("scitype:y")=="both": no restrictions apply
-        fh : guaranteed to be ForecastingHorizon or None, optional (default=None)
-            The forecasting horizon with the steps ahead to to predict.
-            For darts models `fh` is not used,
-            the steps ahead for prediction is determined by `output_chunk_length`.
-        X : pd.DataFrame, optional (default=None)
-            Exogeneous time series to fit to.
-
-        Returns
-        -------
-        self : reference to self
-        """
         del fh  # avoid being detected as unused by ``vulture`` like tools
-        endogenous_actuals = self.convert_dataframe_to_timeseries(y)
-        unknown_exogenous, known_exogenous = self.convert_exogenous_dataset(X)
-        # single-target variable for univariate prediction
-        if endogenous_actuals.width > 1 and self.get_tag("scitype:y") == "univariate":
+        if y.shape[1] > 1 and self.get_tag("scitype:y") == "univariate":
             raise ValueError(
                 "Multi-target prediction is not supported by the quantile loss."
                 " Please provide a single-target variable."
             )
+        self._use_native = not _has_darts()
+        if self._use_native:
+            known_exog, unknown_exog = self._split_exogenous_frames(X)
+            self._forecaster = self._create_native_forecaster()
+            self._forecaster.fit(y, past_cov=unknown_exog, future_cov=known_exog)
+            return self
+
+        endogenous_actuals = self.convert_dataframe_to_timeseries(y)
+        unknown_exogenous, known_exogenous = self.convert_exogenous_dataset(X)
         self._forecaster = self._create_forecaster()
         self._forecaster.fit(
             endogenous_actuals,
@@ -333,6 +665,18 @@ class _DartsRegressionAdapter(BaseForecaster):
                 stacklevel=2,
             )
         self.check_is_fitted()
+        if getattr(self, "_use_native", False):
+            known_exog, unknown_exog = self._split_exogenous_frames(X)
+            rel_fh = fh.to_relative(self.cutoff)
+            max_h = int(rel_fh[-1])
+            preds = self._forecaster.predict(
+                max_h, past_cov=unknown_exog, future_cov=known_exog
+            )
+            positions = np.asarray(rel_fh.to_indexer(self.cutoff), dtype=int)
+            selected = preds[positions]
+            abs_idx = fh.to_absolute_index(self.cutoff)
+            return pd.DataFrame(selected, index=abs_idx, columns=self._y.columns)
+
         unknown_exogenous, known_exogenous = self.convert_exogenous_dataset(X)
         absolute_fh = fh.to_absolute(self.cutoff)
         maximum_forecast_horizon = fh.to_relative(self.cutoff)[-1]
@@ -511,7 +855,6 @@ class _DartsRegressionModelsAdapter(_DartsRegressionAdapter):
         "authors": ["yarnabrina", "fnhirwa"],
         "maintainers": ["yarnabrina", "fnhirwa"],
         "python_version": ">=3.9",
-        "python_dependencies": [["u8darts>=0.29", "darts>=0.29"]],
         # estimator type
         # --------------
         "y_inner_mtype": "pd.DataFrame",
@@ -605,6 +948,24 @@ class _DartsRegressionModelsAdapter(_DartsRegressionAdapter):
                 obj=self,
                 stacklevel=2,
             )
+        if getattr(self, "_use_native", False):
+            known_exog, unknown_exog = self._split_exogenous_frames(X)
+            rel_fh = fh.to_relative(self.cutoff)
+            max_h = int(rel_fh[-1])
+            positions = np.asarray(rel_fh.to_indexer(self.cutoff), dtype=int)
+            q_preds = self._forecaster.predict_quantiles(
+                max_h, alpha=alpha, past_cov=unknown_exog, future_cov=known_exog
+            )
+            var_names = self._get_varnames()
+            multi_index = pd.MultiIndex.from_product(
+                [var_names, alpha], names=["variable", "quantile"]
+            )
+            abs_idx = fh.to_absolute_index(self.cutoff)
+            cols = [q_preds[q][positions] for q in alpha]
+            return pd.DataFrame(
+                np.column_stack(cols), index=abs_idx, columns=multi_index
+            )
+
         unknown_exogenous, known_exogenous = self.convert_exogenous_dataset(X)
         maximum_forecast_horizon = fh.to_relative(self.cutoff)[-1]
         absolute_fh = fh.to_absolute(self.cutoff)

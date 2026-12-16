@@ -8,6 +8,93 @@ from sktime.transformations.panel.signature_based._rescaling import (
     _rescale_signature,
 )
 from sktime.transformations.panel.signature_based._window import _window_getter
+from sktime.utils.dependencies import _check_soft_dependencies
+
+
+def _stream2sig_numpy(path: np.ndarray, depth: int) -> np.ndarray:
+    """Compute exact truncated path signature via Chen's identity (pure NumPy).
+
+    Matches ``esig.stream2sig(path, depth)[1:]`` (levels 1..depth).
+    """
+    path = np.asarray(path, dtype=np.float64)
+    if path.ndim != 2:
+        path = path.reshape(-1, 1)
+    n_steps, dim = path.shape
+    depth = int(depth)
+    levels = [np.zeros(dim**k, dtype=np.float64) for k in range(1, depth + 1)]
+    if n_steps < 2:
+        return np.concatenate(levels)
+    diffs = np.diff(path, axis=0)
+    for delta in diffs:
+        seg = [delta]
+        for k in range(2, depth + 1):
+            seg.append(np.outer(seg[-1], delta).ravel() / k)
+        for k in range(depth, 0, -1):
+            acc = levels[k - 1] + seg[k - 1]
+            for j in range(1, k):
+                acc = acc + np.outer(levels[j - 1], seg[k - j - 1]).ravel()
+            levels[k - 1] = acc
+    return np.concatenate(levels)
+
+
+def _tensor_mul_trunc(a: list[np.ndarray], b: list[np.ndarray], depth: int) -> list[np.ndarray]:
+    """Multiply two zero-constant-term truncated tensor series up to ``depth``."""
+    out = [np.zeros_like(a[k]) for k in range(depth)]
+    for i in range(1, depth):
+        for j in range(1, depth - i + 1):
+            out[i + j - 1] += np.outer(a[i - 1], b[j - 1]).ravel()
+    return out
+
+
+def _lyndon_words(dim: int, max_len: int) -> list[tuple[int, ...]]:
+    """Generate Lyndon words over alphabet {0..dim-1} up to length max_len."""
+    words = []
+    w = [-1]
+    while w:
+        w[-1] += 1
+        m = len(w)
+        if m <= max_len:
+            words.append(tuple(w))
+        while len(w) < max_len:
+            w.append(w[-m])
+        while w and w[-1] == dim - 1:
+            w.pop()
+    words.sort(key=lambda t: (len(t), t))
+    return words
+
+
+def _stream2logsig_numpy(path: np.ndarray, depth: int) -> np.ndarray:
+    """Compute truncated log-signature projected onto Lyndon basis (pure NumPy)."""
+    path = np.asarray(path, dtype=np.float64)
+    if path.ndim != 2:
+        path = path.reshape(-1, 1)
+    dim = path.shape[1]
+    depth = int(depth)
+    sig_flat = _stream2sig_numpy(path, depth)
+    levels = []
+    pos = 0
+    for k in range(1, depth + 1):
+        sz = dim**k
+        levels.append(sig_flat[pos : pos + sz])
+        pos += sz
+    # log(1 + S) = sum_{r=1..depth} (-1)^(r-1) / r * S^{tensor r}
+    log_levels = [lvl.copy() for lvl in levels]
+    power = levels
+    for r in range(2, depth + 1):
+        power = _tensor_mul_trunc(power, levels, depth)
+        coeff = ((-1.0) ** (r - 1)) / r
+        for k in range(r - 1, depth):
+            log_levels[k] += coeff * power[k]
+    # Extract Lyndon-word coordinates from the truncated tensor logarithm
+    lyndon = _lyndon_words(dim, depth)
+    coords = []
+    for word in lyndon:
+        k = len(word)
+        idx = 0
+        for ch in word:
+            idx = idx * dim + ch
+        coords.append(log_levels[k - 1][idx])
+    return np.asarray(coords, dtype=np.float64)
 
 
 class _WindowSignatureTransform(BaseTransformer):
@@ -33,7 +120,6 @@ class _WindowSignatureTransform(BaseTransformer):
         "X_inner_mtype": "numpy3D",  # which mtypes do _fit/_predict support for X?
         "y_inner_mtype": "None",  # which mtypes do _fit/_predict support for X?
         "fit_is_empty": True,
-        "python_dependencies": "esig",
     }
 
     def __init__(
@@ -62,11 +148,6 @@ class _WindowSignatureTransform(BaseTransformer):
         )
 
     def _transform(self, X, y=None):
-        import esig
-
-        if self.backend == "iisignature":
-            esig.set_backend("iisignature")
-
         depth = self.sig_depth
         data = np.swapaxes(X, 1, 2)
 
@@ -74,16 +155,34 @@ class _WindowSignatureTransform(BaseTransformer):
         if self.rescaling == "pre":
             data = _rescale_path(data, depth)
 
-        # Prepare for signature computation
-        if self.sig_tfm == "signature":
+        use_esig = self.backend != "numpy" and _check_soft_dependencies(
+            "esig", severity="none"
+        )
+        if use_esig:
+            import esig
 
-            def transform(x):
-                return esig.stream2sig(x, depth)[1:].reshape(-1, 1)
+            if self.backend == "iisignature":
+                esig.set_backend("iisignature")
 
+            if self.sig_tfm == "signature":
+
+                def transform(x):
+                    return esig.stream2sig(x, depth)[1:].reshape(-1, 1)
+
+            else:
+
+                def transform(x):
+                    return esig.stream2logsig(x, depth).reshape(1, -1)
         else:
+            if self.sig_tfm == "signature":
 
-            def transform(x):
-                return esig.stream2logsig(x, depth).reshape(1, -1)
+                def transform(x):
+                    return _stream2sig_numpy(x, depth).reshape(-1, 1)
+
+            else:
+
+                def transform(x):
+                    return _stream2logsig_numpy(x, depth).reshape(1, -1)
 
         length = data.shape[1]
 

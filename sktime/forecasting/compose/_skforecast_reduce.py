@@ -130,8 +130,8 @@ class SkforecastAutoreg(BaseForecaster):
         "capability:pred_int": True,
         "capability:pred_int:insample": False,
         "capability:categorical_in_X": True,
-        "python_version": ">=3.8,<3.13",
-        "python_dependencies": ["skforecast<0.14,>=0.12.1"],
+        "python_version": ">=3.8",
+        "python_dependencies": ["skforecast>=0.12.1"],
     }
 
     def __init__(
@@ -176,19 +176,35 @@ class SkforecastAutoreg(BaseForecaster):
             self._transformer_exog = clone(self.transformer_exog)
 
     def _create_forecaster(self: "SkforecastAutoreg"):
-        """Create ``skforecast.ForecasterAutoreg.ForecasterAutoreg`` model."""
-        from skforecast.ForecasterAutoreg import ForecasterAutoreg
+        """Create skforecast autoregressive forecaster across skforecast versions."""
+        try:
+            from skforecast.ForecasterAutoreg import ForecasterAutoreg
 
-        return ForecasterAutoreg(
-            self._regressor,
-            self.lags,
-            transformer_y=self._transformer_y,
-            transformer_exog=self._transformer_exog,
-            weight_func=self.weight_func,
-            differentiation=self.differentiation,
-            fit_kwargs=self.fit_kwargs,
-            binner_kwargs=self.binner_kwargs,
-        )
+            self._is_skforecast_recursive = False
+            return ForecasterAutoreg(
+                self._regressor,
+                self.lags,
+                transformer_y=self._transformer_y,
+                transformer_exog=self._transformer_exog,
+                weight_func=self.weight_func,
+                differentiation=self.differentiation,
+                fit_kwargs=self.fit_kwargs,
+                binner_kwargs=self.binner_kwargs,
+            )
+        except ImportError:
+            from skforecast.recursive import ForecasterRecursive
+
+            self._is_skforecast_recursive = True
+            return ForecasterRecursive(
+                self._regressor,
+                lags=self.lags,
+                transformer_y=self._transformer_y,
+                transformer_exog=self._transformer_exog,
+                weight_func=self.weight_func,
+                differentiation=self.differentiation,
+                fit_kwargs=self.fit_kwargs,
+                binner_kwargs=self.binner_kwargs,
+            )
 
     @staticmethod
     def _coerce_column_names(X: pd.DataFrame | None):
@@ -290,7 +306,14 @@ class SkforecastAutoreg(BaseForecaster):
         y_new = self._make_index_compatible(y, "y")
         X_new = self._make_index_compatible(X, "X")
 
-        self._forecaster.fit(y_new, exog=self._coerce_column_names(X_new))
+        if getattr(self, "_is_skforecast_recursive", False):
+            self._forecaster.fit(
+                y_new,
+                exog=self._coerce_column_names(X_new),
+                store_in_sample_residuals=True,
+            )
+        else:
+            self._forecaster.fit(y_new, exog=self._coerce_column_names(X_new))
 
         return self
 

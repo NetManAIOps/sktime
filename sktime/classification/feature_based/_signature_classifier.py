@@ -95,7 +95,6 @@ class SignatureClassifier(BaseClassifier):
         # --------------
         "authors": "jambo6",
         "maintainers": "jambo6",
-        "python_dependencies": ["esig"],
         # estimator type
         # --------------
         "capability:multivariate": True,
