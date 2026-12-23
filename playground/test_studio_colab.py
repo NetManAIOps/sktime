@@ -452,7 +452,7 @@ class PlaygroundHttpEndpointsTests(unittest.TestCase):
             status, ct, body = self._get(route)
             self.assertEqual(status, 200, route)
             self.assertIn("text/html", ct)
-            self.assertIn(b"Time series cases, ready to run.", body)
+            self.assertIn(b"Time series intelligence, verified and agent-ready.", body)
         st_j, ct_j, body_j = self._get("/cases/cases.json")
         self.assertEqual(st_j, 200)
         self.assertIn("application/json", ct_j)

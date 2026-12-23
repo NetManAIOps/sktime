@@ -1212,34 +1212,58 @@ def build_html() -> None:
 
     OUT_JSON.write_text(json.dumps(cases, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
 
-    # Stats bar (no lecture numbering)
-    deep_count = sum(1 for c in cases if c["has_deep_link"])
+    # Read live verified benchmark summary stats (zero case counts shown on homepage)
+    bench_state_path = REPO_ROOT / "playground" / "benchmark" / "state.json"
+    bench_summary = {
+        "algorithms_total": 327,
+        "algorithms_run": 315,
+        "algorithms_run_pct": 96.3,
+        "entries": 910,
+        "reproduced": 839,
+        "reproduced_pct": 92.2,
+    }
+    if bench_state_path.is_file():
+        bench_summary.update(json.loads(bench_state_path.read_text(encoding="utf-8")).get("summary", {}))
+
+    algo_total = int(bench_summary["algorithms_total"])
+    algo_run = int(bench_summary["algorithms_run"])
+    cov_pct = bench_summary["algorithms_run_pct"]
+    claims_total = int(bench_summary["entries"])
+    reproduced = int(bench_summary["reproduced"])
+    verified_pct = bench_summary["reproduced_pct"]
+
     stats_html = (
-        f'<div class="stat"><div class="num">{len(cases)}</div><div class="lbl">Case Studies</div></div>'
-        f'<div class="stat"><div class="num">{len(TASK_ORDER)}</div><div class="lbl">Task Domains</div></div>'
-        f'<div class="stat"><div class="num">{deep_count}</div><div class="lbl">Studio 1:1 Links</div></div>'
-        f'<a class="stat" href="benchmark/"><div class="num">910</div><div class="lbl">Benchmark Claims →</div></a>'
-        f'<div class="stat"><div class="num">~20s</div><div class="lbl">Free Colab</div></div>'
+        f'<div class="stat"><div class="num">{algo_total}</div>'
+        f'<div class="lbl">Algorithms</div>'
+        f'<div class="sub-lbl">Statistical · Deep · Foundation</div></div>'
+        f'<div class="stat"><div class="num">6</div>'
+        f'<div class="lbl">Core Task Families</div>'
+        f'<div class="sub-lbl">Forecast · AD · Cls · Reg · Clust · Causal</div></div>'
+        f'<a class="stat" href="benchmark/"><div class="num accent">{verified_pct}%</div>'
+        f'<div class="lbl">Claims Verified →</div>'
+        f'<div class="sub-lbl">{reproduced} / {claims_total} paper runs reproduced</div></a>'
+        f'<a class="stat" href="benchmark/"><div class="num">{cov_pct}%</div>'
+        f'<div class="lbl">Catalog Benchmarked →</div>'
+        f'<div class="sub-lbl">{algo_run} / {algo_total} algorithms covered</div></a>'
+        f'<div class="stat"><div class="num">AI-Native</div>'
+        f'<div class="lbl">Agent-Ready CLI</div>'
+        f'<div class="sub-lbl">.agent/skills · JSON CLI · Sandbox</div></div>'
     )
 
-    # Task tabs
-    task_counts: dict[str, int] = {}
-    for c in cases:
-        task_counts[c["task_key"]] = task_counts.get(c["task_key"], 0) + 1
-    tabs_parts = [
-        f'<button type="button" class="tab active" data-task="all">All<span class="cnt">{len(cases)}</span></button>'
-    ]
+    # Task tabs (no case counts so visitors never confuse examples with catalog size)
+    present_tasks = {c["task_key"] for c in cases}
+    tabs_parts = ['<button type="button" class="tab active" data-task="all">All</button>']
     for tk in TASK_ORDER:
-        if task_counts.get(tk):
+        if tk in present_tasks:
             tlbl, tcol = TASK_META[tk]
             tabs_parts.append(
                 f'<button type="button" class="tab" data-task="{tk}">'
                 f'<span class="dot" style="background:{tcol}"></span>'
-                f'{html.escape(tlbl)}<span class="cnt">{task_counts[tk]}</span></button>'
+                f'{html.escape(tlbl)}</button>'
             )
     tabs_html = "".join(tabs_parts)
 
-    # Gallery grouped by task domain (zero lecture numbering)
+    # Gallery grouped by task domain (zero lecture numbers, zero case counts)
     gallery_parts = []
     for tk in TASK_ORDER:
         group_cases = [c for c in cases if c["task_key"] == tk]
@@ -1262,7 +1286,7 @@ def build_html() -> None:
                 f'<span class="task-dot-wrap"><span class="dot" style="background:{c["task_color"]}"></span>{html.escape(c["task_label"])}</span>'
                 f'{studio_tag}'
                 f'</div>'
-                f'<h3 class="card-title">{html.escape(c["short_title"])}</h3>'
+                f'<h4 class="card-title">{html.escape(c["short_title"])}</h4>'
                 f'<p class="card-desc">{html.escape(c["summary"])}</p>'
                 f'<div class="card-kv" title="{html.escape(c["dataset_summary"])}">{html.escape(c["dataset_summary"])}</div>'
                 f'</div>'
@@ -1272,13 +1296,11 @@ def build_html() -> None:
                 f'</div>'
                 f'</article>'
             )
-        cnt_lbl = f"{len(group_cases)} case" if len(group_cases) == 1 else f"{len(group_cases)} cases"
         gallery_parts.append(
             f'<section class="task-group" data-task="{tk}">'
             f'<div class="task-head"><div class="task-head-left">'
             f'<span class="dot" style="background:{tcol};width:8px;height:8px;"></span>'
-            f'<h2>{html.escape(TASK_SECTION_TITLES[tk])}</h2></div>'
-            f'<span class="task-meta">{cnt_lbl}</span></div>'
+            f'<h3>{html.escape(TASK_SECTION_TITLES[tk])}</h3></div></div>'
             f'<div class="grid">{"".join(cards_html)}</div>'
             f'</section>'
         )
@@ -1288,9 +1310,13 @@ def build_html() -> None:
     out = (
         tpl.replace("<!--CASES:STATS-->", stats_html)
         .replace("<!--CASES:TABS-->", tabs_html)
-        .replace("<!--CASES:SHOWING-->", f"Showing {len(cases)} of {len(cases)} cases")
         .replace("<!--CASES:GALLERY-->", "".join(gallery_parts))
         .replace("<!--CASES:GENERATED-->", generated)
+        .replace("<!--BENCH:ALGO_TOTAL-->", str(algo_total))
+        .replace("<!--BENCH:ALGO_RUN-->", str(algo_run))
+        .replace("<!--BENCH:COV_PCT-->", str(cov_pct))
+        .replace("<!--BENCH:CLAIMS_TOTAL-->", str(claims_total))
+        .replace("<!--BENCH:VERIFIED_PCT-->", str(verified_pct))
         .replace("<!--CASES:JSON-->", json.dumps(cases, ensure_ascii=False).replace("</", "<\\/"))
     )
     OUT_HTML.write_text(out, encoding="utf-8")

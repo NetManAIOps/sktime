@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>LibraryTS · Interactive Case Studies &amp; Time Series Sandbox</title>
-<meta name="description" content="LibraryTS Time Series Sandbox — 36 interactive visual case studies with 1-click Google Colab + Playground Studio notebooks, plus a 910-claim reproducibility benchmark leaderboard." />
+<title>LibraryTS · AI-Native Time Series Sandbox</title>
+<meta name="description" content="LibraryTS — AI-native Time Series Sandbox unifying 327 algorithms across 6 core tasks with 92.2% paper-verified reproducibility, coding-agent CLI/skills, and interactive Google Colab case studies." />
 <style>
   :root {
     --bg: #ffffff;
@@ -45,7 +45,7 @@
   .topbar .wrap { display: flex; align-items: center; height: 56px; gap: 16px; }
   .brand { display: flex; align-items: baseline; gap: 10px; font-weight: 600; letter-spacing: -.01em; }
   .brand .mark { width: 10px; height: 10px; border-radius: 3px; background: var(--text); align-self: center; }
-  .brand .sub { color: var(--text-3); font-weight: 400; }
+  .brand .sub { color: var(--text-3); font-weight: 400; font-size: 13.5px; }
   .topbar .right { margin-left: auto; display: flex; align-items: center; gap: 22px; color: var(--text-2); font-size: 13px; }
   .topbar .right a:hover { color: var(--text); }
   .topbar .right a.bench-link {
@@ -67,9 +67,10 @@
   }
   .hero h1 {
     font-size: 46px; font-weight: 500; letter-spacing: -.025em; line-height: 1.12;
-    max-width: 720px;
+    max-width: 780px;
   }
-  .hero p { margin-top: 16px; color: var(--text-2); max-width: 680px; font-size: 16px; }
+  .hero p { margin-top: 16px; color: var(--text-2); max-width: 740px; font-size: 16px; }
+  .hero p strong { color: var(--text); font-weight: 500; }
   .hero-actions { margin-top: 26px; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
   .btn {
     display: inline-flex; align-items: center; justify-content: center; gap: 8px;
@@ -94,7 +95,59 @@
   a.stat { transition: background .12s ease; }
   a.stat:hover .num { color: var(--green); }
   .stat .num { font-size: 28px; font-weight: 500; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
-  .stat .lbl { margin-top: 4px; font-size: 11.5px; letter-spacing: .09em; text-transform: uppercase; color: var(--text-3); }
+  .stat .num.accent { color: var(--green); }
+  .stat .lbl { margin-top: 4px; font-size: 11px; font-weight: 600; letter-spacing: .09em; text-transform: uppercase; color: var(--text-3); }
+  .stat .sub-lbl { margin-top: 3px; font-size: 12px; color: var(--text-2); }
+
+  /* ---------- pillars & ai-native strip ---------- */
+  .pillars-section { padding: 36px 0 40px; border-bottom: 1px solid var(--hairline); }
+  .pillars { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }
+  .pillar {
+    padding: 20px 20px 18px; border: 1px solid var(--hairline); border-radius: 10px;
+    background: var(--surface); display: flex; flex-direction: column; gap: 8px;
+  }
+  .pillar-kicker {
+    font-family: var(--mono); font-size: 11px; font-weight: 600; letter-spacing: .08em;
+    text-transform: uppercase; color: var(--text-3); display: flex; align-items: center; gap: 7px;
+  }
+  .pillar h3 { font-size: 15.5px; font-weight: 600; letter-spacing: -.01em; color: var(--text); }
+  .pillar p { font-size: 13.5px; color: var(--text-2); line-height: 1.55; }
+  .pillar code {
+    font-family: var(--mono); font-size: 12px; background: var(--code-bg);
+    padding: 1px 5px; border-radius: 4px; color: var(--text);
+  }
+  .pillar-link {
+    margin-top: auto; padding-top: 6px; font-size: 12.5px; font-weight: 500; color: var(--text);
+    display: inline-flex; align-items: center; gap: 4px;
+  }
+  .pillar-link:hover { color: var(--green); }
+
+  .agent-bar {
+    margin-top: 16px; display: flex; align-items: center; justify-content: space-between; gap: 14px;
+    flex-wrap: wrap; padding: 12px 16px; border: 1px solid var(--hairline); border-radius: 10px;
+    background: #fff;
+  }
+  .agent-bar-left { display: flex; align-items: center; gap: 10px; min-width: 0; flex-wrap: wrap; }
+  .agent-tag {
+    font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase;
+    color: var(--green); background: rgba(16, 163, 127, .08); border: 1px solid rgba(16, 163, 127, .22);
+    padding: 2px 8px; border-radius: 999px; white-space: nowrap;
+  }
+  .agent-cmd {
+    font-family: var(--mono); font-size: 12.5px; color: var(--text);
+    overflow-x: auto; white-space: nowrap;
+  }
+  .copy-inline {
+    border: 1px solid var(--hairline); background: #fff; border-radius: 6px;
+    font-size: 11.5px; color: var(--text-2); padding: 4px 10px; cursor: pointer;
+    font-family: inherit; font-weight: 500; flex: none;
+  }
+  .copy-inline:hover { color: var(--text); border-color: var(--text-3); background: var(--hover); }
+
+  /* ---------- showcase header ---------- */
+  .cases-intro { padding: 46px 0 18px; }
+  .cases-intro h2 { font-size: 26px; font-weight: 500; letter-spacing: -.018em; line-height: 1.2; }
+  .cases-intro p { margin-top: 8px; color: var(--text-2); max-width: 720px; font-size: 14.5px; }
 
   /* ---------- task tabs ---------- */
   .tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--hairline); overflow-x: auto; }
@@ -106,7 +159,6 @@
   }
   .tab:hover { color: var(--text); }
   .tab.active { color: var(--text); border-bottom-color: var(--text); font-weight: 500; }
-  .tab .cnt { color: var(--text-3); font-size: 11.5px; font-variant-numeric: tabular-nums; }
 
   /* ---------- toolbar ---------- */
   .toolbar {
@@ -114,22 +166,21 @@
     flex-wrap: wrap; padding: 22px 0 16px;
   }
   .filter {
-    width: 320px; max-width: 100%; padding: 8px 12px; font: inherit; font-size: 13px;
+    width: 340px; max-width: 100%; padding: 8px 12px; font: inherit; font-size: 13px;
     border: 1px solid var(--hairline); border-radius: 8px; outline: none; background: #fff;
   }
   .filter:focus { border-color: var(--text-3); }
-  .showing { font-size: 12.5px; color: var(--text-3); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .hint-meta { font-size: 12.5px; color: var(--text-3); }
 
   /* ---------- task group header ---------- */
   .task-group { padding: 8px 0 34px; }
   .task-group[hidden] { display: none; }
   .task-head {
-    display: flex; align-items: baseline; justify-content: space-between; gap: 14px;
+    display: flex; align-items: center; justify-content: space-between; gap: 14px;
     padding-bottom: 12px; margin-bottom: 18px; border-bottom: 1px solid var(--hairline-2);
   }
   .task-head-left { display: flex; align-items: center; gap: 9px; }
-  .task-head h2 { font-size: 18px; font-weight: 500; letter-spacing: -.01em; }
-  .task-head .task-meta { font-size: 12.5px; color: var(--text-3); font-variant-numeric: tabular-nums; }
+  .task-head h3 { font-size: 18px; font-weight: 500; letter-spacing: -.01em; }
 
   /* ---------- case cards grid ---------- */
   .grid {
@@ -239,10 +290,8 @@
     display: grid; grid-template-columns: 1fr 1fr; gap: 16px 22px;
     padding: 16px; border: 1px solid var(--hairline); border-radius: 8px; background: var(--surface);
   }
-  .detail-grid .full { grid-column: 1 / -1; }
   .kv-label { font-size: 10.5px; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; color: var(--text-3); margin-bottom: 4px; }
   .kv { font-size: 13px; color: var(--text); font-family: var(--mono); word-break: break-word; }
-  .kv.plain { font-family: inherit; color: var(--text-2); }
   .cmd-wrap { position: relative; }
   .cmd {
     background: var(--code-bg); border: 1px solid var(--hairline); border-radius: 8px;
@@ -267,6 +316,7 @@
 
   @media (max-width: 980px) {
     .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .pillars { grid-template-columns: 1fr; }
     .stats { grid-template-columns: repeat(3, 1fr); }
   }
   @media (max-width: 680px) {
@@ -284,9 +334,10 @@
 
 <header class="topbar">
   <div class="wrap">
-    <a class="brand" href="./"><span class="mark"></span>LibraryTS <span class="sub">case studies</span></a>
+    <a class="brand" href="./"><span class="mark"></span>LibraryTS <span class="sub">Time Series Sandbox</span></a>
     <nav class="right">
       <a class="bench-link" href="benchmark/"><span class="dot" style="background:var(--green)"></span>Benchmark Leaderboard</a>
+      <a class="hide-sm" href="#cases">Case Studies</a>
       <a class="hide-sm" href="course/">Course Hub</a>
       <a class="hide-sm" href="https://github.com/NetManAIOps/libraryts" target="_blank" rel="noopener">GitHub</a>
       <a class="pill-cta" href="https://colab.research.google.com/github/NetManAIOps/libraryts/blob/main/examples/course/00_LibraryTS_Studio_Colab.ipynb" target="_blank" rel="noopener">Studio (Colab) →</a>
@@ -296,23 +347,61 @@
 
 <main class="wrap">
   <section class="hero">
-    <div class="eyebrow">LibraryTS · Time Series Sandbox</div>
-    <h1>Time series cases, ready to run.</h1>
-    <p>36 interactive case studies across forecasting, anomaly &amp; change-point detection, classification, clustering, causal discovery, distances, and decomposition — each backed by built-in <span style="font-family:var(--mono);font-size:13.5px;">sktime.datasets</span> loaders, preview figures, runnable code, and 1-click Google Colab + Playground Studio notebooks.</p>
+    <div class="eyebrow">NetManAIOps · AI-Native Time Series Sandbox</div>
+    <h1>Time series intelligence, verified and agent-ready.</h1>
+    <p><strong>LibraryTS</strong> turns the <span style="font-family:var(--mono);font-size:13.5px;">sktime</span> ecosystem into a unified, reproducible time-series sandbox spanning <strong><!--BENCH:ALGO_TOTAL--> algorithms</strong> across <strong>6 core tasks</strong> — forecasting, anomaly &amp; change-point detection, classification, regression, clustering, and causal discovery. Built to be <strong>AI-native</strong> for coding agents via structured skills and a single-line JSON CLI, backed by a paper-verified benchmark (<strong><!--BENCH:VERIFIED_PCT-->%</strong> of <!--BENCH:CLAIMS_TOTAL--> claims reproduced) and an interactive Web Playground Studio.</p>
     <div class="hero-actions">
       <a class="btn btn-primary" href="https://colab.research.google.com/github/NetManAIOps/libraryts/blob/main/examples/course/00_LibraryTS_Studio_Colab.ipynb" target="_blank" rel="noopener">Launch Playground Studio (Colab) →</a>
-      <a class="btn btn-bench" href="benchmark/"><span class="dot" style="background:var(--green)"></span>Benchmark Leaderboard (910 Claims) →</a>
-      <a class="btn btn-outline" href="https://github.com/NetManAIOps/libraryts" target="_blank" rel="noopener">GitHub Repository ↗</a>
+      <a class="btn btn-bench" href="benchmark/"><span class="dot" style="background:var(--green)"></span>Benchmark Leaderboard (<!--BENCH:VERIFIED_PCT-->% Verified) →</a>
+      <a class="btn btn-outline" href="#cases">Explore Case Studies ↓</a>
+      <a class="btn btn-outline" href="https://github.com/NetManAIOps/libraryts" target="_blank" rel="noopener">GitHub ↗</a>
     </div>
   </section>
 
   <section class="stats"><!--CASES:STATS--></section>
 
-  <nav class="tabs" id="taskTabs" aria-label="Filter by task"><!--CASES:TABS--></nav>
+  <section class="pillars-section" aria-label="LibraryTS capabilities">
+    <div class="pillars">
+      <div class="pillar">
+        <div class="pillar-kicker"><span class="dot" style="background:var(--blue)"></span>01 · Unified 6-Task Engine</div>
+        <h3><!--BENCH:ALGO_TOTAL--> algorithms, one contract.</h3>
+        <p>Run statistical models, native deep <code>LibraryTS-AD</code> detectors, <code>TSLib</code> forecasters, and zero-shot foundation models (<code>Chronos-Bolt</code>, <code>MOMENT</code>, <code>TTM</code>) through one consistent Python API, CLI, or interactive Studio.</p>
+        <a class="pillar-link" href="#cases">Browse interactive examples ↓</a>
+      </div>
+      <div class="pillar">
+        <div class="pillar-kicker"><span class="dot" style="background:var(--green)"></span>02 · Paper-Verified Reproducibility</div>
+        <h3><!--BENCH:VERIFIED_PCT-->% of <!--BENCH:CLAIMS_TOTAL--> paper claims reproduced.</h3>
+        <p><!--BENCH:ALGO_RUN--> / <!--BENCH:ALGO_TOTAL--> catalog algorithms (<!--BENCH:COV_PCT-->%) benchmarked across all 6 tasks — every claim ships with exact citations, protocols, and one-line <code>libraryts</code> train + run commands.</p>
+        <a class="pillar-link" href="benchmark/">Inspect Benchmark Leaderboard →</a>
+      </div>
+      <div class="pillar">
+        <div class="pillar-kicker"><span class="dot" style="background:var(--violet)"></span>03 · AI-Native for Coding Agents</div>
+        <h3>Built for autonomous agent workflows.</h3>
+        <p>First-class support for coding agents (OpenClaw, Claude Code, Codex, Antigravity) with <code>.agent/skills/</code>, a zero-server JSON-envelope CLI (<code>ls</code>, <code>train</code>, <code>run</code>, <code>fork</code>, <code>check</code>), and cloud E2B sandboxes.</p>
+        <a class="pillar-link" href="https://github.com/NetManAIOps/libraryts/blob/main/.agent/skills/libraryts-api/SKILL.md" target="_blank" rel="noopener">Read Agent CLI Skill →</a>
+      </div>
+    </div>
+
+    <div class="agent-bar">
+      <div class="agent-bar-left">
+        <span class="agent-tag">AI-Native CLI</span>
+        <code class="agent-cmd" id="agentCliCmd">libraryts ls algorithms --task forecasting &amp;&amp; libraryts run --task forecasting --dataset airline --algorithm DLinearForecaster --compact</code>
+      </div>
+      <button type="button" class="copy-inline" id="copyAgentCli">Copy</button>
+    </div>
+  </section>
+
+  <section class="cases-intro" id="cases">
+    <div class="eyebrow">Selected Interactive Examples · Free Google Colab &amp; Playground Studio</div>
+    <h2>Interactive case studies</h2>
+    <p>A curated selection of visual, runnable workflows highlighting representative tasks across the <!--BENCH:ALGO_TOTAL-->-algorithm LibraryTS catalog. Click any card to inspect its figure, dataset, parameters, and code — or launch it directly in free Google Colab and Playground Studio.</p>
+  </section>
+
+  <nav class="tabs" id="taskTabs" aria-label="Filter examples by task"><!--CASES:TABS--></nav>
 
   <div class="toolbar">
-    <input class="filter" id="searchInput" type="search" placeholder="Filter by title, algorithm, dataset, parameter..." autocomplete="off" aria-label="Search case studies" />
-    <span class="showing" id="showingCount"><!--CASES:SHOWING--></span>
+    <input class="filter" id="searchInput" type="search" placeholder="Filter examples by algorithm, dataset, topic..." autocomplete="off" aria-label="Search case studies" />
+    <span class="hint-meta">Click any card for figure, parameters &amp; code · or launch Colab directly</span>
   </div>
 
   <div id="gallery"><!--CASES:GALLERY--></div>
@@ -322,10 +411,11 @@
   </div>
 
   <footer>
-    Built by LibraryTS · <!--CASES:GENERATED--> · built-in datasets under
-    <code>sktime/datasets/data/</code> ·
+    Built by LibraryTS (NetManAIOps) · <!--CASES:GENERATED--> ·
     <a href="benchmark/" style="border-bottom:1px solid var(--hairline);">Benchmark Leaderboard</a> ·
-    rebuild with <code>python playground/cases/build_cases.py</code>
+    <a href="course/" style="border-bottom:1px solid var(--hairline);">Course Hub</a> ·
+    <a href="https://github.com/NetManAIOps/libraryts" target="_blank" rel="noopener" style="border-bottom:1px solid var(--hairline);">GitHub</a> ·
+    built-in datasets under <code>sktime/datasets/data/</code>
   </footer>
 </main>
 
@@ -337,8 +427,8 @@
         <span class="modal-title" id="modalTitle"></span>
       </div>
       <div class="modal-nav">
-        <button type="button" class="icon-btn" id="mPrev" title="Previous case (←)">‹</button>
-        <button type="button" class="icon-btn" id="mNext" title="Next case (→)">›</button>
+        <button type="button" class="icon-btn" id="mPrev" title="Previous example (←)">‹</button>
+        <button type="button" class="icon-btn" id="mNext" title="Next example (→)">›</button>
         <button type="button" class="icon-btn" id="mClose" title="Close (Esc)">×</button>
       </div>
     </div>
@@ -376,7 +466,7 @@
         <a class="btn btn-primary" id="mColab" href="#" target="_blank" rel="noopener">Open in Google Colab →</a>
         <a class="btn btn-outline" id="mGithub" href="#" target="_blank" rel="noopener">View .ipynb on GitHub</a>
       </div>
-      <span class="showing" id="mIndex"></span>
+      <span class="hint-meta">Use ← / → to browse</span>
     </div>
   </div>
 </div>
@@ -397,7 +487,6 @@
   var searchInput = document.getElementById("searchInput");
   var groups = Array.prototype.slice.call(document.querySelectorAll(".task-group"));
   var cards = Array.prototype.slice.call(document.querySelectorAll(".card"));
-  var showingEl = document.getElementById("showingCount");
   var emptyEl = document.getElementById("emptyState");
 
   function applyFilters() {
@@ -419,7 +508,6 @@
       grp.hidden = grpVisible === 0;
     });
 
-    showingEl.textContent = "Showing " + visible + " of " + CASES.length + " cases";
     emptyEl.hidden = visible > 0;
   }
 
@@ -436,6 +524,16 @@
     applyFilters();
   });
 
+  var copyCliBtn = document.getElementById("copyAgentCli");
+  var cliCmdEl = document.getElementById("agentCliCmd");
+  if (copyCliBtn && cliCmdEl) {
+    copyCliBtn.addEventListener("click", function () {
+      if (navigator.clipboard) navigator.clipboard.writeText(cliCmdEl.textContent || "").catch(function () {});
+      copyCliBtn.textContent = "Copied";
+      setTimeout(function () { copyCliBtn.textContent = "Copy"; }, 1200);
+    });
+  }
+
   /* ---------- Modal ---------- */
   var backdrop = document.getElementById("modalBackdrop");
   var mTask = document.getElementById("mTask");
@@ -450,7 +548,6 @@
   var mCopy = document.getElementById("mCopy");
   var mColab = document.getElementById("mColab");
   var mGithub = document.getElementById("mGithub");
-  var mIndex = document.getElementById("mIndex");
   var currentIdx = -1;
 
   function visibleCaseIds() {
@@ -474,7 +571,6 @@
     mCode.textContent = c.code_snippet;
     mColab.href = c.colab_url;
     mGithub.href = c.github_url;
-    mIndex.textContent = (rec.idx + 1) + " / " + CASES.length;
     backdrop.classList.add("open");
     backdrop.setAttribute("aria-hidden", "false");
     document.body.style.overflow = "hidden";
