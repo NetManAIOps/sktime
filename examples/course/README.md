@@ -39,7 +39,7 @@ Visit the **[Interactive Course Hub (课程主页 & 代码配方库)](https://ne
 
 ```bash
 git clone https://github.com/NetManAIOps/libraryts.git
-cd sktime
+cd libraryts
 
 # Launch Playground Studio locally (http://127.0.0.1:8765)
 python playground/server.py
