@@ -10,9 +10,9 @@
 </p>
 
 <p align="center">
-  <a href="https://netmanaiops.github.io/libraryts/cases/"><img src="https://img.shields.io/badge/Case%20Studies-36%20Visual%20Colab%20Labs-0d0d0d?style=flat-square" alt="Case Studies Gallery" /></a>
-  <a href="https://netmanaiops.github.io/libraryts/course/"><img src="https://img.shields.io/badge/Course%20Hub-Free%20Google%20Colab%20Studio-ff6f00?style=flat-square" alt="Course Hub & Colab Studio" /></a>
+  <a href="https://netmanaiops.github.io/libraryts/"><img src="https://img.shields.io/badge/Case%20Studies-36%20Visual%20Colab%20Labs-0d0d0d?style=flat-square" alt="Case Studies Gallery" /></a>
   <a href="https://netmanaiops.github.io/libraryts/benchmark/"><img src="https://img.shields.io/badge/Benchmark%20Leaderboard-910%20claims%20%C2%B7%2092.2%25%20reproduced-10b981?style=flat-square" alt="Benchmark Leaderboard" /></a>
+  <a href="https://netmanaiops.github.io/libraryts/course/"><img src="https://img.shields.io/badge/Course%20Hub-Free%20Google%20Colab%20Studio-ff6f00?style=flat-square" alt="Course Hub & Colab Studio" /></a>
   <a href="playground/benchmark/state.json"><img src="https://img.shields.io/badge/Catalog-315%2F327%20covered%20(96.3%25)%20%C2%B7%206%20tasks-3b82f6?style=flat-square" alt="Catalog Algorithms" /></a>
   <a href="pyproject.toml"><img src="https://img.shields.io/badge/Python-3.10%20%E2%80%93%203.13-6366f1?style=flat-square" alt="Python Versions" /></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-BSD%203--Clause-0f172a?style=flat-square" alt="BSD 3-Clause License" /></a>
@@ -41,9 +41,9 @@
 
 ## Interactive Case Studies & Free Google Colab Studio
 
-Browse all **36 visual lecture case studies** (Lectures 1–9) with preview figures, built-in `sktime.datasets` loaders, exact parameters, runnable snippets, and 1-click Google Colab + Playground Studio launch:
+Browse all **36 visual time-series case studies** (forecasting, anomaly &amp; change-point detection, classification, clustering, causal discovery, pairwise distances, and decomposition) with preview figures, built-in `sktime.datasets` loaders, exact parameters, runnable snippets, and 1-click Google Colab + Playground Studio launch:
 
-- **Visual Case Studies Gallery:** **[https://netmanaiops.github.io/libraryts/cases/](https://netmanaiops.github.io/libraryts/cases/)** — click any case card to inspect its figure & parameters and jump straight into Google Colab.
+- **Visual Case Studies Gallery (Homepage):** **[https://netmanaiops.github.io/libraryts/](https://netmanaiops.github.io/libraryts/)** — click any case card to inspect its figure & parameters and jump straight into Google Colab.
 - **Minimal General Playground Studio (1-Click Colab):** [`examples/course/00_LibraryTS_Studio_Colab.ipynb`](examples/course/00_LibraryTS_Studio_Colab.ipynb) — [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/NetManAIOps/libraryts/blob/main/examples/course/00_LibraryTS_Studio_Colab.ipynb)
 - **Full Per-Case Colab Index:** [`examples/course/README.md`](examples/course/README.md) · **Course Hub:** [https://netmanaiops.github.io/libraryts/course/](https://netmanaiops.github.io/libraryts/course/)
 

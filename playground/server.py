@@ -425,6 +425,16 @@ class PlaygroundHandler(BaseHTTPRequestHandler):
             self.send_header("Location", "/cases/")
             self.end_headers()
             return
+        if path == "/cases/benchmark":
+            self.send_response(301)
+            self.send_header("Location", "/benchmark")
+            self.end_headers()
+            return
+        if path == "/cases/course":
+            self.send_response(301)
+            self.send_header("Location", "/course")
+            self.end_headers()
+            return
         if path in {"/cases", "/cases/index.html"}:
             cases_html = (HERE / "cases" / "index.html").resolve()
             if cases_html.is_file():

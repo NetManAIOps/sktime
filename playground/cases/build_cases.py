@@ -55,27 +55,37 @@ VIOLET = "#7c3aed"
 TEAL = "#0f766e"
 SLATE = "#64748b"
 
+TASK_ORDER = [
+    "forecasting",
+    "anomaly_detection",
+    "classification",
+    "clustering",
+    "causal",
+    "pairwise_distance",
+    "transformation",
+    "simulation",
+]
+
 TASK_META = {
-    "simulation": ("Simulation & Latent", SLATE),
-    "transformation": ("Transform & Decompose", BLUE),
-    "pairwise_distance": ("Pairwise Distance", VIOLET),
-    "clustering": ("Clustering", TEAL),
+    "forecasting": ("Forecasting", GREEN),
     "anomaly_detection": ("Anomaly & Change-Point", RED),
     "classification": ("Classification", AMBER),
-    "forecasting": ("Forecasting", GREEN),
+    "clustering": ("Clustering", TEAL),
     "causal": ("Causal Discovery", "#0d0d0d"),
+    "pairwise_distance": ("Pairwise Distance", VIOLET),
+    "transformation": ("Transform & Decompose", BLUE),
+    "simulation": ("Simulation & Latent", SLATE),
 }
 
-LEC_TITLES = {
-    "lec1": "Lecture 1 · Time Series Simulation",
-    "lec2": "Lecture 2 · Preprocessing, Decomposition & Features",
-    "lec3": "Lecture 3 · Time-Series Distances & Similarity",
-    "lec4": "Lecture 4 · Time-Series Clustering",
-    "lec5": "Lecture 5 · Change-Point Detection & Segmentation",
-    "lec6": "Lecture 6 · Time-Series Classification",
-    "lec7": "Lecture 7 · Statistical & Deep Forecasting",
-    "lec8": "Lecture 8 · Time-Series Anomaly Detection",
-    "lec9": "Lecture 9 · Causal Discovery & Inference",
+TASK_SECTION_TITLES = {
+    "forecasting": "Forecasting",
+    "anomaly_detection": "Anomaly & Change-Point Detection",
+    "classification": "Time-Series Classification",
+    "clustering": "Time-Series Clustering",
+    "causal": "Causal Discovery & Inference",
+    "pairwise_distance": "Pairwise Distances & Similarity",
+    "transformation": "Transformations, Decomposition & Spectral Features",
+    "simulation": "Simulation & Latent Factor Models",
 }
 
 # Exact metadata table for all 36 cases (dataset, algorithm, original lecture path)
@@ -1196,55 +1206,50 @@ def build_html() -> None:
             "code_snippet": info["code_snippet"],
         })
 
+    # Reorder cases by canonical task domain order (matching Benchmark Leaderboard)
+    task_rank = {k: i for i, k in enumerate(TASK_ORDER)}
+    cases.sort(key=lambda c: task_rank.get(c["task_key"], 99))
+
     OUT_JSON.write_text(json.dumps(cases, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
 
-    # Stats bar
+    # Stats bar (no lecture numbering)
     deep_count = sum(1 for c in cases if c["has_deep_link"])
-    stats_html = "".join(
-        f'<div class="stat"><div class="num">{num}</div><div class="lbl">{lbl}</div></div>'
-        for num, lbl in [
-            (str(len(cases)), "Case Studies"),
-            ("9", "Lectures"),
-            (str(deep_count), "Studio 1:1 Links"),
-            ("100%", "Built-in Data"),
-            ("~20s", "Free Colab"),
-        ]
+    stats_html = (
+        f'<div class="stat"><div class="num">{len(cases)}</div><div class="lbl">Case Studies</div></div>'
+        f'<div class="stat"><div class="num">{len(TASK_ORDER)}</div><div class="lbl">Task Domains</div></div>'
+        f'<div class="stat"><div class="num">{deep_count}</div><div class="lbl">Studio 1:1 Links</div></div>'
+        f'<a class="stat" href="benchmark/"><div class="num">910</div><div class="lbl">Benchmark Claims →</div></a>'
+        f'<div class="stat"><div class="num">~20s</div><div class="lbl">Free Colab</div></div>'
     )
 
-    # Lecture tabs
-    lec_counts: dict[str, int] = {}
-    for c in cases:
-        lec_counts[c["lec"]] = lec_counts.get(c["lec"], 0) + 1
-    tabs_parts = [
-        f'<button type="button" class="tab active" data-lec="all">All<span class="cnt">{len(cases)}</span></button>'
-    ]
-    for lec_key in sorted(lec_counts, key=lambda k: int(k.replace("lec", ""))):
-        num = lec_key.replace("lec", "")
-        tabs_parts.append(
-            f'<button type="button" class="tab" data-lec="{lec_key}">Lec {num}<span class="cnt">{lec_counts[lec_key]}</span></button>'
-        )
-    tabs_html = "".join(tabs_parts)
-
-    # Task pills
+    # Task tabs
     task_counts: dict[str, int] = {}
     for c in cases:
         task_counts[c["task_key"]] = task_counts.get(c["task_key"], 0) + 1
-    pill_parts = ['<button type="button" class="task-pill active" data-task="all">All tasks</button>']
-    for tk, (tlbl, _) in TASK_META.items():
+    tabs_parts = [
+        f'<button type="button" class="tab active" data-task="all">All<span class="cnt">{len(cases)}</span></button>'
+    ]
+    for tk in TASK_ORDER:
         if task_counts.get(tk):
-            pill_parts.append(
-                f'<button type="button" class="task-pill" data-task="{tk}">{html.escape(tlbl)}</button>'
+            tlbl, tcol = TASK_META[tk]
+            tabs_parts.append(
+                f'<button type="button" class="tab" data-task="{tk}">'
+                f'<span class="dot" style="background:{tcol}"></span>'
+                f'{html.escape(tlbl)}<span class="cnt">{task_counts[tk]}</span></button>'
             )
-    task_pills_html = "".join(pill_parts)
+    tabs_html = "".join(tabs_parts)
 
-    # Gallery grouped by lecture
+    # Gallery grouped by task domain (zero lecture numbering)
     gallery_parts = []
-    for lec_key in sorted(lec_counts, key=lambda k: int(k.replace("lec", ""))):
-        group_cases = [c for c in cases if c["lec"] == lec_key]
+    for tk in TASK_ORDER:
+        group_cases = [c for c in cases if c["task_key"] == tk]
+        if not group_cases:
+            continue
+        _, tcol = TASK_META[tk]
         cards_html = []
         for c in group_cases:
             search_blob = " ".join([
-                c["lec_label"], c["title"], c["summary"], c["task_label"],
+                c["short_title"], c["summary"], c["task_label"],
                 c["dataset_summary"], c["algorithm_summary"], c["studio_summary"],
             ])
             studio_tag = '<span class="studio-badge">Studio 1:1</span>' if c["has_deep_link"] else ""
@@ -1254,7 +1259,6 @@ def build_html() -> None:
                 f'<div class="card-fig"><img src="{html.escape(c["figure"])}" alt="{html.escape(c["short_title"])}" loading="lazy" /></div>'
                 f'<div class="card-body">'
                 f'<div class="card-meta">'
-                f'<span class="lec-tag">{html.escape(c["lec_label"])}</span>'
                 f'<span class="task-dot-wrap"><span class="dot" style="background:{c["task_color"]}"></span>{html.escape(c["task_label"])}</span>'
                 f'{studio_tag}'
                 f'</div>'
@@ -1270,8 +1274,11 @@ def build_html() -> None:
             )
         cnt_lbl = f"{len(group_cases)} case" if len(group_cases) == 1 else f"{len(group_cases)} cases"
         gallery_parts.append(
-            f'<section class="lec-group" data-lec="{lec_key}">'
-            f'<div class="lec-head"><h2>{html.escape(LEC_TITLES[lec_key])}</h2><span class="lec-meta">{cnt_lbl}</span></div>'
+            f'<section class="task-group" data-task="{tk}">'
+            f'<div class="task-head"><div class="task-head-left">'
+            f'<span class="dot" style="background:{tcol};width:8px;height:8px;"></span>'
+            f'<h2>{html.escape(TASK_SECTION_TITLES[tk])}</h2></div>'
+            f'<span class="task-meta">{cnt_lbl}</span></div>'
             f'<div class="grid">{"".join(cards_html)}</div>'
             f'</section>'
         )
@@ -1281,7 +1288,6 @@ def build_html() -> None:
     out = (
         tpl.replace("<!--CASES:STATS-->", stats_html)
         .replace("<!--CASES:TABS-->", tabs_html)
-        .replace("<!--CASES:TASK_PILLS-->", task_pills_html)
         .replace("<!--CASES:SHOWING-->", f"Showing {len(cases)} of {len(cases)} cases")
         .replace("<!--CASES:GALLERY-->", "".join(gallery_parts))
         .replace("<!--CASES:GENERATED-->", generated)

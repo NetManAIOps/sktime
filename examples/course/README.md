@@ -1,6 +1,6 @@
 # LibraryTS Course Notebooks (Google Colab)
 
-- **Visual Case Studies Gallery (Preview Figures + 1-Click Colab):** https://netmanaiops.github.io/libraryts/cases/
+- **Visual Case Studies Gallery (Preview Figures + 1-Click Colab):** https://netmanaiops.github.io/libraryts/
 
 ## General Playground Studio Entry
 
