@@ -3773,7 +3773,7 @@
       "source": {
         "title": "libraryts baseline run (no public per-dataset values)",
         "venue": "libraryts benchmark, this repository",
-        "url": "https://github.com/NetManAIOps/sktime",
+        "url": "https://github.com/NetManAIOps/libraryts",
         "locator": "Measured 2026-12-16 via `libraryts train` + `libraryts run --model-id bench-detection-user-myecod-yahoo` on local catalog dataset; no public per-dataset values exist for this estimator/protocol"
       },
       "tolerance": {
@@ -3804,7 +3804,7 @@
       "source": {
         "title": "libraryts baseline run (no public per-dataset values)",
         "venue": "libraryts benchmark, this repository",
-        "url": "https://github.com/NetManAIOps/sktime",
+        "url": "https://github.com/NetManAIOps/libraryts",
         "locator": "Measured 2026-12-16 via `libraryts train` + `libraryts run --model-id bench-detection-user-mysubpca-yahoo` on local catalog dataset; no public per-dataset values exist for this estimator/protocol"
       },
       "tolerance": {

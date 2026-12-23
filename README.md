@@ -10,8 +10,8 @@
 </p>
 
 <p align="center">
-  <a href="https://netmanaiops.github.io/sktime/course/"><img src="https://img.shields.io/badge/Course%20Hub-Free%20Google%20Colab%20Studio-ff6f00?style=flat-square" alt="Course Hub & Colab Studio" /></a>
-  <a href="https://netmanaiops.github.io/sktime/benchmark/"><img src="https://img.shields.io/badge/Benchmark%20Leaderboard-910%20claims%20%C2%B7%2092.2%25%20reproduced-10b981?style=flat-square" alt="Benchmark Leaderboard" /></a>
+  <a href="https://netmanaiops.github.io/libraryts/course/"><img src="https://img.shields.io/badge/Course%20Hub-Free%20Google%20Colab%20Studio-ff6f00?style=flat-square" alt="Course Hub & Colab Studio" /></a>
+  <a href="https://netmanaiops.github.io/libraryts/benchmark/"><img src="https://img.shields.io/badge/Benchmark%20Leaderboard-910%20claims%20%C2%B7%2092.2%25%20reproduced-10b981?style=flat-square" alt="Benchmark Leaderboard" /></a>
   <a href="playground/benchmark/state.json"><img src="https://img.shields.io/badge/Catalog-315%2F327%20covered%20(96.3%25)%20%C2%B7%206%20tasks-3b82f6?style=flat-square" alt="Catalog Algorithms" /></a>
   <a href="pyproject.toml"><img src="https://img.shields.io/badge/Python-3.10%20%E2%80%93%203.13-6366f1?style=flat-square" alt="Python Versions" /></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-BSD%203--Clause-0f172a?style=flat-square" alt="BSD 3-Clause License" /></a>
@@ -33,27 +33,27 @@
 - **Native `LibraryTS-AD` Detection Zoo & Metrics** — Ships 15 native deep anomaly detectors (`AnomalyTransformer`, `BeatGAN`, `COUTA`, `DAGMM`, `Donut`, `FCVAE`, `FITS`, `KANAD`, `KMeansAD`, `LSTMAD`, `ModernTCN`, `OmniAnomaly`, `TimesNet`, `TranAD`, `USAD`), PyOD/subspace wrappers, changepoint & HMM detectors, and score/affiliation evaluation metrics (`AUC-ROC`, `VUS-ROC`, `PA-F1`, `Affiliation F1`).
 - **Deep & Foundation Models Ready to Run** — Includes `TSLib` forecasting adapters (`DLinear`, `NLinear`, `FEDformer`, `SCINet`, `PatchTST`, `TimesNet`, `iTransformer`), zero-shot foundation models (`Chronos-Bolt`, `TinyTimeMixer`, `MOMENT`, `Time-MoE`, `Time-LLM`), and ensemble/compositor support with nested specs.
 - **Train Once, Evaluate Everywhere** — `libraryts train` persists fitted estimators, preprocessors, and evaluation protocols to `playground/models/<model_id>/`; `libraryts run --model-id` reloads and scores without refitting, and exports standalone Python scripts (`script`) and Markdown reports (`report`).
-- **Reproducible by Design** — Every benchmark claim pairs exact paper citations with explicit CLI commands in [`playground/benchmark/`](playground/benchmark/README.md) and deploys automatically to the static **[Benchmark Leaderboard](https://netmanaiops.github.io/sktime/benchmark/)**.
+- **Reproducible by Design** — Every benchmark claim pairs exact paper citations with explicit CLI commands in [`playground/benchmark/`](playground/benchmark/README.md) and deploys automatically to the static **[Benchmark Leaderboard](https://netmanaiops.github.io/libraryts/benchmark/)**.
 - **Agent-Native Skills & Cloud Sandboxes** — Built-in [`.agent/skills/`](.agent/skills/time-series-sandbox/SKILL.md) specs for local coding agents, OpenClaw harnesses, and [Alibaba Cloud Agent Sandbox](.agent/skills/aliyun-agent-sandbox/SKILL.md) E2B rollouts.
 
 ---
 
 ## Interactive Teaching & Free Google Colab Studio
 
-Explore *Time Series Intelligence* with zero local setup through the static **[Course Hub](https://netmanaiops.github.io/sktime/course/)** and free **Google Colab Studio** notebooks (fast ~10-second bootstrap via the prebuilt [`colab-latest`](https://github.com/NetManAIOps/sktime/releases/tag/colab-latest) wheel, running the live Playground Studio right inside your Colab CPU/GPU VM):
+Explore *Time Series Intelligence* with zero local setup through the static **[Course Hub](https://netmanaiops.github.io/libraryts/course/)** and free **Google Colab Studio** notebooks (fast ~10-second bootstrap via the prebuilt [`colab-latest`](https://github.com/NetManAIOps/libraryts/releases/tag/colab-latest) wheel, running the live Playground Studio right inside your Colab CPU/GPU VM):
 
-- **Flagship Free-Colab Studio:** [`examples/course/00_LibraryTS_Studio_Colab.ipynb`](examples/course/00_LibraryTS_Studio_Colab.ipynb) — [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/NetManAIOps/sktime/blob/main/examples/course/00_LibraryTS_Studio_Colab.ipynb)
-- **Interactive Forecasting Arena:** [`examples/course/01_Forecasting_Arena_Colab.ipynb`](examples/course/01_Forecasting_Arena_Colab.ipynb) — [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/NetManAIOps/sktime/blob/main/examples/course/01_Forecasting_Arena_Colab.ipynb)
-- **Interactive Anomaly Detection & Change-Point Arena:** [`examples/course/02_Anomaly_Detection_Arena_Colab.ipynb`](examples/course/02_Anomaly_Detection_Arena_Colab.ipynb) — [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/NetManAIOps/sktime/blob/main/examples/course/02_Anomaly_Detection_Arena_Colab.ipynb)
-- **Distances, Clustering, Classification & Causal Discovery Lab:** [`examples/course/03_Distances_Clustering_Classification_Causal_Colab.ipynb`](examples/course/03_Distances_Clustering_Classification_Causal_Colab.ipynb) — [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/NetManAIOps/sktime/blob/main/examples/course/03_Distances_Clustering_Classification_Causal_Colab.ipynb)
+- **Flagship Free-Colab Studio:** [`examples/course/00_LibraryTS_Studio_Colab.ipynb`](examples/course/00_LibraryTS_Studio_Colab.ipynb) — [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/NetManAIOps/libraryts/blob/main/examples/course/00_LibraryTS_Studio_Colab.ipynb)
+- **Interactive Forecasting Arena:** [`examples/course/01_Forecasting_Arena_Colab.ipynb`](examples/course/01_Forecasting_Arena_Colab.ipynb) — [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/NetManAIOps/libraryts/blob/main/examples/course/01_Forecasting_Arena_Colab.ipynb)
+- **Interactive Anomaly Detection & Change-Point Arena:** [`examples/course/02_Anomaly_Detection_Arena_Colab.ipynb`](examples/course/02_Anomaly_Detection_Arena_Colab.ipynb) — [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/NetManAIOps/libraryts/blob/main/examples/course/02_Anomaly_Detection_Arena_Colab.ipynb)
+- **Distances, Clustering, Classification & Causal Discovery Lab:** [`examples/course/03_Distances_Clustering_Classification_Causal_Colab.ipynb`](examples/course/03_Distances_Clustering_Classification_Causal_Colab.ipynb) — [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/NetManAIOps/libraryts/blob/main/examples/course/03_Distances_Clustering_Classification_Causal_Colab.ipynb)
 
-See [`examples/course/README.md`](examples/course/README.md) for the bilingual course guide and **[https://netmanaiops.github.io/sktime/course/](https://netmanaiops.github.io/sktime/course/)** for the filterable recipe gallery. All legacy course notebooks under [`lectures/`](lectures/) remain preserved for backward compatibility.
+See [`examples/course/README.md`](examples/course/README.md) for the bilingual course guide and **[https://netmanaiops.github.io/libraryts/course/](https://netmanaiops.github.io/libraryts/course/)** for the filterable recipe gallery. All legacy course notebooks under [`lectures/`](lectures/) remain preserved for backward compatibility.
 
 ---
 
 ## Reproducibility Leaderboard (`benchmarkts`)
 
-View the live interactive leaderboard at **[https://netmanaiops.github.io/sktime/benchmark/](https://netmanaiops.github.io/sktime/benchmark/)** or open [`playground/benchmark/leaderboard.html`](playground/benchmark/leaderboard.html) locally.
+View the live interactive leaderboard at **[https://netmanaiops.github.io/libraryts/benchmark/](https://netmanaiops.github.io/libraryts/benchmark/)** or open [`playground/benchmark/leaderboard.html`](playground/benchmark/leaderboard.html) locally.
 
 | Task | Tracked Claims | Reproduced | Deviation | Catalog Coverage | Highlights |
 | --- | ---: | ---: | ---: | :---: | --- |
@@ -74,8 +74,8 @@ View the live interactive leaderboard at **[https://netmanaiops.github.io/sktime
 Requires **Python 3.10 – 3.13** (64-bit). Recommended full Playground & Benchmark environment (Python 3.12 + [`uv`](https://docs.astral.sh/uv/)):
 
 ```bash
-git clone https://github.com/NetManAIOps/sktime.git
-cd sktime
+git clone https://github.com/NetManAIOps/libraryts.git
+cd libraryts
 
 uv venv --python 3.12 .venv
 source .venv/bin/activate

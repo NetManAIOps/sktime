@@ -355,11 +355,11 @@ dependencies_2024 = [
 
 [project.urls]
 "API Reference" = "https://www.sktime.net/en/stable/api_reference.html"
-Documentation = "https://netmanaiops.github.io/sktime/"
+Documentation = "https://netmanaiops.github.io/libraryts/"
 Download = "https://pypi.org/project/sktime/#files"
-Homepage = "https://netmanaiops.github.io/sktime/"
+Homepage = "https://netmanaiops.github.io/libraryts/"
 "Release Notes" = "https://www.sktime.net/en/stable/changelog.html"
-Repository = "https://github.com/NetManAIOps/sktime"
+Repository = "https://github.com/NetManAIOps/libraryts"
 
 [build-system]
 build-backend = "setuptools.build_meta"

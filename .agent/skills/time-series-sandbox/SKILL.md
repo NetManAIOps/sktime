@@ -1,6 +1,6 @@
 ---
 name: time-series-sandbox
-description: OpenClaw/Codex skill for the NetManAIOps/sktime Time Series Sandbox repository. Use when working in this repo or answering questions about setup, algorithms, datasets, runnable examples, notebooks, docs, Feishu KB routing, the TSBox Playground web app, forecasting, classification, regression, clustering, detection, transformations, distances/kernels, causal discovery, foundation-model forecasters, or choosing a Time Series Sandbox solution.
+description: OpenClaw/Codex skill for the NetManAIOps/libraryts Time Series Sandbox repository. Use when working in this repo or answering questions about setup, algorithms, datasets, runnable examples, notebooks, docs, Feishu KB routing, the TSBox Playground web app, forecasting, classification, regression, clustering, detection, transformations, distances/kernels, causal discovery, foundation-model forecasters, or choosing a Time Series Sandbox solution.
 ---
 
 # Time Series Sandbox
@@ -8,7 +8,7 @@ description: OpenClaw/Codex skill for the NetManAIOps/sktime Time Series Sandbox
 Use this skill to answer repository-specific questions and to generate runnable
 code for the Time Series Sandbox fork at:
 
-- `https://github.com/NetManAIOps/sktime.git`
+- `https://github.com/NetManAIOps/libraryts.git`
 
 Prefer repository-native APIs under `sktime/...`. Do not replace them with
 generic external alternatives unless the user explicitly asks.
@@ -18,8 +18,8 @@ generic external alternatives unless the user explicitly asks.
 For a fresh clone with broad optional dependencies:
 
 ```bash
-git clone https://github.com/NetManAIOps/sktime.git
-cd sktime
+git clone https://github.com/NetManAIOps/libraryts.git
+cd libraryts
 python3 -m venv .venv
 source .venv/bin/activate
 python3 -m pip install -U pip
@@ -183,7 +183,7 @@ registry entry looks wrong, rerun the command above rather than trusting it.
   `/api/export/script`, `/api/export/report`. Static assets live in
   `playground/static/`, and the static Course Hub lives at
   `playground/course/index.html` (published to
-  `https://netmanaiops.github.io/sktime/course/`).
+  `https://netmanaiops.github.io/libraryts/course/`).
 - `playground/colab.py`: free Google Colab integration (`launch_studio`,
   `forecasting_arena`, `anomaly_arena`, `make_synthetic_series`) for running the
   Playground Studio and `ipywidgets` mini-labs directly inside a Colab VM.
@@ -459,7 +459,7 @@ When the user asks for examples, teaching labs, or lectures:
 
 1. Start with the interactive **Free Google Colab Studio & Course Arena**
    notebooks under `examples/course/` (and the static Course Hub at
-   `https://netmanaiops.github.io/sktime/course/`):
+   `https://netmanaiops.github.io/libraryts/course/`):
    - `examples/course/00_LibraryTS_Studio_Colab.ipynb`: universal Colab launcher
      running the live Playground Studio inside a free Colab VM (~10 s wheel
      install).
@@ -473,7 +473,7 @@ When the user asks for examples, teaching labs, or lectures:
    course notebooks under `lectures/`.
 3. Return relevant `.ipynb` paths and build Colab links by appending the
    notebook path to:
-   `https://colab.research.google.com/github/NetManAIOps/sktime/blob/main/`
+   `https://colab.research.google.com/github/NetManAIOps/libraryts/blob/main/`
 
 Current causal discovery lecture notebooks include:
 

@@ -3,10 +3,10 @@ set -euo pipefail
 
 # Usage:
 #   bash .agent/skills/time-series-sandbox/setup.sh
-#   bash .agent/skills/time-series-sandbox/setup.sh /path/to/sktime
+#   bash .agent/skills/time-series-sandbox/setup.sh /path/to/libraryts
 
-REPO_URL="https://github.com/NetManAIOps/sktime.git"
-TARGET_DIR="${1:-sktime}"
+REPO_URL="https://github.com/NetManAIOps/libraryts.git"
+TARGET_DIR="${1:-libraryts}"
 
 if [[ ! -d "$TARGET_DIR/.git" ]]; then
   if [[ -e "$TARGET_DIR" ]]; then

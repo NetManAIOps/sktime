@@ -49,7 +49,7 @@ jobs:
           <head>
             <meta charset="utf-8">
             <meta name="viewport" content="width=device-width, initial-scale=1">
-            <title>sktime · LibraryTS</title>
+            <title>LibraryTS · Time Series Sandbox</title>
             <style>
               :root {
                 --bg: #f7f3ef;
@@ -134,7 +134,7 @@ jobs:
           <body>
             <main>
               <p class="eyebrow">NetManAIOps · Time Series Sandbox</p>
-              <h1>sktime · LibraryTS</h1>
+              <h1>LibraryTS</h1>
               <p class="lead">Unified time-series intelligence framework — choose a portal below / 选择进入互动课程中心或基准榜单：</p>
               <div class="cards">
                 <a class="card card-primary" href="./course/">

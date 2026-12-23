@@ -828,10 +828,10 @@ function downloadNotebook() {
     "import importlib.util, subprocess, sys",
     "",
     'if importlib.util.find_spec("playground.colab") is None:',
-    '    wheel_url = "https://github.com/NetManAIOps/sktime/releases/download/colab-latest/sktime-0.40.1-py3-none-any.whl"',
+    '    wheel_url = "https://github.com/NetManAIOps/libraryts/releases/download/colab-latest/sktime-0.40.1-py3-none-any.whl"',
     '    rc = subprocess.call([sys.executable, "-m", "pip", "install", "-q", "--no-deps", wheel_url])',
     "    if rc != 0:",
-    '        subprocess.check_call([sys.executable, "-m", "pip", "install", "-q", "--no-deps", "git+https://github.com/NetManAIOps/sktime.git"])',
+    '        subprocess.check_call([sys.executable, "-m", "pip", "install", "-q", "--no-deps", "git+https://github.com/NetManAIOps/libraryts.git"])',
     '    subprocess.check_call([sys.executable, "-m", "pip", "install", "-q", "scikit-base>=0.6.1,<0.14.0"])',
     'print("LibraryTS ready!")',
   ].join("\n");

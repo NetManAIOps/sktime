@@ -25,7 +25,7 @@ Ensure this file exists after placement:
 Use this exact command:
 
 ```bash
-git clone https://github.com/NetManAIOps/sktime.git && cd sktime && python -m venv .venv && source .venv/bin/activate && python -m pip install -U pip && python -m pip install -e ".[all_extras]" && python -c "import sktime; print('Time Series Sandbox ready:', sktime.__version__)"
+git clone https://github.com/NetManAIOps/libraryts.git && cd libraryts && python -m venv .venv && source .venv/bin/activate && python -m pip install -U pip && python -m pip install -e ".[all_extras]" && python -c "import sktime; print('Time Series Sandbox ready:', sktime.__version__)"
 ```
 
 If you already cloned the repository:
@@ -54,7 +54,7 @@ bash .agent/skills/time-series-sandbox/setup.sh /path/to/sktime
 - `import sktime` succeeds.
 - Notebook examples are discoverable under `examples/` and `lectures/`.
 - Colab links can be constructed with base:
-  - `https://colab.research.google.com/github/NetManAIOps/sktime/blob/main`
+  - `https://colab.research.google.com/github/NetManAIOps/libraryts/blob/main`
 - LibraryTS Playground starts locally:
   - `python3 playground/server.py`
 - Playground tests pass:
