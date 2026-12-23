@@ -169,6 +169,7 @@ build_doc_site/
 envs/
 *.html
 !playground/static/index.html
+!playground/course/index.html
 sktime/_contrib/debug.py
 sktime/_contrib/local_code.py
 sktime/_contrib/main.py

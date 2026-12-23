@@ -1,15 +1,19 @@
 # LibraryTS Playground image.
 #
 # Builds the full Playground environment (sktime editable install + the frozen
-# soft-dependency set from playground/requirements.txt) and serves the web UI.
+# soft-dependency set from playground/requirements.txt) and serves the Playground
+# Studio web UI (/) and Course Hub (/course/).
 #
 # Build:   sudo docker build -t tsbox-playground:latest .
 # Web UI:  sudo docker run --rm -p 8765:8765 tsbox-playground:latest
-# LibraryTS CLI (override the command):
+# Unified 6-task LibraryTS CLI (`playground.libraryts:main`):
 #   sudo docker run --rm tsbox-playground:latest \
 #     libraryts catalog --compact
 #   sudo docker run --rm tsbox-playground:latest \
 #     libraryts run --spec '{"task":"forecasting"}' --compact
+# Typer AD service CLI (`playground.cli.app:app`):
+#   sudo docker run --rm tsbox-playground:latest \
+#     libraryts-ad --help
 #
 # Mirrors default to pypi.org. For CN-only hosts, override with e.g.:
 #   --build-arg PIP_INDEX_URL=https://mirrors.aliyun.com/pypi/simple/ \
@@ -39,6 +43,7 @@ WORKDIR /app
 # keep pip's layer cache useful.
 COPY pyproject.toml README.md playground/requirements.txt ./
 COPY sktime ./sktime
+# Includes playground/static (Studio UI) and playground/course (Course Hub).
 COPY playground ./playground
 
 # pycatch22 ships no wheel for this platform and compiles a C extension;

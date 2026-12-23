@@ -1,0 +1,96 @@
+name: Build and publish lightweight Colab wheel
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "sktime/**"
+      - "playground/*.py"
+      - "playground/static/**"
+      - "playground/course/**"
+      - "playground/cli/**"
+      - "playground/service/**"
+      - "pyproject.toml"
+      - ".github/workflows/colab-wheel.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: colab-wheel
+  cancel-in-progress: true
+
+jobs:
+  build-colab-wheel:
+    name: Build & publish colab-latest wheel
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Build lightweight wheel
+        run: |
+          python -m pip install --upgrade pip "setuptools>=78.1.1" wheel
+          python -m pip install build && python -m build --wheel --no-isolation --outdir dist
+
+      - name: Verify wheel contents
+        run: |
+          python - <<'PY'
+          import glob
+          import zipfile
+          from pathlib import Path
+
+          wheels = sorted(glob.glob("dist/sktime-*.whl"))
+          assert len(wheels) == 1, f"Expected 1 wheel in dist/, found: {wheels}"
+          whl = wheels[0]
+          with zipfile.ZipFile(whl) as zf:
+              names = zf.namelist()
+
+          required = ["playground/static/index.html"]
+          if Path("playground/course/index.html").is_file():
+              required.append("playground/course/index.html")
+          for req in required:
+              assert req in names, f"Missing required asset in wheel: {req}"
+
+          forbidden_prefixes = (
+              "playground/benchmark/",
+              "playground/models/",
+              "lectures/",
+              "examples/",
+              "docs/",
+          )
+          bad = [n for n in names if n.startswith(forbidden_prefixes)]
+          assert not bad, f"Excluded files leaked into wheel: {bad[:10]}"
+
+          ep_files = [n for n in names if n.endswith(".dist-info/entry_points.txt")]
+          assert len(ep_files) == 1, f"Expected entry_points.txt in wheel, found: {ep_files}"
+          with zipfile.ZipFile(whl) as zf:
+              ep_text = zf.read(ep_files[0]).decode("utf-8")
+          assert "libraryts = playground.libraryts:main" in ep_text, ep_text
+          assert "libraryts-ad = playground.cli.app:app" in ep_text, ep_text
+
+          print(f"Verified {whl}: {len(names)} entries; required={required}; no excluded dirs.")
+          PY
+          WHEEL_PATH=$(ls dist/sktime-*.whl)
+          python -m pip install --dry-run --no-deps "$WHEEL_PATH"
+
+      - name: Publish colab-latest GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          WHEEL_PATH=$(ls dist/sktime-*.whl)
+          NOTES="Prebuilt lightweight LibraryTS + sktime wheel (\`$(basename "$WHEEL_PATH")\`) for fast Google Colab setup (commit \`${GITHUB_SHA}\`)."
+          if gh release view colab-latest >/dev/null 2>&1; then
+            gh release upload colab-latest "$WHEEL_PATH" --clobber
+            gh release edit colab-latest --notes "$NOTES"
+          else
+            gh release create colab-latest "$WHEEL_PATH" \
+              --title "LibraryTS Colab Latest Wheel" \
+              --target "$GITHUB_SHA" \
+              --notes "$NOTES" \
+              --prerelease
+          fi

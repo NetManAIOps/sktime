@@ -1,7 +1,7 @@
 [project]
 name = "sktime"
 version = "0.40.1"
-description = "A unified framework for machine learning with time series"
+description = "LibraryTS — Agent-Ready Time Series Sandbox & Unified ML Framework built on sktime"
 readme = "README.md"
 keywords = [
   "data-mining",
@@ -62,10 +62,19 @@ dependencies = [
 ]
 
 [project.scripts]
-libraryts = "playground.cli.app:app"
+libraryts = "playground.libraryts:main"
+libraryts-ad = "playground.cli.app:app"
 
 [project.optional-dependencies]
 cli = ["typer>=0.16", "torch", "matplotlib"]
+colab = [
+  "scikit-base>=0.6.1,<0.14.0",
+  "ipywidgets>=8.0",
+  "matplotlib>=3.5",
+  "statsmodels",
+  "pyod",
+  "skchange",
+]
 
 # there are the following dependency sets:
 # - all_extras_pandas2, all_extras - all soft dependencies
@@ -346,11 +355,11 @@ dependencies_2024 = [
 
 [project.urls]
 "API Reference" = "https://www.sktime.net/en/stable/api_reference.html"
-Documentation = "https://www.sktime.net"
+Documentation = "https://netmanaiops.github.io/sktime/"
 Download = "https://pypi.org/project/sktime/#files"
-Homepage = "https://www.sktime.net"
+Homepage = "https://netmanaiops.github.io/sktime/"
 "Release Notes" = "https://www.sktime.net/en/stable/changelog.html"
-Repository = "https://github.com/sktime/sktime"
+Repository = "https://github.com/NetManAIOps/sktime"
 
 [build-system]
 build-backend = "setuptools.build_meta"
@@ -370,9 +379,37 @@ sktime = [
   "*.ts",
   "*.tsv",
 ]
+playground = [
+  "static/*.html",
+  "static/*.js",
+  "static/*.css",
+  "course/*.html",
+  "experiments/*.py",
+]
+
+[tool.setuptools.exclude-package-data]
+playground = [
+  "benchmark/*",
+  "benchmark/**/*",
+  "models/*",
+  "models/**/*",
+]
 
 [tool.setuptools.packages.find]
-exclude = ["tests", "tests.*"]
+exclude = [
+  "tests",
+  "tests.*",
+  "playground.benchmark",
+  "playground.benchmark.*",
+  "playground.models",
+  "playground.models.*",
+  "lectures",
+  "lectures.*",
+  "examples",
+  "examples.*",
+  "docs",
+  "docs.*",
+]
 
 [tool.ruff]
 line-length = 88
