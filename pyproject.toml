@@ -387,6 +387,7 @@ sktime = [
   "*.tsv",
 ]
 playground = [
+  "catalog_snapshot.json",
   "static/*.html",
   "static/*.js",
   "static/*.css",

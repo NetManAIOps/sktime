@@ -20,6 +20,35 @@ const CLUSTER_PALETTE = [
   "#db2777",
 ];
 
+const SUBTYPE_OPTIONS_BY_TASK = {
+  anomaly_detection: {
+    label: "Detector type",
+    options: [
+      { value: "all", label: "All anomaly detectors" },
+      { value: "point_anomaly", label: "Point & statistical" },
+      { value: "deep_anomaly", label: "Deep learning" },
+      { value: "collective_anomaly", label: "Collective anomaly" },
+    ],
+  },
+  segmentation: {
+    label: "Method type",
+    options: [
+      { value: "all", label: "All segmentation & CP" },
+      { value: "change_point", label: "Change-point detection" },
+      { value: "segmentation", label: "Time-series segmentation" },
+    ],
+  },
+};
+
+const DATASET_SOURCE_GROUPS = [
+  { key: "local", label: "Built-in (Offline)" },
+  { key: "synthetic", label: "Synthetic Lab" },
+  { key: "custom", label: "Uploaded CSV" },
+  { key: "ucr_uea", label: "UCR/UEA Archive (Online)" },
+  { key: "huggingface", label: "Hugging Face (Online)" },
+  { key: "tsb_uad", label: "TSB-UAD Benchmark" },
+];
+
 const state = {
   catalog: null,
   chain: [],
@@ -50,7 +79,7 @@ async function init() {
     history.scrollRestoration = "manual";
   }
   window.scrollTo(0, 0);
-  showProgress("Loading Studio", "Loading built-in datasets and core models…");
+  showProgress("Loading Studio", "Loading full estimator catalog and datasets…");
   const response = await fetch("api/catalog?fast=1");
   if (!response.ok) {
     hideProgress();
@@ -82,14 +111,19 @@ async function init() {
 function updateCatalogPill() {
   const pill = el("catalogPill");
   if (!pill || !state.catalog) return;
-  const enabledCount = (state.catalog.algorithms || []).filter((a) => a.enabled && !a.legacy).length;
+  const nonLegacy = (state.catalog.algorithms || []).filter((a) => !a.legacy);
+  const enabledCount = nonLegacy.filter((a) => a.enabled).length;
+  const totalCount = nonLegacy.length;
   pill.hidden = false;
   if (state.catalog.catalog_mode === "full") {
-    pill.textContent = `${enabledCount} models ready`;
-    pill.disabled = true;
-    pill.title = "Full estimator catalog loaded";
+    const isLive = state.catalog.catalog_source === "live";
+    pill.textContent = `${enabledCount} / ${totalCount} models`;
+    pill.disabled = isLive || state.catalog.full_catalog_status === "loading";
+    pill.title = isLive
+      ? `Full live sktime catalog loaded (${enabledCount} enabled of ${totalCount})`
+      : `Full catalog ready (${enabledCount} enabled of ${totalCount} via live env check). Click to re-scan sktime registry.`;
   } else if (state.catalog.full_catalog_status === "loading") {
-    pill.textContent = `${enabledCount} core models · loading full catalog…`;
+    pill.textContent = `${enabledCount} models · loading full catalog…`;
     pill.disabled = true;
     pill.title = "Discovering full 300+ sktime estimator catalog in the background";
   } else {
@@ -177,7 +211,10 @@ async function upgradeToFullCatalog() {
 
 function bindEvents() {
   el("catalogPill")?.addEventListener("click", () => {
-    if (state.catalog?.catalog_mode === "fast" && state.catalog?.full_catalog_status !== "loading") {
+    if (
+      state.catalog?.catalog_source !== "live" &&
+      state.catalog?.full_catalog_status !== "loading"
+    ) {
       warmFullCatalogInBackground();
     }
   });
@@ -186,7 +223,10 @@ function bindEvents() {
       if (id === "taskSelect" || id === "algorithmSelect") {
         state.extraParamOverrides = {};
       }
-      if (id === "taskSelect") el("algoSearch").value = "";
+      if (id === "taskSelect") {
+        el("algoSearch").value = "";
+        if (el("datasetSearch")) el("datasetSearch").value = "";
+      }
       if (id === "taskSelect" || id === "sourceSelect" || id === "algorithmSelect") {
         refreshOptions();
       }
@@ -196,7 +236,7 @@ function bindEvents() {
         renderPreprocessorOptions();
         renderModelOptions();
         const nextTask = el("taskSelect").value;
-        if (nextTask === "forecasting" || nextTask === "anomaly_detection") {
+        if (nextTask === "forecasting" || nextTask === "anomaly_detection" || nextTask === "segmentation") {
           if (el("synTask")) el("synTask").value = nextTask;
           if (el("csvTask")) el("csvTask").value = nextTask;
         }
@@ -254,6 +294,11 @@ function bindEvents() {
   el("algoSearch").addEventListener("input", () => {
     refreshOptions();
     renderParams();
+    renderPipeline();
+    scheduleCodePreview();
+  });
+  el("datasetSearch")?.addEventListener("input", () => {
+    refreshOptions();
     renderPipeline();
     scheduleCodePreview();
   });
@@ -370,7 +415,12 @@ function applyUrlParams() {
   }
 
   if (algorithm) {
-    const entry = (state.catalog.algorithms || []).find((a) => a.id === algorithm && a.enabled);
+    const legacySegId = algorithm.startsWith("registered-anomaly_detection-")
+      ? "registered-segmentation-" + algorithm.slice("registered-anomaly_detection-".length)
+      : null;
+    const entry = (state.catalog.algorithms || []).find(
+      (a) => (a.id === algorithm || (legacySegId && a.id === legacySegId)) && a.enabled
+    );
     if (entry) {
       if (entry.task !== el("taskSelect").value) {
         el("taskSelect").value = entry.task;
@@ -528,11 +578,24 @@ function refreshOptions() {
     : taskAlgorithms.filter((algorithm) => algorithm.legacy !== true);
 
   const subtypeWrap = el("subtypeWrap");
-  if (subtypeWrap) subtypeWrap.hidden = task !== "anomaly_detection";
-  if (task === "anomaly_detection") {
-    const subtype = el("detectorSubtypeSelect")?.value || "all";
-    if (subtype !== "all") {
-      visibleAlgorithms = visibleAlgorithms.filter((algorithm) => (algorithm.subtype || "other") === subtype);
+  const subtypeSelect = el("detectorSubtypeSelect");
+  const subtypeCfg = SUBTYPE_OPTIONS_BY_TASK[task] || null;
+  if (subtypeWrap && subtypeSelect) {
+    subtypeWrap.hidden = !subtypeCfg;
+    if (subtypeCfg) {
+      if (el("subtypeLabel")) el("subtypeLabel").textContent = subtypeCfg.label;
+      if (subtypeSelect.dataset.task !== task) {
+        const prevSub = subtypeSelect.value;
+        subtypeSelect.innerHTML = subtypeCfg.options
+          .map((opt) => `<option value="${escapeHtml(opt.value)}">${escapeHtml(opt.label)}</option>`)
+          .join("");
+        subtypeSelect.dataset.task = task;
+        subtypeSelect.value = subtypeCfg.options.some((o) => o.value === prevSub) ? prevSub : "all";
+      }
+      const subtype = subtypeSelect.value || "all";
+      if (subtype !== "all") {
+        visibleAlgorithms = visibleAlgorithms.filter((algorithm) => (algorithm.subtype || "other") === subtype);
+      }
     }
   }
   const query = (el("algoSearch")?.value || "").trim().toLowerCase();
@@ -540,13 +603,23 @@ function refreshOptions() {
     visibleAlgorithms = visibleAlgorithms.filter((algorithm) => algorithm.name.toLowerCase().includes(query));
   }
   const enabledAlgorithms = visibleAlgorithms.filter((algorithm) => algorithm.enabled);
-  el("algorithmSelect").innerHTML = [
-    ...enabledAlgorithms.map((algorithm) => `<option value="${escapeHtml(algorithm.id)}">${escapeHtml(algorithm.name)}</option>`),
-    ...visibleAlgorithms
-      .filter((algorithm) => !algorithm.enabled)
-      .slice(0, 20)
-      .map((algorithm) => `<option value="${escapeHtml(algorithm.id)}" disabled>${escapeHtml(algorithm.name)} - ${escapeHtml(algorithm.disabled_reason || "unavailable")}</option>`),
-  ].join("");
+  const disabledAlgorithms = visibleAlgorithms.filter((algorithm) => !algorithm.enabled);
+  const algoParts = enabledAlgorithms.map(
+    (algorithm) => `<option value="${escapeHtml(algorithm.id)}">${escapeHtml(algorithm.name)}</option>`
+  );
+  if (disabledAlgorithms.length) {
+    const shownDisabled = query ? disabledAlgorithms : disabledAlgorithms.slice(0, 40);
+    const disabledOpts = shownDisabled
+      .map(
+        (algorithm) =>
+          `<option value="${escapeHtml(algorithm.id)}" disabled>${escapeHtml(algorithm.name)} — ${escapeHtml(algorithm.disabled_reason || "unavailable")}</option>`
+      )
+      .join("");
+    algoParts.push(
+      `<optgroup label="Requires optional package (${disabledAlgorithms.length})">${disabledOpts}</optgroup>`
+    );
+  }
+  el("algorithmSelect").innerHTML = algoParts.join("");
   if ([...el("algorithmSelect").options].some((option) => option.value === previousAlgorithm && !option.disabled)) {
     el("algorithmSelect").value = previousAlgorithm;
   }
@@ -557,27 +630,73 @@ function refreshOptions() {
       .filter((row) => row.task === task && row.algorithm_id === algorithmId)
       .map((row) => row.dataset_id)
   );
-  let datasets = state.catalog.datasets.filter((dataset) => dataset.task === task && compatibleIds.has(dataset.id));
+  let allTaskDatasets = state.catalog.datasets.filter(
+    (dataset) => dataset.task === task && (compatibleIds.size === 0 || compatibleIds.has(dataset.id))
+  );
   if (source !== "all") {
-    datasets = datasets.filter((dataset) => dataset.source === source);
+    allTaskDatasets = allTaskDatasets.filter((dataset) => dataset.source === source);
   }
-  el("datasetSelect").innerHTML = datasets
-    .map((dataset) => {
-      const badge =
-        dataset.source === "huggingface"
-          ? " (online)"
-          : dataset.source === "synthetic"
-          ? " (synthetic)"
-          : dataset.source === "custom"
-          ? " (CSV)"
-          : "";
-      return `<option value="${escapeHtml(dataset.id)}">${escapeHtml(dataset.name)}${badge}</option>`;
-    })
-    .join("");
+  const dsSearchInput = el("datasetSearch");
+  if (dsSearchInput) {
+    dsSearchInput.hidden = allTaskDatasets.length <= 8;
+    if (dsSearchInput.hidden) dsSearchInput.value = "";
+  }
+  const dsQuery = (dsSearchInput?.value || "").trim().toLowerCase();
+  const datasets = dsQuery
+    ? allTaskDatasets.filter(
+        (dataset) =>
+          dataset.name.toLowerCase().includes(dsQuery) ||
+          dataset.id.toLowerCase().includes(dsQuery) ||
+          String(dataset.ucr_name || "").toLowerCase().includes(dsQuery)
+      )
+    : allTaskDatasets;
+
+  const formatDatasetOption = (dataset) => {
+    const badge =
+      dataset.source === "huggingface"
+        ? " (HF online)"
+        : dataset.source === "ucr_uea" && dataset.n_classes
+        ? ` (${dataset.n_classes} cls · ${dataset.n_instances_train}/${dataset.n_instances_test})`
+        : dataset.source === "synthetic"
+        ? " (synthetic)"
+        : dataset.source === "custom"
+        ? " (CSV)"
+        : "";
+    return `<option value="${escapeHtml(dataset.id)}">${escapeHtml(dataset.name)}${badge}</option>`;
+  };
+
+  const sourcesPresent = new Set(datasets.map((d) => d.source || "local"));
+  if (sourcesPresent.size > 1) {
+    const grouped = [];
+    const seenIds = new Set();
+    DATASET_SOURCE_GROUPS.forEach((grp) => {
+      const members = datasets.filter((d) => (d.source || "local") === grp.key);
+      if (members.length) {
+        members.forEach((m) => seenIds.add(m.id));
+        grouped.push(
+          `<optgroup label="${escapeHtml(grp.label)} (${members.length})">${members.map(formatDatasetOption).join("")}</optgroup>`
+        );
+      }
+    });
+    const rest = datasets.filter((d) => !seenIds.has(d.id));
+    if (rest.length) {
+      grouped.push(
+        `<optgroup label="Other (${rest.length})">${rest.map(formatDatasetOption).join("")}</optgroup>`
+      );
+    }
+    el("datasetSelect").innerHTML = grouped.join("");
+  } else {
+    el("datasetSelect").innerHTML = datasets.map(formatDatasetOption).join("");
+  }
+
   if (previousDataset && [...el("datasetSelect").options].some((option) => option.value === previousDataset)) {
     el("datasetSelect").value = previousDataset;
   }
-  el("compatHint").textContent = `${datasets.length} compatible datasets for this task and algorithm.`;
+  const localCount = allTaskDatasets.filter((d) => d.source === "local").length;
+  const ucrCount = allTaskDatasets.filter((d) => d.source === "ucr_uea").length;
+  const dsBreakdown =
+    ucrCount > 0 ? ` (${localCount} built-in, ${ucrCount} UCR/UEA)` : "";
+  el("compatHint").textContent = `${datasets.length}${dsQuery ? ` / ${allTaskDatasets.length}` : ""} datasets${dsBreakdown} · ${enabledAlgorithms.length} enabled models.`;
   renderPipeline();
 }
 

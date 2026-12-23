@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>LibraryTS · Playground Studio</title>
-  <link rel="stylesheet" href="styles.css?v=20261223e">
+  <link rel="stylesheet" href="styles.css?v=20261223f">
 </head>
 <body>
   <div id="progressBar" class="progress-bar" hidden><div class="progress-bar-inner"></div></div>
@@ -36,6 +36,7 @@
           <select id="taskSelect"></select>
         </label>
         <label>Dataset
+          <input id="datasetSearch" type="search" placeholder="Search datasets…" autocomplete="off" hidden>
           <select id="datasetSelect"></select>
         </label>
         <p class="micro-hint" id="compatHint"></p>
@@ -43,13 +44,9 @@
 
       <div class="step-block">
         <div class="step-header"><span class="step-num">2</span>Algorithm &amp; Parameters</div>
-        <label id="subtypeWrap" hidden>Detector type
+        <label id="subtypeWrap" hidden><span id="subtypeLabel">Detector type</span>
           <select id="detectorSubtypeSelect">
             <option value="all">All types</option>
-            <option value="point_anomaly">Point anomaly</option>
-            <option value="collective_anomaly">Collective anomaly</option>
-            <option value="change_point">Change point</option>
-            <option value="segmentation">Segmentation</option>
           </select>
         </label>
         <label>Algorithm
@@ -103,6 +100,7 @@
               <select id="synTask">
                 <option value="forecasting">Forecasting</option>
                 <option value="anomaly_detection">Anomaly Detection</option>
+                <option value="segmentation">Segmentation &amp; Change-Point</option>
               </select>
             </label>
             <label>Dataset name
@@ -145,6 +143,7 @@
               <select id="csvTask">
                 <option value="forecasting">Forecasting</option>
                 <option value="anomaly_detection">Anomaly Detection</option>
+                <option value="segmentation">Segmentation &amp; Change-Point</option>
               </select>
             </label>
             <label>CSV file <small>(value or timestamp,value[,label])</small>
@@ -299,6 +298,6 @@
     </aside>
   </main>
 
-  <script src="app.js?v=20261223e"></script>
+  <script src="app.js?v=20261223f"></script>
 </body>
 </html>

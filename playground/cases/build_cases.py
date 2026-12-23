@@ -58,6 +58,7 @@ SLATE = "#64748b"
 TASK_ORDER = [
     "forecasting",
     "anomaly_detection",
+    "segmentation",
     "classification",
     "clustering",
     "causal",
@@ -68,7 +69,8 @@ TASK_ORDER = [
 
 TASK_META = {
     "forecasting": ("Forecasting", GREEN),
-    "anomaly_detection": ("Anomaly & Change-Point", RED),
+    "anomaly_detection": ("Anomaly Detection", RED),
+    "segmentation": ("Segmentation & Change-Point", "#ea580c"),
     "classification": ("Classification", AMBER),
     "clustering": ("Clustering", TEAL),
     "causal": ("Causal Discovery", "#0d0d0d"),
@@ -79,7 +81,8 @@ TASK_META = {
 
 TASK_SECTION_TITLES = {
     "forecasting": "Forecasting",
-    "anomaly_detection": "Anomaly & Change-Point Detection",
+    "anomaly_detection": "Anomaly Detection",
+    "segmentation": "Segmentation & Change-Point Detection",
     "classification": "Time-Series Classification",
     "clustering": "Time-Series Clustering",
     "causal": "Causal Discovery & Inference",
@@ -280,7 +283,7 @@ CASE_SPECS: list[dict] = [
         "lec": "lec5",
         "notebook_rel": "lec5/01_search_methods.ipynb",
         "orig_rel": "lectures/lec5/SearchMethod.ipynb",
-        "task_key": "anomaly_detection",
+        "task_key": "segmentation",
         "dataset_summary": "load_square_trend_segmentation() (336 pts, 7 true CPs)",
         "algorithm_summary": "MLEBinSeg(beta=40) & OptimalPartitioning(beta=40)",
     },
@@ -289,7 +292,7 @@ CASE_SPECS: list[dict] = [
         "lec": "lec5",
         "notebook_rel": "lec5/02_clasp.ipynb",
         "orig_rel": "lectures/lec5/clasp.ipynb",
-        "task_key": "anomaly_detection",
+        "task_key": "segmentation",
         "dataset_summary": "load_electric_devices_segmentation() (11,532 pts, 4 true CPs)",
         "algorithm_summary": "ClaSPSegmentation(period_length=10, n_cps=5)",
     },
@@ -1236,9 +1239,9 @@ def build_html() -> None:
         f'<div class="stat"><div class="num">{algo_total}</div>'
         f'<div class="lbl">Algorithms</div>'
         f'<div class="sub-lbl">Statistical · Deep · Foundation</div></div>'
-        f'<div class="stat"><div class="num">6</div>'
+        f'<div class="stat"><div class="num">7</div>'
         f'<div class="lbl">Core Task Families</div>'
-        f'<div class="sub-lbl">Forecast · AD · Cls · Reg · Clust · Causal</div></div>'
+        f'<div class="sub-lbl">Forecast · AD · Seg/CP · Cls · Reg · Clust · Causal</div></div>'
         f'<a class="stat" href="benchmark/"><div class="num accent">{verified_pct}%</div>'
         f'<div class="lbl">Claims Verified →</div>'
         f'<div class="sub-lbl">{reproduced} / {claims_total} paper runs reproduced</div></a>'

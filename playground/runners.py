@@ -57,6 +57,14 @@ def run_experiment(spec: dict) -> dict:
         raise PlaygroundError(f"Algorithm is not enabled: {spec['algorithm_id']}")
     if dataset is None or not dataset.get("enabled"):
         raise PlaygroundError(f"Dataset is not enabled: {spec['dataset_id']}")
+    # Backward compatibility: old deep links/scripts that invoked a segmentation
+    # detector + segmentation dataset under task="anomaly_detection".
+    if (
+        spec["task"] == "anomaly_detection"
+        and algorithm.get("task") == "segmentation"
+        and dataset.get("task") == "segmentation"
+    ):
+        spec = {**spec, "task": "segmentation", "algorithm_id": algorithm["id"]}
     for step in chain:
         compat = step["entry"].get("compatible_tasks")
         if compat and spec["task"] not in compat and "all" not in compat:
@@ -111,6 +119,8 @@ def run_experiment(spec: dict) -> dict:
                     if curated
                     else _run_anomaly_generic(spec, dataset, algorithm, chain, log)
                 )
+            elif spec["task"] == "segmentation":
+                result = _run_segmentation(spec, dataset, algorithm, chain, log)
             elif spec["task"] == "causal":
                 from domain_runners import run_causal
 
@@ -193,6 +203,7 @@ def _normalize_spec(spec: dict) -> dict:
         "regression": ("covid-3month", "summary-random-forest-regressor"),
         "clustering": ("unit-test-cl", "ts-kmeans"),
         "anomaly_detection": ("yahoo", "threshold-detector"),
+        "segmentation": ("lec5-square-trend", "registered-segmentation-MLEBinSeg"),
         "causal": ("causal-sachs", "causal-notears"),
         "transformation": ("tx-airline-60", "tx-minmax"),
         "pairwise_distance": ("pw-dtw-shift", "pw-dtw"),
@@ -898,6 +909,7 @@ _TASK_SCITYPES = {
     "regression": {"regressor", "transformer", "splitter"},
     "clustering": {"clusterer", "transformer", "splitter"},
     "anomaly_detection": {"detector", "transformer", "clusterer", "splitter"},
+    "segmentation": {"detector", "transformer", "clusterer", "splitter"},
     "causal": {"causal_discoverer"},
 }
 
@@ -926,7 +938,7 @@ def _parent_estimator_scitype(parent_algorithm: dict | None) -> str | None:
 def _allowed_sub_tasks(parent_algorithm: dict | None) -> set[str]:
     parent_task = (parent_algorithm or {}).get("task")
     allowed = {parent_task, "all"} if parent_task else {"all"}
-    if parent_task == "anomaly_detection":
+    if parent_task in {"anomaly_detection", "segmentation"}:
         allowed.add("clustering")
     if (
         parent_task == "forecasting"
@@ -1952,44 +1964,170 @@ def _run_anomaly_generic(spec: dict, dataset: dict, algorithm: dict, preprocesso
     if scores is None:
         scores = _extract_anomaly_scores(detector, raw, y_pred)
     res = build_anomaly_result(raw, y_true, pred_indices, algorithm["name"], scores=scores)
-    if algorithm.get("subtype") in {"change_point", "segmentation"} or algorithm.get("class_name") in {
-        "ClaSPSegmentation",
-        "MLEBinSeg",
-        "OptimalPartitioning",
-    }:
-        detected_cps = sorted(int(i) for i in np.where(y_pred == 1)[0])
-        true_cps = sorted(int(i) for i in np.where(y_true == 1)[0])
-        res["series"]["kind"] = "changepoint"
-        res["series"]["change_points"] = detected_cps
-        res["series"]["true_change_points"] = true_cps
-        profiles = getattr(detector, "profiles", None)
-        if profiles is not None and len(profiles) > 0:
-            # Pad each split profile (length n-m+1 or n) to len(raw) with NaN before envelope max
-            padded = []
-            for prof in profiles:
-                arr_p = np.asarray(prof, dtype=float).ravel()
-                buf = np.full(len(raw), np.nan, dtype=float)
-                take = min(len(arr_p), len(raw))
-                buf[:take] = arr_p[:take]
-                padded.append(buf)
-            stacked = np.vstack(padded)
-            with np.errstate(all="ignore"):
-                prof_arr = np.nanmax(stacked, axis=0)
-            p_stride = max(1, len(prof_arr) // 1200) if len(prof_arr) > 1200 else 1
-            res["series"]["profile"] = [
-                {"x": int(i), "score": _clean_number(prof_arr[i])}
-                for i in range(0, len(prof_arr), p_stride)
-            ]
-        res["metrics"] = {
-            "Detected Change Points": len(detected_cps),
-            "True Change Points": len(true_cps),
-            "Series Length": int(len(raw)),
-        }
-        res["summary"] = (
-            f"Detected {len(detected_cps)} change points {detected_cps[:10]} "
-            f"with {algorithm['name']}."
-        )
     return res
+
+
+def _extract_change_points(sparse, n: int) -> list[int]:
+    """Extract sorted internal change-point indices (0 < cp < n) from any detector output.
+
+    Supports all three sktime detector return conventions:
+      1. Sparse integer ``ilocs`` (e.g. MLEBinSeg, OptimalPartitioning, ClaSP, PELT, BinarySegmentation).
+      2. Sparse ``pd.Interval`` segments (e.g. WindowSegmenter, skchange interval detectors).
+      3. Dense per-point segment IDs of length ``n`` (e.g. GreedyGaussianSegmentation, ClusterSegmenter, HMM).
+    """
+    import pandas as pd
+
+    if sparse is None:
+        return []
+    if isinstance(sparse, pd.DataFrame):
+        if sparse.empty:
+            return []
+        col = sparse["ilocs"] if "ilocs" in sparse.columns else sparse.iloc[:, 0]
+        values = col.to_list()
+    elif isinstance(sparse, pd.Series):
+        if sparse.empty:
+            return []
+        values = sparse.to_list()
+    else:
+        values = list(sparse)
+
+    if not values:
+        return []
+
+    first = values[0]
+    if hasattr(first, "left") and hasattr(first, "right"):
+        cps: set[int] = set()
+        for iv in values:
+            left = int(iv.left)
+            right = int(iv.right)
+            if 0 < left < n:
+                cps.add(left)
+            if 0 < right < n - 1:
+                cps.add(right)
+        return sorted(cps)
+
+    arr = np.asarray(values).ravel()
+    if arr.size == n and n > 1:
+        # Dense per-timestep segment labels: change points occur where segment ID changes.
+        transitions = np.where(arr[1:] != arr[:-1])[0] + 1
+        return sorted(int(i) for i in transitions if 0 < int(i) < n)
+
+    return sorted({int(v) for v in arr if 0 < int(v) < n})
+
+
+def build_segmentation_result(
+    raw, y_true, detected_cps: list[int], detector_name: str, detector=None
+) -> dict:
+    """Build a unified metrics/series/tables payload for segmentation & change-point runs."""
+    from metrics import _compute_covering, _compute_cp_prf
+
+    n = int(len(raw))
+    detected_cps = sorted({int(i) for i in detected_cps if 0 < int(i) < n})
+    true_cps = sorted(int(i) for i in np.where(np.asarray(y_true, dtype=int) != 0)[0])
+
+    y_pred = np.zeros(n, dtype=int)
+    for cp in detected_cps:
+        y_pred[cp] = 1
+    y_true_arr = np.asarray(y_true, dtype=int).ravel()
+
+    covering = _compute_covering(true_cps, detected_cps, n)
+    cp_p, cp_r, cp_f1 = _compute_cp_prf(true_cps, detected_cps, n)
+
+    max_points = 30000
+    stride = max(1, n // max_points) if n > max_points else 1
+    points = [
+        {
+            "x": int(i),
+            "value": _clean_number(raw.iloc[i]),
+            "actual_anomaly": int(y_true_arr[i]),
+            "predicted_anomaly": int(y_pred[i]),
+        }
+        for i in range(0, n, stride)
+    ]
+
+    series_payload: dict = {
+        "kind": "changepoint",
+        "points": points,
+        "change_points": detected_cps,
+        "true_change_points": true_cps,
+        "meta": {"total": n, "stride": int(stride)},
+    }
+
+    profiles = getattr(detector, "profiles", None) if detector is not None else None
+    if profiles is not None and len(profiles) > 0:
+        padded = []
+        for prof in profiles:
+            arr_p = np.asarray(prof, dtype=float).ravel()
+            buf = np.full(n, np.nan, dtype=float)
+            take = min(len(arr_p), n)
+            buf[:take] = arr_p[:take]
+            padded.append(buf)
+        stacked = np.vstack(padded)
+        with np.errstate(all="ignore"):
+            prof_arr = np.nanmax(stacked, axis=0)
+        p_stride = max(1, len(prof_arr) // 1200) if len(prof_arr) > 1200 else 1
+        series_payload["profile"] = [
+            {"x": int(i), "score": _clean_number(prof_arr[i])}
+            for i in range(0, len(prof_arr), p_stride)
+        ]
+
+    cp_rows = []
+    for cp in detected_cps[:50]:
+        row = {"change_point": int(cp), "value": _clean_number(raw.iloc[cp])}
+        if true_cps:
+            nearest = min(true_cps, key=lambda t: abs(t - cp))
+            row["nearest_true_cp"] = int(nearest)
+            row["abs_error"] = int(abs(nearest - cp))
+        cp_rows.append(row)
+
+    metrics_dict: dict = {
+        "Covering": covering,
+        "CP F1": cp_f1,
+        "Detected Change Points": int(len(detected_cps)),
+        "True Change Points": int(len(true_cps)),
+        "Segments": int(len(detected_cps) + 1),
+    }
+
+    return {
+        "status": "ok",
+        "metrics": metrics_dict,
+        "evaluation": {
+            "labels": y_true_arr.astype(int).tolist(),
+            "predictions": y_pred.astype(int).tolist(),
+        },
+        "series": series_payload,
+        "tables": {"change_points": cp_rows},
+        "summary": (
+            f"Detected {len(detected_cps)} change points {detected_cps[:10]} "
+            f"(Covering={covering:.3f}, CP F1={cp_f1:.3f}) with {detector_name}."
+        ),
+        "_metric_context": {
+            "labels": y_true_arr,
+            "predictions": y_pred,
+        },
+    }
+
+
+def _run_segmentation(
+    spec: dict, dataset: dict, algorithm: dict, preprocessor, log: list[str]
+) -> dict:
+    _eval_params, est_params = split_params(
+        "segmentation", spec.get("params") or {}, algorithm=algorithm
+    )
+    detector = _build_estimator(algorithm, est_params)
+    log.append(f"Estimator: {algorithm['name']} params={est_params or 'defaults'}")
+
+    raw, y_true = load_anomaly_series(dataset, preprocessor, spec, log)
+    X = raw.to_frame("data")
+    if hasattr(detector, "fit_predict"):
+        sparse = detector.fit_predict(X)
+    else:
+        detector.fit(X)
+        sparse = detector.predict(X)
+    detected_cps = _extract_change_points(sparse, len(raw))
+    return build_segmentation_result(
+        raw, y_true, detected_cps, algorithm["name"], detector=detector
+    )
 
 
 def get_run(run_id: str) -> dict | None:
@@ -2048,6 +2186,14 @@ def _saved_run_context(data: dict, task: str) -> dict:
             "predictions": evaluation.get("predictions"),
             "scores": scores,
         }
+    if task == "segmentation":
+        evaluation = data.get("evaluation") or {}
+        if not evaluation.get("labels") or evaluation.get("predictions") is None:
+            _missing("evaluation labels/predictions payload")
+        return {
+            "labels": evaluation.get("labels"),
+            "predictions": evaluation.get("predictions"),
+        }
     if task == "forecasting":
         table = (data.get("tables") or {}).get("forecast")
         if not table:
@@ -2094,6 +2240,12 @@ def preview_script(spec: dict) -> str:
     dataset = get_dataset(normalized["dataset_id"])
     if dataset is None or not dataset.get("enabled"):
         raise PlaygroundError(f"Dataset is not enabled: {normalized['dataset_id']}")
+    if (
+        normalized["task"] == "anomaly_detection"
+        and algorithm.get("task") == "segmentation"
+        and dataset.get("task") == "segmentation"
+    ):
+        normalized = {**normalized, "task": "segmentation", "algorithm_id": algorithm["id"]}
     if algorithm["task"] != normalized["task"] or dataset["task"] != normalized["task"]:
         raise PlaygroundError("Selected task, algorithm, and dataset are incompatible.")
     chain = _resolve_preprocessor_chain(normalized)
@@ -2811,6 +2963,28 @@ def _generic_script(result: dict) -> str:
             "y_pred = est.predict(X_test)",
             'print("ari", adjusted_rand_score(y_test, y_pred))',
             'print("nmi", normalized_mutual_info_score(y_test, y_pred))',
+        ]
+        return "\n".join(all_imports) + "\n\n" + "\n".join(body) + "\n"
+
+    if task == "segmentation":
+        load_imports, load_body = _anomaly_load_block(dataset, dataset_id)
+        pre_imports, pre_lines = _script_preprocessor_blocks(spec, "anomaly")
+        all_imports = _dedupe_lines(
+            [
+                "import numpy as np",
+                "import pandas as pd",
+                *base_imports,
+                *load_imports,
+                *pre_imports,
+            ]
+        )
+        body = [
+            load_body,
+            *pre_lines,
+            f"est = {class_name}({args})",
+            'out = est.fit_predict(raw.to_frame("data"))',
+            'print("detected change points / segments:")',
+            "print(out)",
         ]
         return "\n".join(all_imports) + "\n\n" + "\n".join(body) + "\n"
 

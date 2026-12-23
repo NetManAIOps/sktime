@@ -68,12 +68,13 @@ def _normalize_route_path(raw_path: str) -> str:
 
 
 def _handle_synthetic_dataset(spec: dict) -> dict:
+    import numpy as np
     from colab import make_synthetic_series
 
     task = str(spec.get("task") or "forecasting").strip()
-    if task not in {"forecasting", "anomaly_detection"}:
+    if task not in {"forecasting", "anomaly_detection", "segmentation"}:
         raise PlaygroundError(
-            f"Synthetic datasets support `forecasting` or `anomaly_detection`, got `{task}`."
+            f"Synthetic datasets support `forecasting`, `anomaly_detection`, or `segmentation`, got `{task}`."
         )
     try:
         length = int(spec.get("length") if spec.get("length") is not None else 200)
@@ -110,10 +111,16 @@ def _handle_synthetic_dataset(spec: dict) -> dict:
         seasonal_amp=seasonal_amp,
         seasonal_period=seasonal_period,
         noise=noise,
-        anomaly_count=anomaly_count,
-        level_shift=level_shift,
+        anomaly_count=0 if task == "segmentation" else anomaly_count,
+        level_shift=(level_shift if level_shift != 0.0 else 5.0) if task == "segmentation" else level_shift,
         seed=seed,
     )
+    if task == "segmentation":
+        eff_shift = level_shift if level_shift != 0.0 else 5.0
+        labels = np.zeros(len(series), dtype=int)
+        labels[len(series) // 2] = 1
+        level_shift = eff_shift
+        anomaly_count = 0
     name = str(spec.get("name") or "").strip() or f"Synthetic ({task}, n={length}, seed={seed})"
     dataset_id = f"synthetic-{uuid.uuid4().hex[:8]}"
     lhs = "y, _" if task == "forecasting" else "raw, y_true"
@@ -190,9 +197,9 @@ def _handle_upload_dataset(spec: dict) -> dict:
     import pandas as pd
 
     task = str(spec.get("task") or "forecasting").strip()
-    if task not in {"forecasting", "anomaly_detection"}:
+    if task not in {"forecasting", "anomaly_detection", "segmentation"}:
         raise PlaygroundError(
-            f"CSV upload supports `forecasting` or `anomaly_detection`, got `{task}`."
+            f"CSV upload supports `forecasting`, `anomaly_detection`, or `segmentation`, got `{task}`."
         )
     csv_text = spec.get("csv_text")
     if not isinstance(csv_text, str) or not csv_text.strip():
@@ -218,7 +225,7 @@ def _handle_upload_dataset(spec: dict) -> dict:
     value_col = None
     if headerless:
         value_col = 0
-        if task == "anomaly_detection" and frame.shape[1] >= 2:
+        if task in {"anomaly_detection", "segmentation"} and frame.shape[1] >= 2:
             col1 = pd.to_numeric(frame.iloc[:, 1], errors="coerce").dropna()
             if len(col1) and set(col1.unique()).issubset({0, 1, 0.0, 1.0}):
                 label_col = 1

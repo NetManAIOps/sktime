@@ -100,6 +100,7 @@ _TASK_DEFAULT_DATASETS = {
     "regression": "covid-3month",
     "clustering": "unit-test-cl",
     "anomaly_detection": "yahoo",
+    "segmentation": "lec5-square-trend",
     "causal": "causal-sachs",
 }
 
@@ -604,6 +605,17 @@ def _predict_sktime_payload(
             y_pred[valid] = 1
             scores = _extract_anomaly_scores(estimator, raw, y_pred)
         return build_anomaly_result(raw, y_true, pred_indices, display_name, scores=scores), {}
+    if task == "segmentation":
+        from runners import _extract_change_points, build_segmentation_result
+
+        raw, y_true = _load_anomaly_frame(dataset, log)
+        if prep_est is not None:
+            raw = _transform_series(prep_est, prep_name, raw, log)
+        sparse = estimator.predict(raw.to_frame("data"))
+        detected_cps = _extract_change_points(sparse, len(raw))
+        return build_segmentation_result(
+            raw, y_true, detected_cps, display_name, detector=estimator
+        ), {}
     if task == "causal":
         from domain_runners import _causal_payload, _load_causal_dataset, graph_metrics
 
@@ -782,7 +794,7 @@ def _fit_sktime_estimator(
             return {"train_instances": int(len(y_train) + len(y_test))}, eval_params
         estimator.fit(X_train)
         return {"train_instances": int(len(y_train))}, eval_params
-    if task == "anomaly_detection":
+    if task in ("anomaly_detection", "segmentation"):
         if dataset.get("series_dir"):
             import pandas as pd
             from runners import resolve_series_dir
@@ -982,9 +994,19 @@ def _load_panel_xy(dataset: dict, log: list[str]):
 
 
 def _load_anomaly_frame(dataset: dict, log: list[str]):
-    """Load (values, labels) of an anomaly_detection dataset, unpreprocessed."""
+    """Load (values, labels) of an anomaly_detection or segmentation dataset, unpreprocessed."""
     import pandas as pd
 
+    if dataset.get("segmentation_loader"):
+        loader = import_estimator_class(dataset["segmentation_loader"])
+        ts, _period_size, true_cps = loader()
+        raw = pd.Series(ts.to_numpy(dtype=float), name="data")
+        y_true = np.zeros(len(raw), dtype=int)
+        for cp in np.asarray(true_cps, dtype=int).ravel():
+            if 0 <= cp < len(raw):
+                y_true[cp] = 1
+        log.append(f"Loaded {dataset['name']} rows={len(raw)}")
+        return raw, y_true
     frame = pd.read_csv(REPO_ROOT / dataset["path"])
     y_true = frame["label"].astype(int).to_numpy()
     raw = frame["data"].astype(float)
@@ -1336,6 +1358,16 @@ def _predict_script(model_id: str, task: str, dataset: dict, meta: dict) -> str:
             + f"y_pred = est.predict(fh=list(range(1, {horizon} + 1)))\n"
             + 'print("predictions:", y_pred.to_numpy())\n'
         )
+    if task == "segmentation":
+        if dataset.get("segmentation_loader"):
+            mod, _, fn = dataset["segmentation_loader"].rpartition(".")
+            return (
+                f"from {mod} import {fn}\n"
+                + load_line
+                + f"raw, _period, _true_cps = {fn}()\n"
+                + 'out = est.predict(raw.to_frame("data"))\n'
+                + 'print("change points:", out)\n'
+            )
     if task == "anomaly_detection":
         path = dataset.get("path") or "sktime/datasets/data/yahoo/yahoo.csv"
         return (

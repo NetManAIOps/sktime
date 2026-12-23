@@ -90,7 +90,7 @@ class BoundedCachesAndCatalogTests(unittest.TestCase):
         self.assertIn(("naive-seasonal-last", latest_id), compat_pairs)
 
     def test_devad_legacy_tagging_and_cli_no_legacy_flag(self):
-        self.assertEqual(catalog._DISK_CACHE_SCHEMA, 2)
+        self.assertEqual(catalog._DISK_CACHE_SCHEMA, 3)
         discovered = catalog.discover_registered_algorithms()
         devad_rows = [
             row
@@ -427,14 +427,65 @@ class PlaygroundHttpEndpointsTests(unittest.TestCase):
         self.assertEqual(status, 200)
         payload = json.loads(body.decode("utf-8"))
         self.assertIn(payload.get("catalog_mode"), {"fast", "full"})
-        algo_ids = {a["id"] for a in payload.get("algorithms", [])}
+        task_ids = {t["id"] for t in payload.get("tasks", [])}
+        self.assertIn("anomaly_detection", task_ids)
+        self.assertIn("segmentation", task_ids)
+
+        algos = payload.get("algorithms", [])
+        algo_ids = {a["id"] for a in algos}
         pre_ids = {p["id"] for p in payload.get("preprocessors", [])}
+
+        # Unified full catalog hydrated immediately from bundled snapshot
+        self.assertGreaterEqual(len(algos), 300)
         self.assertIn("registered-forecasting-PolynomialTrendForecaster", algo_ids)
-        self.assertIn("registered-anomaly_detection-MLEBinSeg", algo_ids)
+        self.assertIn("registered-segmentation-MLEBinSeg", algo_ids)
+        self.assertIn("registered-segmentation-ClaSPSegmentation", algo_ids)
+        self.assertIn("registered-segmentation-BinarySegmentation", algo_ids)
+        self.assertIn("registered-segmentation-PELT", algo_ids)
         self.assertIn("registered-anomaly_detection-FITS", algo_ids)
+        self.assertIn("registered-anomaly_detection-AnomalyTransformer", algo_ids)
         self.assertIn("registered-classification-KNeighborsTimeSeriesClassifier", algo_ids)
+        self.assertIn("registered-classification-RocketClassifier", algo_ids)
         self.assertIn("registered-preprocessor-MovingAverageTransformer", pre_ids)
         self.assertIn("registered-preprocessor-LogTransformer", pre_ids)
+
+        # Clean task separation: zero segmentation/CP detectors in anomaly_detection
+        ad_subtypes = {
+            a.get("subtype") for a in algos if a.get("task") == "anomaly_detection"
+        }
+        self.assertNotIn("change_point", ad_subtypes)
+        self.assertNotIn("segmentation", ad_subtypes)
+        seg_algos = [a for a in algos if a.get("task") == "segmentation"]
+        self.assertGreaterEqual(len(seg_algos), 15)
+        self.assertTrue(
+            all(a.get("subtype") in {"change_point", "segmentation"} for a in seg_algos)
+        )
+
+        # Classification datasets: all 9 built-in local + 162 UCR/UEA archive datasets
+        cls_ds = [d for d in payload.get("datasets", []) if d.get("task") == "classification"]
+        cls_ids = {d["id"] for d in cls_ds}
+        for local_id in (
+            "unit-test",
+            "arrow-head",
+            "italy-power-demand",
+            "gunpoint",
+            "basic-motions",
+            "osu-leaf",
+            "japanese-vowels",
+            "acsf1",
+            "plaid",
+        ):
+            self.assertIn(local_id, cls_ids)
+        ucr_cls = [d for d in cls_ds if d.get("source") == "ucr_uea"]
+        self.assertGreaterEqual(len(ucr_cls), 160)
+        self.assertIn("ucr-ecg200", cls_ids)
+        self.assertIn("ucr-coffee", cls_ids)
+
+        # Segmentation datasets cleanly separated from anomaly_detection datasets
+        seg_ds_ids = {d["id"] for d in payload.get("datasets", []) if d.get("task") == "segmentation"}
+        ad_ds_ids = {d["id"] for d in payload.get("datasets", []) if d.get("task") == "anomaly_detection"}
+        self.assertEqual(seg_ds_ids, {"lec5-square-trend", "gunpoint-seg", "electric-devices-seg"})
+        self.assertFalse(seg_ds_ids & ad_ds_ids)
 
     def test_course_route(self):
         course_html = HERE / "course" / "index.html"
@@ -624,8 +675,42 @@ class PlaygroundHttpEndpointsTests(unittest.TestCase):
         self.assertEqual(st_smets, 200)
         self.assertEqual(res_smets["series"]["kind"], "smets_breakdown")
 
-        # 3) Change-Point segmentation chart payload (Lec 5 SquareTrend + MLEBinSeg)
+        # 3) Change-Point & Segmentation task (Lec 5 SquareTrend + MLEBinSeg + BinarySegmentation + GGS)
         st_cp, res_cp = self._post_json(
+            "/api/run",
+            {
+                "task": "segmentation",
+                "dataset_id": "lec5-square-trend",
+                "algorithm_id": "registered-segmentation-MLEBinSeg",
+                "params": {"beta": 40},
+            },
+        )
+        self.assertEqual(st_cp, 200)
+        self.assertEqual(res_cp["status"], "ok")
+        self.assertEqual(res_cp["task"], "segmentation")
+        self.assertEqual(res_cp["series"]["kind"], "changepoint")
+        self.assertEqual(res_cp["series"]["change_points"], [42, 84, 126, 168, 210, 252, 294])
+        self.assertAlmostEqual(res_cp["metrics"]["Covering"], 1.0, places=3)
+        self.assertAlmostEqual(res_cp["metrics"]["CP F1"], 1.0, places=3)
+
+        # Dense segmenter (GreedyGaussianSegmentation) extracts transition change points cleanly
+        st_ggs, res_ggs = self._post_json(
+            "/api/run",
+            {
+                "task": "segmentation",
+                "dataset_id": "lec5-square-trend",
+                "algorithm_id": "registered-segmentation-GreedyGaussianSegmentation",
+                "params": {"k_max": 5},
+            },
+        )
+        self.assertEqual(st_ggs, 200)
+        self.assertEqual(res_ggs["status"], "ok")
+        self.assertEqual(res_ggs["series"]["kind"], "changepoint")
+        self.assertLessEqual(len(res_ggs["series"]["change_points"]), 10)
+        self.assertGreater(len(res_ggs["series"]["change_points"]), 0)
+
+        # Backward-compatible legacy alias still resolves seamlessly
+        st_legacy, res_legacy = self._post_json(
             "/api/run",
             {
                 "task": "anomaly_detection",
@@ -634,9 +719,45 @@ class PlaygroundHttpEndpointsTests(unittest.TestCase):
                 "params": {"beta": 40},
             },
         )
-        self.assertEqual(st_cp, 200)
-        self.assertEqual(res_cp["series"]["kind"], "changepoint")
-        self.assertEqual(res_cp["series"]["change_points"], [42, 84, 126, 168, 210, 252, 294])
+        self.assertEqual(st_legacy, 200)
+        self.assertEqual(res_legacy["status"], "ok")
+        self.assertEqual(res_legacy["task"], "segmentation")
+        self.assertEqual(res_legacy["series"]["change_points"], [42, 84, 126, 168, 210, 252, 294])
+
+        # Synthetic segmentation dataset with level-shift ground-truth CP
+        st_syn_seg, syn_seg = self._post_json(
+            "/api/datasets/synthetic",
+            {"task": "segmentation", "name": "Step Shift", "length": 120, "level_shift": 6.0, "seed": 7},
+        )
+        self.assertEqual(st_syn_seg, 200)
+        self.assertEqual(syn_seg["status"], "ok")
+        self.assertEqual(syn_seg["dataset"]["task"], "segmentation")
+        st_seg_run, res_seg_run = self._post_json(
+            "/api/run",
+            {
+                "task": "segmentation",
+                "dataset_id": syn_seg["dataset"]["id"],
+                "algorithm_id": "registered-segmentation-MLEBinSeg",
+                "params": {"beta": 20},
+            },
+        )
+        self.assertEqual(st_seg_run, 200)
+        self.assertEqual(res_seg_run["status"], "ok")
+        self.assertEqual(res_seg_run["series"]["true_change_points"], [60])
+
+        # Newly exposed built-in classification dataset runs cleanly
+        st_bm, res_bm = self._post_json(
+            "/api/run",
+            {
+                "task": "classification",
+                "dataset_id": "basic-motions",
+                "algorithm_id": "summary-random-forest",
+                "params": {"n_estimators": 10, "random_state": 7},
+            },
+        )
+        self.assertEqual(st_bm, 200)
+        self.assertEqual(res_bm["status"], "ok")
+        self.assertIn("Accuracy", res_bm["metrics"])
 
         # 4) Clustering waveform grid payload (Lec 4 3-shape dataset)
         st_cl, res_cl = self._post_json(

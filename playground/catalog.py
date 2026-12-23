@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import ast
 import datetime
 import hashlib
 import importlib
@@ -45,6 +46,7 @@ EVAL_PARAMS = {
     "regression": set(),
     "clustering": {"fit_on"},
     "anomaly_detection": {"threshold", "window"},
+    "segmentation": set(),
     "causal": {"max_samples", "seed"},
     "transformation": set(),
     "pairwise_distance": set(),
@@ -70,6 +72,7 @@ EVAL_PARAM_SPECS = {
         {"name": "threshold", "type": "float", "default": None, "help": "z-score threshold (threshold-detector)"},
         {"name": "window", "type": "int", "default": None, "help": "rolling window (threshold-detector)"},
     ],
+    "segmentation": [],
     "causal": [
         {"name": "max_samples", "type": "int", "default": 2000, "help": "subsample size (use the full n for paper runs)"},
         {"name": "seed", "type": "int", "default": 7, "help": "subsampling seed"},
@@ -90,14 +93,19 @@ _ESTIMATOR_TYPES = {
 
 _DISCOVERED_CACHE: list[dict] | None = None
 _PREPROCESSOR_CACHE: list[dict] | None = None
+_UCR_DATASETS_CACHE: list[dict] | None = None
+_BUNDLED_SNAPSHOT_CACHE: dict | None = None
 _CLASS_CACHE: dict[str, type] = {}
 
 # Registry discovery (constructing every estimator, probing every transformer)
 # costs ~50 s per process, so its results are also cached on disk, keyed by a
 # fingerprint of everything they depend on. LIBRARYTS_NO_CACHE=1 disables it;
 # LIBRARYTS_CACHE_DIR overrides the location.
-_DISK_CACHE_SCHEMA = 2
+_DISK_CACHE_SCHEMA = 3
 _FINGERPRINT: str | None = None
+
+BUNDLED_SNAPSHOT_PATH = Path(__file__).resolve().parent / "catalog_snapshot.json"
+_SEGMENTATION_SUBTYPES = frozenset({"change_point", "segmentation"})
 
 MAX_CUSTOM_DATASETS = 20
 CUSTOM_DATASETS: OrderedDict[str, dict] = OrderedDict()
@@ -384,7 +392,12 @@ TASKS = [
     {
         "id": "anomaly_detection",
         "label": "Anomaly Detection",
-        "description": "Detect point anomalies and compare with known labels.",
+        "description": "Detect point, deep, and collective anomalies and compare with known labels.",
+    },
+    {
+        "id": "segmentation",
+        "label": "Segmentation & Change-Point",
+        "description": "Detect regime change points and partition time series into homogeneous segments.",
     },
     {
         "id": "causal",
@@ -799,6 +812,46 @@ DATASETS = [
         "enabled": True,
     },
     {
+        "id": "basic-motions",
+        "name": "BasicMotions (multivariate 6D)",
+        "task": "classification",
+        "source": "local",
+        "loader": "sktime.datasets.load_basic_motions",
+        "enabled": True,
+    },
+    {
+        "id": "osu-leaf",
+        "name": "OSULeaf",
+        "task": "classification",
+        "source": "local",
+        "loader": "sktime.datasets.load_osuleaf",
+        "enabled": True,
+    },
+    {
+        "id": "japanese-vowels",
+        "name": "JapaneseVowels (12D, unequal length)",
+        "task": "classification",
+        "source": "local",
+        "loader": "sktime.datasets.load_japanese_vowels",
+        "enabled": True,
+    },
+    {
+        "id": "acsf1",
+        "name": "ACSF1",
+        "task": "classification",
+        "source": "local",
+        "loader": "sktime.datasets.load_acsf1",
+        "enabled": True,
+    },
+    {
+        "id": "plaid",
+        "name": "PLAID (unequal length)",
+        "task": "classification",
+        "source": "local",
+        "loader": "sktime.datasets.load_plaid",
+        "enabled": True,
+    },
+    {
         "id": "covid-3month",
         "name": "Covid3Month",
         "task": "regression",
@@ -867,19 +920,28 @@ DATASETS = [
         "enabled": True,
     },
     {
-        "id": "electric-devices-seg",
-        "name": "Electric Devices Segmentation (11,532 pts)",
-        "task": "anomaly_detection",
+        "id": "lec5-square-trend",
+        "name": "Square Wave + Trend Segmentation (336 pts, 7 CPs)",
+        "task": "segmentation",
         "source": "local",
-        "segmentation_loader": "sktime.datasets.load_electric_devices_segmentation",
+        "segmentation_loader": "sktime.datasets.load_square_trend_segmentation",
+        "enabled": True,
+        "default": True,
+    },
+    {
+        "id": "gunpoint-seg",
+        "name": "GunPoint Segmentation (1,875 pts, 1 CP)",
+        "task": "segmentation",
+        "source": "local",
+        "segmentation_loader": "sktime.datasets.load_gun_point_segmentation",
         "enabled": True,
     },
     {
-        "id": "lec5-square-trend",
-        "name": "Square Wave + Trend Segmentation (336 pts)",
-        "task": "anomaly_detection",
+        "id": "electric-devices-seg",
+        "name": "Electric Devices Segmentation (11,532 pts, 4 CPs)",
+        "task": "segmentation",
         "source": "local",
-        "segmentation_loader": "sktime.datasets.load_square_trend_segmentation",
+        "segmentation_loader": "sktime.datasets.load_electric_devices_segmentation",
         "enabled": True,
     },
     {
@@ -1172,19 +1234,75 @@ DATASETS.extend(
 )
 
 
-def ucr_classification_datasets() -> list[dict]:
-    """Discover UCR/UEA classification datasets from sktime's archive list."""
-    names = _read_disk_cache("ucr-names")
-    if names is None:
-        try:
-            from sktime.datasets import UCRUEADataset
+def _load_ucr_tags_fast() -> dict[str, dict] | None:
+    """Read UCR/UEA static tags without importing heavy sktime modules (<3 ms)."""
+    tags_file = (
+        REPO_ROOT
+        / "sktime"
+        / "datasets"
+        / "classification"
+        / "ucr_uea_archive"
+        / "_tags.py"
+    )
+    if not tags_file.is_file():
+        spec = importlib.util.find_spec("sktime")
+        for loc in (spec.submodule_search_locations or []) if spec else []:
+            cand = (
+                Path(loc)
+                / "datasets"
+                / "classification"
+                / "ucr_uea_archive"
+                / "_tags.py"
+            )
+            if cand.is_file():
+                tags_file = cand
+                break
+    if not tags_file.is_file():
+        return None
+    try:
+        tree = ast.parse(tags_file.read_text(encoding="utf-8"))
+        for node in tree.body:
+            if isinstance(node, ast.Assign):
+                for target in node.targets:
+                    if isinstance(target, ast.Name) and target.id == "DATASET_TAGS":
+                        parsed = ast.literal_eval(node.value)
+                        if isinstance(parsed, dict) and parsed:
+                            return parsed
+    except Exception:
+        return None
+    return None
 
-            names = sorted(UCRUEADataset.list_all())
-        except Exception:
-            return []
-        _write_disk_cache("ucr-names", names)
-    return [
-        {
+
+def ucr_classification_datasets() -> list[dict]:
+    """Discover all 162 UCR/UEA classification datasets without heavy imports."""
+    global _UCR_DATASETS_CACHE
+    if _UCR_DATASETS_CACHE is not None:
+        return [dict(item) for item in _UCR_DATASETS_CACHE]
+
+    tags_map = _load_ucr_tags_fast()
+    if tags_map:
+        names = sorted(tags_map.keys())
+    else:
+        snap = _load_bundled_snapshot()
+        snap_ucr = snap.get("ucr_datasets") if isinstance(snap, dict) else None
+        if isinstance(snap_ucr, list) and snap_ucr:
+            _UCR_DATASETS_CACHE = [dict(item) for item in snap_ucr]
+            return [dict(item) for item in _UCR_DATASETS_CACHE]
+        names = _read_disk_cache("ucr-names")
+        if names is None:
+            try:
+                from sktime.datasets import UCRUEADataset
+
+                names = sorted(UCRUEADataset.list_all())
+            except Exception:
+                return []
+            _write_disk_cache("ucr-names", names)
+        tags_map = {}
+
+    rows = []
+    for name in names:
+        meta = tags_map.get(name) or {}
+        entry = {
             "id": f"ucr-{name.lower()}",
             "name": f"UCR/UEA {name}",
             "task": "classification",
@@ -1194,8 +1312,14 @@ def ucr_classification_datasets() -> list[dict]:
             "enabled": True,
             "online": True,
         }
-        for name in names
-    ]
+        if meta:
+            entry["n_classes"] = meta.get("n_classes")
+            entry["n_instances_train"] = meta.get("n_instances_train")
+            entry["n_instances_test"] = meta.get("n_instances_test")
+            entry["is_univariate"] = meta.get("is_univariate")
+        rows.append(entry)
+    _UCR_DATASETS_CACHE = rows
+    return [dict(item) for item in rows]
 
 
 def dependency_status() -> dict:
@@ -1241,19 +1365,26 @@ def _dep_marker_applies(spec: str) -> bool:
         return True
 
 
-def _missing_python_dependency(deps) -> str | None:
+def _missing_python_dependency(deps, _spec_cache: dict | None = None) -> str | None:
     """Return the first declared dependency that is not importable, or None."""
     if not deps:
         return None
     if isinstance(deps, str):
         deps = [deps]
-    import importlib.util
+
+    def _has_module(mod: str) -> bool:
+        if _spec_cache is not None and mod in _spec_cache:
+            return _spec_cache[mod]
+        found = importlib.util.find_spec(mod) is not None
+        if _spec_cache is not None:
+            _spec_cache[mod] = found
+        return found
 
     for spec in deps:
         if isinstance(spec, (list, tuple)):
             candidates = [s for s in spec if isinstance(s, str) and _dep_marker_applies(s)]
             if candidates and not any(
-                importlib.util.find_spec(
+                _has_module(
                     _DEP_IMPORT_ALIASES.get(_dep_distribution_name(s), _dep_distribution_name(s).replace("-", "_"))
                 )
                 for s in candidates
@@ -1264,36 +1395,116 @@ def _missing_python_dependency(deps) -> str | None:
             continue
         name = _dep_distribution_name(spec)
         module = _DEP_IMPORT_ALIASES.get(name, name.replace("-", "_"))
-        if importlib.util.find_spec(module) is None:
+        if not _has_module(module):
             return name
     return None
 
 
 def _detector_subtype(name: str, module: str) -> str:
-    """Classify a detector into a user-facing subtype for the anomaly task."""
+    """Classify a detector into a task-aligned subtype.
+
+    Subtypes ``change_point`` and ``segmentation`` route to the dedicated
+    ``segmentation`` task; ``point_anomaly``, ``deep_anomaly``,
+    ``collective_anomaly``, and ``other`` stay in ``anomaly_detection``.
+    """
     text = f"{name} {module}".lower()
-    if any(k in text for k in ("capa", "mvcapa")):
-        return "collective_anomaly"
     if any(
         k in text
         for k in (
-            "threshold", "outlier", "anomal", "stray", "lof", "iforest",
-            "isolation", "pyod", "devad", "knn", "mcd", "cblof", "cof", "abod",
-            "sod", "subsequence", "matrixprofile", "stumpy", "sigma", "ecod", "copod", "hbos", "ocsvm",
-        )
-    ):
-        return "point_anomaly"
-    if any(
-        k in text
-        for k in (
-            "changepoint", "change_point", "binseg", "pelt", "clasp",
-            "mle_binseg", "optimal_partition", "moving_window", "seeded",
+            "changepoint",
+            "change_point",
+            "binseg",
+            "binarysegmentation",
+            "pelt",
+            "clasp",
+            "mle_binseg",
+            "optimal_partition",
+            "moving_window",
+            "seeded",
+            "_zero_cp",
+            "_dummy_regular_cp",
         )
     ):
         return "change_point"
-    if any(k in text for k in ("segment", "ggs", "hmm", "fluss", "clust", "wclust")):
+    if any(
+        k in text
+        for k in (
+            "segment",
+            "ggs",
+            "hmm",
+            "fluss",
+            "clust",
+            "wclust",
+            "_zero_seg",
+            "igts",
+        )
+    ):
         return "segmentation"
+    if any(k in text for k in ("capa", "mvcapa")):
+        return "collective_anomaly"
+    if "adapters.devad" not in text and any(
+        k in text
+        for k in (
+            "anomalytransformer",
+            "anomaly_transformer",
+            "beatgan",
+            "couta",
+            "dagmm",
+            "donut",
+            "fcvae",
+            "fits",
+            "kanad",
+            "kan_ad",
+            "lstmad",
+            "lstm_ad",
+            "moderntcn",
+            "modern_tcn",
+            "omnianomaly",
+            "omni_anomaly",
+            "timesnet",
+            "tranad",
+            "usad",
+        )
+    ):
+        return "deep_anomaly"
+    if any(
+        k in text
+        for k in (
+            "threshold",
+            "outlier",
+            "anomal",
+            "stray",
+            "lof",
+            "iforest",
+            "isolation",
+            "pyod",
+            "devad",
+            "knn",
+            "mcd",
+            "cblof",
+            "cof",
+            "abod",
+            "sod",
+            "subsequence",
+            "sub_pca",
+            "subpca",
+            "kmeansad",
+            "kmeans_ad",
+            "matrixprofile",
+            "stumpy",
+            "sigma",
+            "ecod",
+            "copod",
+            "hbos",
+            "ocsvm",
+        )
+    ):
+        return "point_anomaly"
     return "other"
+
+
+def _detector_task_for_subtype(subtype: str) -> str:
+    return "segmentation" if subtype in _SEGMENTATION_SUBTYPES else "anomaly_detection"
 
 
 def _is_missing_args_error(err: str) -> bool:
@@ -1457,17 +1668,22 @@ def discover_registered_algorithms() -> list[dict]:
             deps = row[2] if len(row) > 2 else None
             module_path = f"{klass.__module__}.{klass.__name__}"
             params, err = _try_construct(klass)
+            subtype = None
+            actual_task = task
+            if estimator_type == "detector":
+                subtype = _detector_subtype(name, module_path)
+                actual_task = _detector_task_for_subtype(subtype)
             base = {
-                "id": f"registered-{task}-{name}",
+                "id": f"registered-{actual_task}-{name}",
                 "name": name,
-                "task": task,
+                "task": actual_task,
                 "module": module_path,
                 "class_name": klass.__name__,
                 "curated": False,
                 "python_dependencies": deps,
             }
-            if task == "anomaly_detection":
-                base["subtype"] = _detector_subtype(name, module_path)
+            if estimator_type == "detector":
+                base["subtype"] = subtype
                 if klass.__module__ == "sktime.detection.adapters.devad":
                     base["legacy"] = True
                     stem = name
@@ -1477,8 +1693,10 @@ def discover_registered_algorithms() -> list[dict]:
                         stem = stem[:-len("Detector")]
                     native_name = native_detectors.get(stem.lower())
                     if native_name:
+                        native_sub = _detector_subtype(native_name, "")
+                        native_task = _detector_task_for_subtype(native_sub)
                         base["superseding_algorithm"] = (
-                            f"registered-anomaly_detection-{native_name}"
+                            f"registered-{native_task}-{native_name}"
                         )
             if err is not None:
                 required, sig_numeric, est_names = _constructor_param_info(klass)
@@ -1646,7 +1864,7 @@ def discover_registered_preprocessors() -> list[dict]:
                 continue
         compatible_tasks: list[str] = []
         if _probe_series_preprocessor(klass):
-            compatible_tasks.extend(["forecasting", "anomaly_detection"])
+            compatible_tasks.extend(["forecasting", "anomaly_detection", "segmentation"])
         if _probe_panel_preprocessor(klass):
             compatible_tasks.extend(["classification", "regression", "clustering"])
         if not compatible_tasks:
@@ -1879,11 +2097,11 @@ FAST_REGISTERED_ALGORITHMS: list[dict] = [
         "params": {"n_clusters": 3, "max_iter": 50, "n_init": 1, "random_state": 42},
         "extra_params": {},
     },
-    # --- Change-Point & Anomaly Detection (Lectures 5 & 8) ---
+    # --- Segmentation & Change-Point Detection (Lecture 5) ---
     {
-        "id": "registered-anomaly_detection-ClaSPSegmentation",
+        "id": "registered-segmentation-ClaSPSegmentation",
         "name": "ClaSPSegmentation",
-        "task": "anomaly_detection",
+        "task": "segmentation",
         "subtype": "change_point",
         "module": "sktime.detection.clasp.ClaSPSegmentation",
         "class_name": "ClaSPSegmentation",
@@ -1893,9 +2111,9 @@ FAST_REGISTERED_ALGORITHMS: list[dict] = [
         "extra_params": {},
     },
     {
-        "id": "registered-anomaly_detection-MLEBinSeg",
+        "id": "registered-segmentation-MLEBinSeg",
         "name": "MLEBinSeg",
-        "task": "anomaly_detection",
+        "task": "segmentation",
         "subtype": "change_point",
         "module": "sktime.detection.mle_binseg.MLEBinSeg",
         "class_name": "MLEBinSeg",
@@ -1905,9 +2123,9 @@ FAST_REGISTERED_ALGORITHMS: list[dict] = [
         "extra_params": {},
     },
     {
-        "id": "registered-anomaly_detection-OptimalPartitioning",
+        "id": "registered-segmentation-OptimalPartitioning",
         "name": "OptimalPartitioning",
-        "task": "anomaly_detection",
+        "task": "segmentation",
         "subtype": "change_point",
         "module": "sktime.detection.optimal_partitioning.OptimalPartitioning",
         "class_name": "OptimalPartitioning",
@@ -1916,6 +2134,7 @@ FAST_REGISTERED_ALGORITHMS: list[dict] = [
         "params": {"beta": 40},
         "extra_params": {},
     },
+    # --- Anomaly Detection (Lecture 8) ---
     {
         "id": "registered-anomaly_detection-SubPCA",
         "name": "SubPCA",
@@ -1944,7 +2163,7 @@ FAST_REGISTERED_ALGORITHMS: list[dict] = [
         "id": "registered-anomaly_detection-FITS",
         "name": "FITS",
         "task": "anomaly_detection",
-        "subtype": "point_anomaly",
+        "subtype": "deep_anomaly",
         "module": "sktime.detection.fits.FITS",
         "class_name": "FITS",
         "curated": False,
@@ -2101,7 +2320,7 @@ FAST_REGISTERED_PREPROCESSORS: list[dict] = [
         "class_name": "LogTransformer",
         "curated": False,
         "python_dependencies": None,
-        "compatible_tasks": ["forecasting", "anomaly_detection", "classification", "regression", "clustering"],
+        "compatible_tasks": ["forecasting", "anomaly_detection", "segmentation", "classification", "regression", "clustering"],
         "params": {"offset": 0, "scale": 1},
     },
     {
@@ -2112,7 +2331,7 @@ FAST_REGISTERED_PREPROCESSORS: list[dict] = [
         "class_name": "BoxCoxTransformer",
         "curated": False,
         "python_dependencies": ["scipy"],
-        "compatible_tasks": ["forecasting", "anomaly_detection"],
+        "compatible_tasks": ["forecasting", "anomaly_detection", "segmentation"],
         "params": {},
     },
     {
@@ -2123,7 +2342,7 @@ FAST_REGISTERED_PREPROCESSORS: list[dict] = [
         "class_name": "Detrender",
         "curated": False,
         "python_dependencies": None,
-        "compatible_tasks": ["forecasting", "anomaly_detection"],
+        "compatible_tasks": ["forecasting", "anomaly_detection", "segmentation"],
         "params": {},
     },
     {
@@ -2134,7 +2353,7 @@ FAST_REGISTERED_PREPROCESSORS: list[dict] = [
         "class_name": "Deseasonalizer",
         "curated": False,
         "python_dependencies": ["statsmodels"],
-        "compatible_tasks": ["forecasting", "anomaly_detection"],
+        "compatible_tasks": ["forecasting", "anomaly_detection", "segmentation"],
         "params": {"sp": 12},
     },
     {
@@ -2145,7 +2364,7 @@ FAST_REGISTERED_PREPROCESSORS: list[dict] = [
         "class_name": "Differencer",
         "curated": False,
         "python_dependencies": None,
-        "compatible_tasks": ["forecasting", "anomaly_detection"],
+        "compatible_tasks": ["forecasting", "anomaly_detection", "segmentation"],
         "params": {"lags": 1},
     },
     {
@@ -2156,7 +2375,7 @@ FAST_REGISTERED_PREPROCESSORS: list[dict] = [
         "class_name": "MovingAverageTransformer",
         "curated": False,
         "python_dependencies": None,
-        "compatible_tasks": ["forecasting", "anomaly_detection"],
+        "compatible_tasks": ["forecasting", "anomaly_detection", "segmentation"],
         "params": {"window_length": 5, "mode": "same"},
     },
     {
@@ -2167,7 +2386,7 @@ FAST_REGISTERED_PREPROCESSORS: list[dict] = [
         "class_name": "Imputer",
         "curated": False,
         "python_dependencies": None,
-        "compatible_tasks": ["forecasting", "anomaly_detection", "classification", "regression", "clustering"],
+        "compatible_tasks": ["forecasting", "anomaly_detection", "segmentation", "classification", "regression", "clustering"],
         "params": {},
     },
     {
@@ -2178,7 +2397,7 @@ FAST_REGISTERED_PREPROCESSORS: list[dict] = [
         "class_name": "StandardScaler",
         "curated": False,
         "python_dependencies": None,
-        "compatible_tasks": ["forecasting", "anomaly_detection", "classification", "regression", "clustering"],
+        "compatible_tasks": ["forecasting", "anomaly_detection", "segmentation", "classification", "regression", "clustering"],
         "params": {},
     },
     {
@@ -2189,7 +2408,7 @@ FAST_REGISTERED_PREPROCESSORS: list[dict] = [
         "class_name": "MinMaxScaler",
         "curated": False,
         "python_dependencies": None,
-        "compatible_tasks": ["forecasting", "anomaly_detection", "classification", "regression", "clustering"],
+        "compatible_tasks": ["forecasting", "anomaly_detection", "segmentation", "classification", "regression", "clustering"],
         "params": {},
     },
 ]
@@ -2296,66 +2515,187 @@ def hf_metadata(allow_network: bool = True) -> dict:
     return _HF_METADATA_CACHE
 
 
-def build_catalog(include_registered: bool = True, fast: bool = False) -> dict:
-    """Return the Playground catalog consumed by the front end.
+def _load_bundled_snapshot() -> dict | None:
+    """Load the lightweight bundled catalog snapshot shipped inside playground/."""
+    global _BUNDLED_SNAPSHOT_CACHE
+    if _BUNDLED_SNAPSHOT_CACHE is not None:
+        return _BUNDLED_SNAPSHOT_CACHE
+    if not BUNDLED_SNAPSHOT_PATH.is_file():
+        return None
+    try:
+        data = json.loads(BUNDLED_SNAPSHOT_PATH.read_text(encoding="utf-8"))
+    except Exception:
+        return None
+    if isinstance(data, dict) and isinstance(data.get("algorithms"), list):
+        _BUNDLED_SNAPSHOT_CACHE = data
+        return data
+    return None
 
-    When ``fast=True`` and full registry discovery is not yet cached in memory,
-    returns curated + course/lecture algorithms and core preprocessors in
-    <50 ms (zero heavy imports or network calls) so Studio opens instantly on
-    cold Colab runtimes while full 300+ discovery warms in the background.
+
+def _snapshot_missing_dependency(entry: dict, spec_cache: dict | None = None) -> str | None:
+    """Live find_spec check for a snapshot entry (zero heavy imports)."""
+    missing = _missing_python_dependency(entry.get("python_dependencies"), _spec_cache=spec_cache)
+    if missing is not None:
+        return missing
+    module = str(entry.get("module") or "")
+    top = module.split(".", 1)[0]
+    if top and top not in {"sktime", "playground", "experiments", "numpy", "scipy", "pandas"}:
+        if spec_cache is not None and top in spec_cache:
+            if not spec_cache[top]:
+                return top
+        else:
+            found = importlib.util.find_spec(top) is not None
+            if spec_cache is not None:
+                spec_cache[top] = found
+            if not found:
+                return top
+    return None
+
+
+def _merge_fast_algo_overrides(items: list[dict]) -> list[dict]:
+    """Overlay curated course params/extra_params (e.g. ARIMA order) onto catalog entries."""
+    fast_list = fast_registered_algorithms()
+    fast_by_id = {fa["id"]: fa for fa in fast_list}
+    merged: list[dict] = []
+    seen: set[str] = set()
+    for item in items:
+        override = fast_by_id.get(item["id"])
+        if override is not None:
+            item = {
+                **item,
+                "params": {**(item.get("params") or {}), **(override.get("params") or {})},
+                "extra_params": {
+                    **(item.get("extra_params") or {}),
+                    **(override.get("extra_params") or {}),
+                },
+            }
+            if override.get("flatten_panel"):
+                item["flatten_panel"] = True
+        merged.append(item)
+        seen.add(item["id"])
+    for fa in fast_list:
+        if fa["id"] not in seen and fa.get("enabled"):
+            merged.append(fa)
+    return merged
+
+
+def _hydrate_snapshot_algorithms() -> list[dict] | None:
+    """Hydrate ALL 300+ registered algorithms from bundled snapshot with live dep checks (<30 ms)."""
+    snap = _load_bundled_snapshot()
+    if snap is None:
+        return None
+    curated_ids = {item["id"] for item in ENABLED_ALGORITHMS}
+    spec_cache: dict[str, bool] = {}
+    rows: list[dict] = []
+    for raw in snap.get("algorithms") or []:
+        if raw.get("id") in curated_ids:
+            continue
+        entry = {
+            **raw,
+            "params": dict(raw.get("params") or {}),
+            "extra_params": dict(raw.get("extra_params") or {}),
+        }
+        # If the snapshot recorded a hard non-dependency failure (not soft dep), keep it disabled.
+        if raw.get("enabled") is False and raw.get("disabled_reason") and not str(
+            raw.get("disabled_reason")
+        ).startswith("Missing dependency"):
+            rows.append(entry)
+            continue
+        missing = _snapshot_missing_dependency(entry, spec_cache=spec_cache)
+        if missing is not None:
+            entry["enabled"] = False
+            entry["disabled_reason"] = f"Missing dependency `{missing}`"
+            entry["params"] = {}
+        else:
+            entry["enabled"] = True
+            entry.pop("disabled_reason", None)
+        rows.append(entry)
+    return _merge_fast_algo_overrides(rows)
+
+
+def _hydrate_snapshot_preprocessors() -> list[dict] | None:
+    """Hydrate ALL 90+ registered preprocessors from bundled snapshot with live dep checks (<10 ms)."""
+    snap = _load_bundled_snapshot()
+    if snap is None:
+        return None
+    rows: list[dict] = []
+    seen: set[str] = set()
+    spec_cache: dict[str, bool] = {}
+    for raw in snap.get("preprocessors") or []:
+        if raw.get("curated"):
+            continue
+        entry = {
+            **raw,
+            "params": dict(raw.get("params") or {}),
+            "compatible_tasks": list(raw.get("compatible_tasks") or []),
+        }
+        missing = _snapshot_missing_dependency(entry, spec_cache=spec_cache)
+        if missing is not None:
+            entry["enabled"] = False
+            entry["disabled_reason"] = f"Missing dependency `{missing}`"
+        else:
+            entry["enabled"] = True
+            entry.pop("disabled_reason", None)
+        rows.append(entry)
+        seen.add(entry["id"])
+    for fp in fast_registered_preprocessors():
+        if fp["id"] not in seen and fp.get("enabled"):
+            rows.append(fp)
+    return rows
+
+
+def build_catalog(include_registered: bool = True, fast: bool = False) -> dict:
+    """Return the Playground catalog consumed by the front end and CLI.
+
+    When ``fast=True`` and full live registry discovery is not yet cached in
+    memory, hydrates ALL 300+ registered algorithms, 90+ preprocessors, and all
+    162 UCR/UEA classification datasets from the bundled snapshot with LIVE
+    ``importlib.util.find_spec`` dependency checks (~30 ms, zero heavy imports)
+    so Playground Studio and the CLI expose the exact same full catalog on
+    first paint — even on cold Google Colab runtimes.
     """
     from metrics import all_metrics
 
     use_fast = fast and not is_full_catalog_warm()
     allow_network = not use_fast
+    catalog_source = "live"
+    catalog_mode = "full"
 
     algorithms = list(ENABLED_ALGORITHMS)
-    if use_fast:
-        # Stay 100% free of heavy sktime/user_algos imports so cold Colab boot
-        # answers GET /api/catalog?fast=1 in <50 ms.
-        algorithms.extend(fast_registered_algorithms())
+    if use_fast and include_registered:
+        hydrated = _hydrate_snapshot_algorithms()
+        if hydrated is not None:
+            algorithms.extend(hydrated)
+            catalog_source = "snapshot"
+            catalog_mode = "full"
+        else:
+            algorithms.extend(fast_registered_algorithms())
+            catalog_source = "fast_fallback"
+            catalog_mode = "fast"
     elif include_registered:
         discovered_algos = discover_registered_algorithms()
-        fast_by_id = {fa["id"]: fa for fa in fast_registered_algorithms()}
-        merged = []
-        seen_algos = set()
-        for item in discovered_algos:
-            # Preserve curated extra_params (e.g., StatsModelsARIMA order/seasonal_order,
-            # ExponentialSmoothing trend/seasonal) from fast course metadata.
-            override = fast_by_id.get(item["id"])
-            if override is not None:
-                item = {
-                    **item,
-                    "params": {**(item.get("params") or {}), **(override.get("params") or {})},
-                    "extra_params": {
-                        **(item.get("extra_params") or {}),
-                        **(override.get("extra_params") or {}),
-                    },
-                }
-            merged.append(item)
-            seen_algos.add(item["id"])
-        for fa in fast_registered_algorithms():
-            if fa["id"] not in seen_algos and fa.get("enabled"):
-                merged.append(fa)
-        algorithms.extend(merged)
+        algorithms.extend(_merge_fast_algo_overrides(discovered_algos))
         from user_algos import discover_user_algorithms
 
         algorithms.extend(discover_user_algorithms())
 
     preprocessors = list(PREPROCESSORS)
-    if use_fast:
-        preprocessors.extend(fast_registered_preprocessors())
+    if use_fast and include_registered:
+        hydrated_pre = _hydrate_snapshot_preprocessors()
+        if hydrated_pre is not None:
+            preprocessors.extend(hydrated_pre)
+        else:
+            preprocessors.extend(fast_registered_preprocessors())
     elif include_registered:
         discovered_pre = discover_registered_preprocessors()
         seen_pre = {p["id"] for p in preprocessors} | {p["id"] for p in discovered_pre}
         preprocessors.extend(discovered_pre)
-        # Ensure course preprocessors requiring explicit defaults (e.g. MovingAverageTransformer)
-        # remain available even after full discovery.
         for fp in fast_registered_preprocessors():
             if fp["id"] not in seen_pre and fp.get("enabled"):
                 preprocessors.append(fp)
 
-    datasets = all_datasets(allow_network=allow_network, include_ucr=not use_fast)
+    # Always include all 162 UCR/UEA classification datasets (static metadata, <2 ms, zero network).
+    datasets = all_datasets(allow_network=allow_network, include_ucr=True)
 
     compatibility = []
     for algorithm in algorithms:
@@ -2372,7 +2712,8 @@ def build_catalog(include_registered: bool = True, fast: bool = False) -> dict:
                 )
 
     return {
-        "catalog_mode": "fast" if use_fast else "full",
+        "catalog_mode": catalog_mode,
+        "catalog_source": catalog_source,
         "tasks": TASKS,
         "algorithms": algorithms,
         "preprocessors": preprocessors,
@@ -2409,30 +2750,54 @@ def _distances_section() -> list[dict]:
 
 def _all_enabled_algorithms() -> list[dict]:
     items = list(ENABLED_ALGORITHMS)
-    items.extend(
-        item for item in discover_registered_algorithms() if item.get("enabled")
-    )
+    if _DISCOVERED_CACHE is not None:
+        pool = _merge_fast_algo_overrides(_DISCOVERED_CACHE)
+    else:
+        pool = _hydrate_snapshot_algorithms()
+        if pool is None:
+            pool = _merge_fast_algo_overrides(discover_registered_algorithms())
+    items.extend(item for item in pool if item.get("enabled"))
     return items
 
 
+def _legacy_segmentation_alias(algorithm_id: str) -> str | None:
+    """Map legacy `registered-anomaly_detection-<SegClass>` to `registered-segmentation-<SegClass>`."""
+    prefix = "registered-anomaly_detection-"
+    if algorithm_id.startswith(prefix):
+        return "registered-segmentation-" + algorithm_id[len(prefix) :]
+    return None
+
+
 def get_enabled_algorithm(algorithm_id: str) -> dict | None:
+    if not algorithm_id:
+        return None
+    alias_id = _legacy_segmentation_alias(algorithm_id)
+    candidate_ids = (algorithm_id, alias_id) if alias_id else (algorithm_id,)
+
     for item in ENABLED_ALGORITHMS:
-        if item["id"] == algorithm_id:
+        if item["id"] in candidate_ids:
             return item
     # Fast-path course/core registered estimators (also covers sklearn vector
     # classifiers such as ContinuousIntervalTree / RotationForest).
-    fast_match = next(
-        (
-            item
-            for item in fast_registered_algorithms()
-            if item["id"] == algorithm_id and item.get("enabled")
-        ),
-        None,
-    )
-    if fast_match is not None:
-        return fast_match
-    for item in discover_registered_algorithms():
-        if item["id"] == algorithm_id and item.get("enabled"):
+    for item in fast_registered_algorithms():
+        if item["id"] in candidate_ids and item.get("enabled"):
+            return item
+    # Bundled snapshot fast-path: resolves all 300+ registered estimators in <20 ms
+    # without triggering a 45s cold sktime registry walk.
+    if _DISCOVERED_CACHE is None:
+        hydrated = _hydrate_snapshot_algorithms()
+        if hydrated is not None:
+            for item in hydrated:
+                if item["id"] in candidate_ids and item.get("enabled"):
+                    return item
+    if algorithm_id.startswith("user-"):
+        from user_algos import get_user_algorithm
+
+        user = get_user_algorithm(algorithm_id)
+        if user is not None:
+            return user
+    for item in _merge_fast_algo_overrides(discover_registered_algorithms()):
+        if item["id"] in candidate_ids and item.get("enabled"):
             return item
     from user_algos import get_user_algorithm
 
@@ -2487,6 +2852,12 @@ def get_enabled_preprocessor(preprocessor_id: str | None) -> dict | None:
     for item in fast_registered_preprocessors():
         if item["id"] == preprocessor_id and item.get("enabled"):
             return item
+    if _PREPROCESSOR_CACHE is None:
+        hydrated_pre = _hydrate_snapshot_preprocessors()
+        if hydrated_pre is not None:
+            for item in hydrated_pre:
+                if item["id"] == preprocessor_id and item.get("enabled"):
+                    return item
     for item in discover_registered_preprocessors():
         if item["id"] == preprocessor_id and item.get("enabled"):
             return item

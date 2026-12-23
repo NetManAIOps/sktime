@@ -197,6 +197,91 @@ def _point_prf(kind):
     return compute
 
 
+def _change_points_from_labels(arr) -> list[int]:
+    """Extract sorted change-point indices from either a binary mask or an explicit list."""
+    a = np.asarray(arr).ravel()
+    if a.size == 0:
+        return []
+    return sorted(int(i) for i in np.where(a != 0)[0])
+
+
+def _segmentation_intervals(cps: list[int], n: int) -> list[tuple[int, int]]:
+    pts = [0] + sorted({int(c) for c in cps if 0 < int(c) < n}) + [n]
+    return [(pts[i], pts[i + 1]) for i in range(len(pts) - 1)]
+
+
+def _compute_covering(true_cps: list[int], pred_cps: list[int], n: int) -> float:
+    """TCPDBench / ClaSP covering metric in [0, 1] (higher is better)."""
+    if n <= 0:
+        return 1.0
+    gt_segs = _segmentation_intervals(true_cps, n)
+    pr_segs = _segmentation_intervals(pred_cps, n)
+    total = 0.0
+    for a0, a1 in gt_segs:
+        alen = a1 - a0
+        best = 0.0
+        for b0, b1 in pr_segs:
+            inter = max(0, min(a1, b1) - max(a0, b0))
+            if inter <= 0:
+                continue
+            union = alen + (b1 - b0) - inter
+            jaccard = inter / union if union > 0 else 0.0
+            if jaccard > best:
+                best = jaccard
+        total += alen * best
+    return float(total / n)
+
+
+def _compute_cp_prf(
+    true_cps: list[int], pred_cps: list[int], n: int, margin: int | None = None
+) -> tuple[float, float, float]:
+    """Tolerance-matched 1-to-1 change-point precision, recall, F1."""
+    if not true_cps and not pred_cps:
+        return 1.0, 1.0, 1.0
+    if not true_cps or not pred_cps:
+        return 0.0, 0.0, 0.0
+    tol = margin if margin is not None else max(5, int(round(0.01 * max(n, 1))))
+    pairs: list[tuple[int, int, int]] = []
+    for ti, t in enumerate(true_cps):
+        for pi, p in enumerate(pred_cps):
+            dist = abs(int(t) - int(p))
+            if dist <= tol:
+                pairs.append((dist, ti, pi))
+    pairs.sort()
+    used_t: set[int] = set()
+    used_p: set[int] = set()
+    tp = 0
+    for _d, ti, pi in pairs:
+        if ti in used_t or pi in used_p:
+            continue
+        used_t.add(ti)
+        used_p.add(pi)
+        tp += 1
+    precision = tp / len(pred_cps) if pred_cps else 0.0
+    recall = tp / len(true_cps) if true_cps else 0.0
+    f1 = 2 * precision * recall / (precision + recall) if precision + recall else 0.0
+    return float(precision), float(recall), float(f1)
+
+
+def _segmentation_metric(kind: str):
+    def compute(ctx):
+        y_true = _labels(ctx).astype(int)
+        y_pred = _predictions(ctx, dtype=int)
+        n = max(len(y_true), len(y_pred))
+        true_cps = _change_points_from_labels(y_true)
+        pred_cps = _change_points_from_labels(y_pred)
+        if kind == "covering":
+            return _compute_covering(true_cps, pred_cps, n)
+        p, r, f1 = _compute_cp_prf(true_cps, pred_cps, n)
+        if kind == "cp_precision":
+            return p
+        if kind == "cp_recall":
+            return r
+        return f1
+
+    return compute
+
+
 def _not_available(reason):
     def compute(ctx):
         raise MetricError(reason)
@@ -213,6 +298,7 @@ _C = "classification"
 _R = "regression"
 _K = "clustering"
 _A = "anomaly_detection"
+_S = "segmentation"
 
 _VP = ["values", "predictions"]
 _LP = ["labels", "predictions"]
@@ -299,6 +385,15 @@ METRIC_REGISTRY: list[dict] = [
         "default": False, "source": "devad", "available": False,
         "unavailable_reason": "requires reconstructed values (detector output); no playground runner produces reconstructions yet",
     },
+    # --- segmentation & change-point detection ------------------------------
+    {"id": "covering", "name": "Covering", "task": _S, "requires": _LP, "direction": "higher", "default": True, "source": "playground"},
+    {"id": "cp_f1", "name": "CP F1", "task": _S, "requires": _LP, "direction": "higher", "default": True, "source": "playground"},
+    {"id": "cp_precision", "name": "CP Precision", "task": _S, "requires": _LP, "direction": "higher", "default": False, "source": "playground"},
+    {"id": "cp_recall", "name": "CP Recall", "task": _S, "requires": _LP, "direction": "higher", "default": False, "source": "playground"},
+    {"id": "windowed_f1", "name": "Windowed F1", "task": _S, "requires": _LP, "direction": "higher", "default": False, "source": "sktime"},
+    {"id": "rand_index", "name": "Rand Index", "task": _S, "requires": _LP, "direction": "higher", "default": False, "source": "sktime"},
+    {"id": "directed_chamfer", "name": "Directed Chamfer", "task": _S, "requires": _LP, "direction": "lower", "default": False, "source": "sktime"},
+    {"id": "directed_hausdorff", "name": "Directed Hausdorff", "task": _S, "requires": _LP, "direction": "lower", "default": False, "source": "sktime"},
 ]
 
 _COMPUTERS = {
@@ -367,6 +462,11 @@ _COMPUTERS = {
         "Output-MAE requires reconstructed values; no playground runner "
         "produces reconstructions yet"
     ),
+    # segmentation & change-point
+    "covering": _segmentation_metric("covering"),
+    "cp_f1": _segmentation_metric("cp_f1"),
+    "cp_precision": _segmentation_metric("cp_precision"),
+    "cp_recall": _segmentation_metric("cp_recall"),
 }
 
 # regression re-uses the forecasting point-error computers (same 1-D arrays)

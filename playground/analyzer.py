@@ -67,8 +67,8 @@ def get_analyzer(analyzer_id: str | None) -> dict | None:
 
 
 def _load_series(dataset: dict, log: list[str]):
-    """Load a catalog series dataset (forecasting or anomaly_detection)."""
-    if dataset.get("task") == "anomaly_detection":
+    """Load a catalog series dataset (forecasting, anomaly_detection, or segmentation)."""
+    if dataset.get("task") in {"anomaly_detection", "segmentation"}:
         from runners import load_anomaly_series
 
         values, _labels = load_anomaly_series(dataset, {"id": "none", "name": "none"}, {}, log)
@@ -81,7 +81,7 @@ def _load_series(dataset: dict, log: list[str]):
         return pd.Series(_load_forecasting_series(dataset, log)).dropna()
     raise PlaygroundError(
         f"Dataset `{dataset['id']}` is a {dataset.get('task')} dataset; "
-        "`libraryts analyze` needs a series dataset (forecasting or anomaly_detection)."
+        "`libraryts analyze` needs a series dataset (forecasting, anomaly_detection, or segmentation)."
     )
 
 

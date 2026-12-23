@@ -6,6 +6,7 @@ on:
     paths:
       - "sktime/**"
       - "playground/*.py"
+      - "playground/catalog_snapshot.json"
       - "playground/static/**"
       - "playground/course/**"
       - "playground/cli/**"
@@ -51,6 +52,7 @@ jobs:
               names = zf.namelist()
 
           required = [
+              "playground/catalog_snapshot.json",
               "playground/static/index.html",
               "sktime/datasets/data/Airline/Airline.csv",
               "sktime/datasets/data/yahoo/yahoo.csv",

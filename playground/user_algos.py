@@ -27,7 +27,14 @@ from sktime.clustering.base import BaseClusterer
 EXPERIMENTS_DIR = Path(__file__).resolve().parent / "experiments"
 USER_ID_PREFIX = "user-"
 
-_TASKS = ("forecasting", "classification", "regression", "clustering", "anomaly_detection")
+_TASKS = (
+    "forecasting",
+    "classification",
+    "regression",
+    "clustering",
+    "anomaly_detection",
+    "segmentation",
+)
 
 # task -> (required methods, human-readable contract)
 _CONTRACT = {
@@ -36,6 +43,7 @@ _CONTRACT = {
     "regression": (("fit", "predict"), "fit(X, y) + predict(X)"),
     "clustering": (("fit", "predict"), "fit(X) + predict(X)"),
     "anomaly_detection": (("fit", "predict"), "fit(X) + predict(X), or fit_predict(X)"),
+    "segmentation": (("fit", "predict"), "fit(X) + predict(X), or fit_predict(X)"),
 }
 
 
@@ -81,7 +89,10 @@ def _validate_plugin(module, path: Path) -> dict:
         raise PluginError("Plugin must define an `Algorithm` class.")
     required, readable = _CONTRACT[task]
     missing = [name for name in required if not callable(getattr(klass, name, None))]
-    if missing and not (task == "anomaly_detection" and callable(getattr(klass, "fit_predict", None))):
+    if missing and not (
+        task in {"anomaly_detection", "segmentation"}
+        and callable(getattr(klass, "fit_predict", None))
+    ):
         raise PluginError(
             f"`Algorithm` is missing method(s) {missing}; the {task} contract "
             f"is {readable}."

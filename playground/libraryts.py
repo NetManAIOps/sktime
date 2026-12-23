@@ -897,7 +897,7 @@ def main(argv: list[str] | None = None) -> int:
     p_train.add_argument(
         "--task",
         choices=["forecasting", "classification", "regression", "clustering",
-                 "anomaly_detection", "causal"],
+                 "anomaly_detection", "segmentation", "causal"],
         help="Declare the expected task. Scopes short-name resolution and "
         "validates the resolved algorithm's task (mismatch is an error).",
     )
