@@ -3,210 +3,254 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>LibraryTS | Playground Studio</title>
-  <link rel="stylesheet" href="styles.css?v=20261223d">
+  <title>LibraryTS · Playground Studio</title>
+  <link rel="stylesheet" href="styles.css?v=20261223e">
 </head>
 <body>
   <div id="progressBar" class="progress-bar" hidden><div class="progress-bar-inner"></div></div>
-  <main class="shell">
-    <aside class="panel controls">
-      <div>
-        <p class="eyebrow">LibraryTS</p>
-        <h1>Playground Studio</h1>
-        <p class="nav-links">
-          <a href="cases/">Case Studies →</a>
-          <a href="course">Course Hub →</a>
-          <a href="benchmark">Benchmark leaderboard →</a>
-        </p>
+
+  <header class="topbar">
+    <div class="topbar-left">
+      <a class="brand" href="https://netmanaiops.github.io/libraryts/" target="_blank" rel="noopener"><span class="mark"></span>LibraryTS <span class="sub">Playground Studio</span></a>
+    </div>
+    <div class="topbar-right">
+      <button type="button" class="catalog-pill" id="catalogPill" hidden>Core models</button>
+      <div class="status-pill" id="statusPill" data-state="loading" role="status" aria-live="polite">
+        <span class="status-indicator" id="statusIndicator" aria-hidden="true"></span>
+        <span id="statusText">Loading Studio…</span>
+      </div>
+      <button type="button" class="icon-pill" id="toggleCodeButton" aria-pressed="true" title="Toggle Code &amp; Logs panel">Code</button>
+      <nav class="top-nav" aria-label="Studio navigation">
+        <a href="https://netmanaiops.github.io/libraryts/" target="_blank" rel="noopener">Home</a>
+        <a href="https://netmanaiops.github.io/libraryts/course/" target="_blank" rel="noopener">Course Hub</a>
+        <a href="https://netmanaiops.github.io/libraryts/benchmark/" target="_blank" rel="noopener">Benchmark</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="shell" id="studioShell">
+    <aside class="panel controls" aria-label="Experiment configuration">
+      <div class="step-block">
+        <div class="step-header"><span class="step-num">1</span>Task &amp; Dataset</div>
+        <label>Task
+          <select id="taskSelect"></select>
+        </label>
+        <label>Dataset
+          <select id="datasetSelect"></select>
+        </label>
+        <p class="micro-hint" id="compatHint"></p>
       </div>
 
-      <label>Task
-        <select id="taskSelect"></select>
-      </label>
+      <div class="step-block">
+        <div class="step-header"><span class="step-num">2</span>Algorithm &amp; Parameters</div>
+        <label id="subtypeWrap" hidden>Detector type
+          <select id="detectorSubtypeSelect">
+            <option value="all">All types</option>
+            <option value="point_anomaly">Point anomaly</option>
+            <option value="collective_anomaly">Collective anomaly</option>
+            <option value="change_point">Change point</option>
+            <option value="segmentation">Segmentation</option>
+          </select>
+        </label>
+        <label>Algorithm
+          <input id="algoSearch" type="search" placeholder="Search algorithms…" autocomplete="off">
+          <select id="algorithmSelect"></select>
+        </label>
+        <label class="checkbox-row" id="legacyToggleWrap" hidden>
+          <input id="showLegacyToggle" type="checkbox">
+          <span id="legacyToggleText">Show legacy DevAD wrappers</span>
+        </label>
+        <div class="param-grid" id="params"></div>
+      </div>
 
-      <label>Dataset Source
-        <select id="sourceSelect">
-          <option value="all">All sources</option>
-          <option value="local">Local built-in</option>
-          <option value="synthetic">Synthetic Lab</option>
-          <option value="custom">Uploaded CSV</option>
-          <option value="huggingface">Hugging Face</option>
-          <option value="ucr_uea">UCR/UEA Archive</option>
-        </select>
-      </label>
+      <div class="run-block">
+        <button id="runButton" type="button" class="btn-run">
+          <span class="btn-spinner" id="runButtonSpinner" hidden aria-hidden="true"></span>
+          <span id="runButtonText">Run Experiment</span>
+        </button>
+      </div>
 
-      <label>Dataset
-        <select id="datasetSelect"></select>
-      </label>
+      <div class="advanced-section">
+        <div class="advanced-heading">Optional &amp; Advanced</div>
 
-      <details id="customDataPanel" class="fold">
-        <summary>Synthetic Signal &amp; CSV Upload</summary>
-        <div class="subpanel-block">
-          <p class="subpanel-title">Synthetic Signal Generator</p>
-          <label>Task
-            <select id="synTask">
-              <option value="forecasting">Forecasting</option>
-              <option value="anomaly_detection">Anomaly Detection</option>
+        <details id="preprocessPanel" class="fold">
+          <summary>Preprocessing chain <span id="chainCountBadge" class="fold-badge" hidden>0</span></summary>
+          <label>Add transform <small>(applied in order)</small>
+            <select id="preprocessorSelect"></select>
+          </label>
+          <button id="addStepButton" type="button" class="secondary">+ Add step</button>
+          <div id="chain" class="chain"></div>
+        </details>
+
+        <details id="customDataPanel" class="fold">
+          <summary>Data source · Synthetic · CSV</summary>
+          <label>Dataset source filter
+            <select id="sourceSelect">
+              <option value="all">All sources</option>
+              <option value="local">Local built-in</option>
+              <option value="synthetic">Synthetic Lab</option>
+              <option value="custom">Uploaded CSV</option>
+              <option value="huggingface">Hugging Face</option>
+              <option value="ucr_uea">UCR/UEA Archive</option>
             </select>
           </label>
-          <label>Dataset name
-            <input id="synName" type="text" value="Synthetic Signal" placeholder="Synthetic Signal" autocomplete="off">
-          </label>
-          <div class="mini-grid">
-            <label>Length
-              <input id="synLength" type="number" min="20" max="10000" step="1" value="200">
+
+          <hr class="fold-sep">
+
+          <div class="subpanel-block">
+            <p class="subpanel-title">Synthetic Signal Generator</p>
+            <label>Task
+              <select id="synTask">
+                <option value="forecasting">Forecasting</option>
+                <option value="anomaly_detection">Anomaly Detection</option>
+              </select>
             </label>
-            <label>Seed
-              <input id="synSeed" type="number" step="1" value="42">
+            <label>Dataset name
+              <input id="synName" type="text" value="Synthetic Signal" placeholder="Synthetic Signal" autocomplete="off">
             </label>
-            <label>Trend
-              <input id="synTrend" type="number" step="0.01" value="0.05">
-            </label>
-            <label>Seasonal amp
-              <input id="synSeasonalAmp" type="number" step="0.1" value="2.0">
-            </label>
-            <label>Period
-              <input id="synSeasonalPeriod" type="number" min="2" step="1" value="24">
-            </label>
-            <label>Noise
-              <input id="synNoise" type="number" min="0" step="0.05" value="0.3">
-            </label>
-            <label>Anomalies
-              <input id="synAnomalyCount" type="number" min="0" step="1" value="5">
-            </label>
-            <label>Level shift
-              <input id="synLevelShift" type="number" step="0.5" value="0.0">
-            </label>
+            <div class="mini-grid">
+              <label>Length
+                <input id="synLength" type="number" min="20" max="10000" step="1" value="200">
+              </label>
+              <label>Seed
+                <input id="synSeed" type="number" step="1" value="42">
+              </label>
+              <label>Trend
+                <input id="synTrend" type="number" step="0.01" value="0.05">
+              </label>
+              <label>Seasonal amp
+                <input id="synSeasonalAmp" type="number" step="0.1" value="2.0">
+              </label>
+              <label>Period
+                <input id="synSeasonalPeriod" type="number" min="2" step="1" value="24">
+              </label>
+              <label>Noise
+                <input id="synNoise" type="number" min="0" step="0.05" value="0.3">
+              </label>
+              <label>Anomalies
+                <input id="synAnomalyCount" type="number" min="0" step="1" value="5">
+              </label>
+              <label>Level shift
+                <input id="synLevelShift" type="number" step="0.5" value="0.0">
+              </label>
+            </div>
+            <button id="generateSyntheticButton" type="button">Generate &amp; Select</button>
           </div>
-          <button id="generateSyntheticButton" type="button">Generate &amp; Select</button>
-        </div>
 
-        <hr class="fold-sep">
+          <hr class="fold-sep">
 
-        <div class="subpanel-block">
-          <p class="subpanel-title">Custom CSV Upload</p>
-          <label>Task
-            <select id="csvTask">
-              <option value="forecasting">Forecasting</option>
-              <option value="anomaly_detection">Anomaly Detection</option>
-            </select>
+          <div class="subpanel-block">
+            <p class="subpanel-title">Upload CSV</p>
+            <label>Task
+              <select id="csvTask">
+                <option value="forecasting">Forecasting</option>
+                <option value="anomaly_detection">Anomaly Detection</option>
+              </select>
+            </label>
+            <label>CSV file <small>(value or timestamp,value[,label])</small>
+              <input id="csvUploadInput" type="file" accept=".csv">
+            </label>
+            <button id="uploadCsvButton" type="button" class="secondary">Upload &amp; Select</button>
+          </div>
+
+          <p class="hint" id="customDataHint">Filter dataset sources, generate a synthetic signal, or upload your own CSV.</p>
+        </details>
+
+        <details id="evalDetails" class="fold">
+          <summary>Evaluation &amp; extra metrics</summary>
+          <div class="param-grid" id="evalParams"></div>
+          <label>Extra metrics <small>(Ctrl/Cmd-click for several)</small>
+            <select id="metricsSelect" multiple size="4"></select>
           </label>
-          <label>CSV file <small>(value or timestamp,value[,label])</small>
-            <input id="csvUploadInput" type="file" accept=".csv">
+        </details>
+
+        <details id="toolsPanel" class="fold">
+          <summary>Re-score · Analyze · Distances</summary>
+          <p class="hint">Re-score the last run with extra metrics without refitting.</p>
+          <button id="evaluateButton" type="button" class="secondary">Evaluate last run</button>
+          <label>Analyzer
+            <select id="analyzerSelect"></select>
           </label>
-          <button id="uploadCsvButton" type="button" class="secondary">Upload &amp; Select</button>
-        </div>
+          <div class="param-grid" id="analyzerParams"></div>
+          <button id="analyzeButton" type="button" class="secondary">Analyze selected dataset</button>
+          <label>Distance metrics <small>(Ctrl/Cmd-click for several)</small>
+            <select id="distanceSelect" multiple size="4"></select>
+          </label>
+          <label>Max instances
+            <input id="distMaxInstances" type="number" min="2" step="1" value="10">
+          </label>
+          <button id="distButton" type="button" class="secondary">Compute distance matrix</button>
+        </details>
 
-        <p class="hint" id="customDataHint">Create a synthetic series or upload a CSV to experiment right away.</p>
-      </details>
+        <details id="modelPanel" class="fold">
+          <summary>Saved models · Train once</summary>
+          <label>New model id
+            <input id="modelIdInput" type="text" placeholder="my-model" autocomplete="off">
+          </label>
+          <button id="trainButton" type="button" class="secondary">Train &amp; save model</button>
+          <label>Saved model
+            <select id="modelSelect"></select>
+          </label>
+          <button id="runModelButton" type="button" class="secondary">Run saved model (no refit)</button>
+          <p class="hint" id="modelHint">Uses the dataset and evaluation settings above.</p>
+        </details>
 
-      <label>Preprocessor chain <small>(applied in order)</small>
-        <select id="preprocessorSelect"></select>
-      </label>
-      <button id="addStepButton" type="button" class="secondary">+ Add step to chain</button>
-      <div id="chain" class="chain"></div>
-
-      <label id="subtypeWrap" hidden>Detector type
-        <select id="detectorSubtypeSelect">
-          <option value="all">All types</option>
-          <option value="point_anomaly">Point anomaly</option>
-          <option value="collective_anomaly">Collective anomaly</option>
-          <option value="change_point">Change point</option>
-          <option value="segmentation">Segmentation</option>
-        </select>
-      </label>
-
-      <label>Algorithm
-        <input id="algoSearch" type="search" placeholder="filter algorithms by name…" autocomplete="off">
-        <select id="algorithmSelect"></select>
-      </label>
-
-      <label class="checkbox-row">
-        <input id="showLegacyToggle" type="checkbox">
-        <span id="legacyToggleText">Show legacy DevAD wrappers</span>
-      </label>
-
-      <div class="param-grid" id="params"></div>
-
-      <details id="evalDetails" class="fold">
-        <summary>Evaluation parameters</summary>
-        <div class="param-grid" id="evalParams"></div>
-      </details>
-
-      <label>Extra metrics <small>(Ctrl/Cmd-click for several)</small>
-        <select id="metricsSelect" multiple size="4"></select>
-      </label>
-
-      <button id="runButton" type="button">Run Experiment</button>
-
-      <details id="toolsPanel" class="fold">
-        <summary>Evaluate · Analyze · Distances</summary>
-        <p class="hint">Evaluate re-scores the last run with the metrics picked above (no refit).</p>
-        <button id="evaluateButton" type="button">Evaluate last run</button>
-        <label>Analyzer
-          <select id="analyzerSelect"></select>
-        </label>
-        <div class="param-grid" id="analyzerParams"></div>
-        <button id="analyzeButton" type="button">Analyze selected dataset</button>
-        <label>Distance metrics <small>(Ctrl/Cmd-click for several)</small>
-          <select id="distanceSelect" multiple size="4"></select>
-        </label>
-        <label>Max instances
-          <input id="distMaxInstances" type="number" min="2" step="1" value="10">
-        </label>
-        <button id="distButton" type="button">Compute distance matrix</button>
-      </details>
-
-      <details id="modelPanel" class="fold">
-        <summary>Train once, run many</summary>
-        <label>New model id
-          <input id="modelIdInput" type="text" placeholder="my-model" autocomplete="off">
-        </label>
-        <button id="trainButton" type="button">Train &amp; save model</button>
-        <label>Saved model
-          <select id="modelSelect"></select>
-        </label>
-        <button id="runModelButton" type="button">Run saved model (no refit)</button>
-        <p class="hint" id="modelHint">Uses the dataset, evaluation parameters and metrics selected above.</p>
-      </details>
-      <p class="hint" id="compatHint"></p>
-      <div class="deps" id="dependencies"></div>
+        <details id="depsPanel" class="fold">
+          <summary>Environment packages</summary>
+          <div class="deps" id="dependencies"></div>
+        </details>
+      </div>
     </aside>
 
-    <section class="workspace">
-      <div class="hero-band">
-        <div>
-          <p class="eyebrow">LibraryTS</p>
-          <h2>Playground Studio</h2>
-        </div>
-        <div class="hero-actions">
-          <button type="button" class="catalog-pill" id="catalogPill" hidden>Core models</button>
-          <div class="status-pill" id="statusPill">Loading…</div>
-        </div>
-      </div>
-
-      <section class="panel pipeline-panel">
-        <div class="section-head">
-          <h3>Experiment Pipeline</h3>
-          <span id="pipelineHint">dataset → preprocessor → algorithm → evaluation</span>
-        </div>
+    <section class="workspace" aria-label="Experiment workspace">
+      <section class="pipeline-strip" aria-label="Active pipeline">
         <div id="pipeline" class="pipeline"></div>
       </section>
+
+      <div class="error-banner" id="errorBanner" role="alert" hidden>
+        <div class="error-banner-body">
+          <strong id="errorBannerTitle">Run blocked</strong>
+          <p id="errorBannerMsg"></p>
+        </div>
+        <button type="button" class="dismiss-btn" id="dismissErrorBtn" aria-label="Dismiss message">×</button>
+      </div>
 
       <section class="panel chart-panel">
         <div class="section-head eval-head">
           <div class="eval-title-row">
-            <h3>Evaluation View</h3>
+            <h2>Evaluation View</h2>
             <span id="compareBadge" class="compare-badge" hidden>0 pinned</span>
           </div>
           <div class="eval-actions">
-            <div id="runMeta"></div>
+            <div class="run-meta" id="runMeta"></div>
             <button id="pinCompareButton" type="button" class="secondary small-btn" disabled>+ Pin to Compare</button>
             <button id="clearCompareButton" type="button" class="secondary small-btn" hidden>Clear Compare</button>
           </div>
         </div>
         <p class="compare-notice" id="compareNotice" hidden></p>
-        <canvas id="chart" width="960" height="360"></canvas>
+
+        <div class="chart-stage">
+          <canvas id="chart" width="960" height="390"></canvas>
+
+          <div class="chart-overlay" id="chartLoadingOverlay" hidden>
+            <div class="overlay-card">
+              <div class="overlay-spinner" aria-hidden="true"></div>
+              <div class="overlay-title" id="chartLoadingTitle">Running experiment…</div>
+              <div class="overlay-elapsed" id="chartLoadingElapsed">Elapsed 0.0s</div>
+              <div class="overlay-hint" id="chartLoadingHint">Fitting estimator and computing evaluation metrics.</div>
+            </div>
+          </div>
+
+          <div class="chart-empty" id="chartEmptyOverlay" hidden>
+            <div class="empty-card">
+              <div class="empty-kicker">3-Step Workflow</div>
+              <h3>Ready to run</h3>
+              <p>Select a <strong>Task</strong>, <strong>Dataset</strong>, and <strong>Algorithm</strong> on the left, then run to see interactive charts, metrics, and synchronized Python code.</p>
+              <button type="button" class="btn-run-sm" id="emptyRunButton">Run Current Setup →</button>
+            </div>
+          </div>
+        </div>
+
         <div class="chart-controls" id="chartControls" hidden>
           <input id="viewStart" class="view-range" type="range" min="0" max="0" value="0" aria-label="Window start">
           <label class="win-label">window <input id="viewLength" type="number" min="1" step="1" value="0"></label>
@@ -219,12 +263,12 @@
       <section class="panel compare-panel" id="comparePanel" hidden>
         <div class="section-head">
           <h3 id="compareTitle">Multi-Model Comparison</h3>
-          <span class="compare-legend-hint">Highlighted cells mark the best value per metric</span>
+          <span class="compare-legend-hint">Green highlights mark the best score per metric</span>
         </div>
         <div class="table-scroll" id="compareTableWrap"></div>
       </section>
 
-      <section class="panel table-panel">
+      <section class="panel table-panel" id="tablePanel" hidden>
         <div class="section-head">
           <h3>Result Table</h3>
         </div>
@@ -232,7 +276,7 @@
       </section>
     </section>
 
-    <aside class="panel output">
+    <aside class="panel output" id="outputPanel" aria-label="Code and execution logs">
       <div class="tabs">
         <button class="tab active" data-tab="code">Code</button>
         <button class="tab" data-tab="report">Report</button>
@@ -241,19 +285,20 @@
       <div class="code-toolbar" id="codeToolbar">
         <span class="code-badge" id="codePreviewBadge">Live preview</span>
         <div class="code-toolbar-actions">
-          <button id="copyCodeButton" type="button" class="secondary small-btn">Copy Code</button>
-          <button id="downloadIpynbButton" type="button" class="secondary small-btn">Download .ipynb</button>
+          <button id="copyCodeButton" type="button" class="secondary small-btn">Copy</button>
+          <button id="downloadIpynbButton" type="button" class="secondary small-btn">.ipynb</button>
         </div>
       </div>
       <pre id="codeBlock"></pre>
       <pre id="reportBlock" hidden></pre>
       <pre id="logBlock" hidden></pre>
       <div class="exports">
-        <a id="scriptLink" href="#" target="_blank" rel="noreferrer">Export script</a>
-        <a id="reportLink" href="#" target="_blank" rel="noreferrer">Export report</a>
+        <a id="scriptLink" href="#" target="_blank" rel="noreferrer">Export .py</a>
+        <a id="reportLink" href="#" target="_blank" rel="noreferrer">Export .md</a>
       </div>
     </aside>
   </main>
-  <script src="app.js?v=20261223d"></script>
+
+  <script src="app.js?v=20261223e"></script>
 </body>
 </html>

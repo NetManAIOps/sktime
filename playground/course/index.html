@@ -1,2112 +1,442 @@
-<!doctype html>
-<html lang="zh-CN">
+<!DOCTYPE html>
+<html lang="en">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Time Series Intelligence · LibraryTS Course Hub | 时间序列智能课程中心</title>
-  <meta name="description" content="Bilingual Time Series Intelligence Course Hub for NetManAIOps/libraryts LibraryTS: free 10-second Google Colab Studio, 3 interactive arenas, unified 6-task recipes across Lectures 1-9, and CLI homework reference.">
-  <style>
-    :root {
-      color-scheme: light;
-      --bg: #f7f3ef;
-      --panel: #ffffff;
-      --surface-warm: #fffaf5;
-      --surface-tint: #fff1e3;
-      --ink: #2b1f17;
-      --muted: #6e5647;
-      --subtle: #8a6f5d;
-      --line: #ead8c8;
-      --line-strong: #dfc3aa;
-      --accent: #ff6f00;
-      --accent-2: #ff9e40;
-      --accent-dark: #b84700;
-      --ok: #2e7d32;
-      --ok-bg: #eef7ef;
-      --shadow: 0 12px 30px rgba(120, 64, 16, 0.09);
-      --shadow-sm: 0 4px 14px rgba(120, 64, 16, 0.07);
-      --radius: 14px;
-      --radius-sm: 8px;
-      --sans: "Inter", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont,
-        "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
-      --mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-    }
-
-    * {
-      box-sizing: border-box;
-    }
-
-    html {
-      scroll-behavior: smooth;
-      -webkit-font-smoothing: antialiased;
-      text-rendering: optimizeLegibility;
-    }
-
-    body {
-      margin: 0;
-      min-width: 320px;
-      background: var(--bg);
-      color: var(--ink);
-      font-family: var(--sans);
-      font-size: 15px;
-      line-height: 1.6;
-    }
-
-    a {
-      color: var(--accent-dark);
-      text-decoration: none;
-    }
-
-    a:hover {
-      text-decoration: underline;
-    }
-
-    h1, h2, h3, h4, p {
-      margin: 0;
-    }
-
-    .wrap {
-      max-width: 1180px;
-      margin: 0 auto;
-      padding: 0 24px;
-    }
-
-    /* ---------- Top Navigation ---------- */
-    .topbar {
-      position: sticky;
-      top: 0;
-      z-index: 50;
-      background: rgba(247, 243, 239, 0.9);
-      backdrop-filter: blur(10px);
-      -webkit-backdrop-filter: blur(10px);
-      border-bottom: 1px solid var(--line);
-    }
-
-    .topbar-inner {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 16px;
-      min-height: 60px;
-      padding: 8px 0;
-      flex-wrap: wrap;
-    }
-
-    .brand {
-      display: inline-flex;
-      align-items: center;
-      gap: 10px;
-      color: var(--ink);
-      font-weight: 800;
-      letter-spacing: -0.02em;
-      text-decoration: none;
-    }
-
-    .brand:hover {
-      text-decoration: none;
-    }
-
-    .brand-mark {
-      width: 28px;
-      height: 28px;
-      border-radius: 8px;
-      background: linear-gradient(135deg, var(--accent) 0%, var(--accent-dark) 100%);
-      color: #fff;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 13px;
-      font-weight: 900;
-      box-shadow: 0 4px 12px rgba(255, 111, 0, 0.28);
-    }
-
-    .brand-sub {
-      color: var(--muted);
-      font-weight: 600;
-      font-size: 13px;
-    }
-
-    .nav-links {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      flex-wrap: wrap;
-    }
-
-    .nav-links a {
-      padding: 6px 11px;
-      border-radius: 999px;
-      color: var(--muted);
-      font-size: 13px;
-      font-weight: 650;
-      transition: background 0.14s ease, color 0.14s ease;
-    }
-
-    .nav-links a:hover {
-      background: var(--surface-tint);
-      color: var(--accent-dark);
-      text-decoration: none;
-    }
-
-    .nav-links a.nav-pill {
-      border: 1px solid var(--line-strong);
-      background: var(--panel);
-      color: var(--ink);
-    }
-
-    .nav-links a.nav-pill:hover {
-      border-color: var(--accent);
-      color: var(--accent-dark);
-    }
-
-    /* ---------- Hero ---------- */
-    .hero-section {
-      padding: 34px 0 24px;
-    }
-
-    .hero-card {
-      position: relative;
-      overflow: hidden;
-      padding: 40px 38px 34px;
-      border-radius: 20px;
-      border: 1px solid #f0cba8;
-      background:
-        radial-gradient(circle at 92% 14%, rgba(255, 158, 64, 0.24) 0%, rgba(255, 158, 64, 0) 46%),
-        linear-gradient(135deg, #fffaf5 0%, #ffe6cf 100%);
-      box-shadow: var(--shadow);
-    }
-
-    .eyebrow {
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      padding: 5px 12px;
-      border-radius: 999px;
-      background: rgba(255, 255, 255, 0.85);
-      border: 1px solid #f0cba8;
-      color: var(--accent-dark);
-      font-size: 12px;
-      font-weight: 800;
-      letter-spacing: 0.04em;
-    }
-
-    .eyebrow-dot {
-      width: 7px;
-      height: 7px;
-      border-radius: 50%;
-      background: var(--accent);
-    }
-
-    .hero-title {
-      margin-top: 16px;
-      font-size: clamp(28px, 4.2vw, 44px);
-      font-weight: 850;
-      letter-spacing: -0.03em;
-      line-height: 1.12;
-      color: var(--ink);
-    }
-
-    .hero-zh-title {
-      margin-top: 8px;
-      font-size: clamp(16px, 2vw, 20px);
-      font-weight: 700;
-      color: var(--accent-dark);
-    }
-
-    .hero-desc {
-      margin-top: 14px;
-      max-width: 820px;
-      color: #4f3b2e;
-      font-size: 15.5px;
-    }
-
-    .hero-desc-zh {
-      margin-top: 6px;
-      max-width: 820px;
-      color: var(--muted);
-      font-size: 14px;
-    }
-
-    .cta-primary-row {
-      margin-top: 24px;
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      flex-wrap: wrap;
-    }
-
-    .btn {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 8px;
-      padding: 10px 16px;
-      border-radius: 10px;
-      border: 1px solid transparent;
-      font-family: inherit;
-      font-size: 14px;
-      font-weight: 750;
-      line-height: 1.25;
-      cursor: pointer;
-      text-decoration: none;
-      transition: transform 0.14s ease, box-shadow 0.14s ease, background 0.14s ease, border-color 0.14s ease;
-    }
-
-    .btn:hover {
-      text-decoration: none;
-      transform: translateY(-1px);
-    }
-
-    .btn-primary {
-      padding: 14px 24px;
-      font-size: 15.5px;
-      background: linear-gradient(135deg, var(--accent) 0%, #e55f00 100%);
-      color: #ffffff;
-      box-shadow: 0 10px 24px rgba(255, 111, 0, 0.32);
-    }
-
-    .btn-primary:hover {
-      background: linear-gradient(135deg, #f56800 0%, var(--accent-dark) 100%);
-      box-shadow: 0 14px 28px rgba(184, 71, 0, 0.34);
-    }
-
-    .btn-secondary {
-      background: rgba(255, 255, 255, 0.92);
-      border-color: var(--line-strong);
-      color: var(--ink);
-      box-shadow: var(--shadow-sm);
-    }
-
-    .btn-secondary:hover {
-      border-color: var(--accent);
-      color: var(--accent-dark);
-      background: #ffffff;
-    }
-
-    .btn-ghost {
-      background: transparent;
-      border-color: var(--line-strong);
-      color: var(--accent-dark);
-    }
-
-    .btn-ghost:hover {
-      background: rgba(255, 255, 255, 0.72);
-      border-color: var(--accent);
-    }
-
-    .cta-secondary-row {
-      margin-top: 12px;
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      flex-wrap: wrap;
-    }
-
-    .cta-secondary-row .btn {
-      padding: 9px 14px;
-      font-size: 13px;
-    }
-
-    .hero-stats {
-      margin-top: 26px;
-      padding-top: 20px;
-      border-top: 1px solid rgba(184, 71, 0, 0.16);
-      display: grid;
-      grid-template-columns: repeat(4, minmax(0, 1fr));
-      gap: 14px;
-    }
-
-    .hero-stat {
-      background: rgba(255, 255, 255, 0.72);
-      border: 1px solid rgba(234, 216, 200, 0.9);
-      border-radius: 12px;
-      padding: 12px 14px;
-    }
-
-    .hero-stat strong {
-      display: block;
-      font-size: 17px;
-      font-weight: 800;
-      color: var(--ink);
-    }
-
-    .hero-stat span {
-      display: block;
-      margin-top: 2px;
-      font-size: 12px;
-      color: var(--muted);
-    }
-
-    /* ---------- Sections ---------- */
-    section.block {
-      padding: 28px 0;
-    }
-
-    .section-head {
-      display: flex;
-      align-items: flex-end;
-      justify-content: space-between;
-      gap: 16px;
-      margin-bottom: 18px;
-      flex-wrap: wrap;
-    }
-
-    .section-kicker {
-      color: var(--accent-dark);
-      font-size: 12px;
-      font-weight: 800;
-      letter-spacing: 0.08em;
-      text-transform: uppercase;
-    }
-
-    .section-head h2 {
-      margin-top: 4px;
-      font-size: clamp(21px, 2.5vw, 27px);
-      font-weight: 800;
-      letter-spacing: -0.02em;
-      line-height: 1.2;
-    }
-
-    .section-sub {
-      margin-top: 4px;
-      color: var(--muted);
-      font-size: 14px;
-      max-width: 760px;
-    }
-
-    /* ---------- 4 Colab Labs Cards ---------- */
-    .labs-grid {
-      display: grid;
-      grid-template-columns: repeat(4, minmax(0, 1fr));
-      gap: 14px;
-    }
-
-    .lab-card {
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-      padding: 18px;
-      border-radius: var(--radius);
-      border: 1px solid var(--line);
-      background: var(--panel);
-      box-shadow: var(--shadow-sm);
-      transition: transform 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease;
-    }
-
-    .lab-card:hover {
-      transform: translateY(-2px);
-      border-color: var(--accent-2);
-      box-shadow: var(--shadow);
-    }
-
-    .lab-card.featured {
-      background: linear-gradient(180deg, #fffaf5 0%, #ffffff 100%);
-      border-color: #f0be93;
-    }
-
-    .lab-num {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      font-size: 11px;
-      font-weight: 800;
-      letter-spacing: 0.06em;
-      text-transform: uppercase;
-      color: var(--accent-dark);
-    }
-
-    .lab-card h3 {
-      font-size: 16px;
-      font-weight: 800;
-      line-height: 1.3;
-    }
-
-    .lab-card p {
-      font-size: 13px;
-      color: var(--muted);
-      flex: 1 1 auto;
-    }
-
-    .lab-link {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      font-size: 13px;
-      font-weight: 750;
-      color: var(--accent-dark);
-    }
-
-    /* ---------- Unified Mental Model Strip ---------- */
-    .panel {
-      background: var(--panel);
-      border: 1px solid var(--line);
-      border-radius: var(--radius);
-      box-shadow: var(--shadow-sm);
-      padding: 22px;
-    }
-
-    .pipeline {
-      display: grid;
-      grid-template-columns: repeat(4, minmax(0, 1fr));
-      gap: 16px;
-      align-items: stretch;
-    }
-
-    .pipeline-step {
-      position: relative;
-      padding: 18px 16px;
-      border-radius: 12px;
-      border: 1px solid var(--line);
-      background: linear-gradient(180deg, #fffaf5 0%, #ffffff 100%);
-      box-shadow: 0 6px 18px rgba(120, 64, 16, 0.06);
-    }
-
-    .pipeline-step::after {
-      content: "→";
-      position: absolute;
-      right: -14px;
-      top: 50%;
-      transform: translateY(-50%);
-      color: var(--accent);
-      font-size: 20px;
-      font-weight: 900;
-      z-index: 2;
-    }
-
-    .pipeline-step:last-child::after {
-      content: "";
-    }
-
-    .stage-badge {
-      display: inline-block;
-      padding: 2px 8px;
-      border-radius: 999px;
-      background: var(--surface-tint);
-      color: var(--accent-dark);
-      font-size: 11px;
-      font-weight: 800;
-      letter-spacing: 0.05em;
-      text-transform: uppercase;
-    }
-
-    .pipeline-step h3 {
-      margin-top: 10px;
-      font-size: 16px;
-      font-weight: 800;
-      line-height: 1.25;
-    }
-
-    .pipeline-step .zh-sub {
-      margin-top: 2px;
-      font-size: 12.5px;
-      font-weight: 650;
-      color: var(--accent-dark);
-    }
-
-    .pipeline-step p {
-      margin-top: 8px;
-      font-size: 12.5px;
-      color: var(--muted);
-      line-height: 1.5;
-    }
-
-    .pipeline-step code {
-      font-family: var(--mono);
-      font-size: 11.5px;
-      background: #f5ebe1;
-      padding: 1px 5px;
-      border-radius: 4px;
-      color: var(--ink);
-    }
-
-    .task-matrix-wrap {
-      margin-top: 18px;
-      overflow-x: auto;
-      border: 1px solid var(--line);
-      border-radius: 10px;
-    }
-
-    .task-matrix {
-      width: 100%;
-      border-collapse: collapse;
-      font-size: 13px;
-      background: var(--panel);
-    }
-
-    .task-matrix th,
-    .task-matrix td {
-      padding: 10px 12px;
-      border-bottom: 1px solid var(--line);
-      text-align: left;
-      vertical-align: middle;
-    }
-
-    .task-matrix tr:last-child td {
-      border-bottom: 0;
-    }
-
-    .task-matrix th {
-      background: var(--surface-warm);
-      color: var(--muted);
-      font-size: 11.5px;
-      font-weight: 800;
-      text-transform: uppercase;
-      letter-spacing: 0.05em;
-    }
-
-    .task-matrix code {
-      font-family: var(--mono);
-      font-size: 12px;
-      background: #f6ede4;
-      padding: 2px 6px;
-      border-radius: 4px;
-      color: var(--ink);
-    }
-
-    /* ---------- Recipe Filter Bar & Gallery ---------- */
-    .filter-toolbar {
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
-      margin-bottom: 18px;
-      padding: 16px;
-      border-radius: var(--radius);
-      border: 1px solid var(--line);
-      background: var(--panel);
-      box-shadow: var(--shadow-sm);
-    }
-
-    .filter-top {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      flex-wrap: wrap;
-    }
-
-    .search-wrap {
-      position: relative;
-      flex: 1 1 280px;
-      min-width: 220px;
-    }
-
-    .search-icon {
-      position: absolute;
-      left: 12px;
-      top: 50%;
-      transform: translateY(-50%);
-      color: var(--subtle);
-      pointer-events: none;
-    }
-
-    #recipeSearch {
-      width: 100%;
-      min-height: 40px;
-      padding: 8px 12px 8px 36px;
-      border-radius: 9px;
-      border: 1px solid var(--line-strong);
-      background: var(--surface-warm);
-      color: var(--ink);
-      font: inherit;
-      font-size: 14px;
-    }
-
-    #recipeSearch:focus {
-      outline: 2px solid rgba(255, 111, 0, 0.28);
-      border-color: var(--accent);
-      background: #ffffff;
-    }
-
-    .result-meta {
-      font-size: 13px;
-      font-weight: 650;
-      color: var(--muted);
-      white-space: nowrap;
-    }
-
-    .filter-pills {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      flex-wrap: wrap;
-    }
-
-    .filter-btn {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      padding: 7px 13px;
-      border-radius: 999px;
-      border: 1px solid var(--line-strong);
-      background: var(--surface-warm);
-      color: var(--ink);
-      font: inherit;
-      font-size: 13px;
-      font-weight: 650;
-      cursor: pointer;
-      transition: background 0.14s ease, border-color 0.14s ease, color 0.14s ease;
-    }
-
-    .filter-btn:hover {
-      border-color: var(--accent);
-      color: var(--accent-dark);
-    }
-
-    .filter-btn.active {
-      background: var(--accent);
-      border-color: var(--accent);
-      color: #ffffff;
-      box-shadow: 0 6px 14px rgba(255, 111, 0, 0.25);
-    }
-
-    .filter-btn .pill-count {
-      font-size: 11px;
-      opacity: 0.85;
-      font-variant-numeric: tabular-nums;
-    }
-
-    .recipe-grid {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 16px;
-    }
-
-    .recipe-card {
-      display: flex;
-      flex-direction: column;
-      background: var(--panel);
-      border: 1px solid var(--line);
-      border-radius: var(--radius);
-      box-shadow: var(--shadow-sm);
-      overflow: hidden;
-      transition: border-color 0.15s ease, box-shadow 0.15s ease;
-    }
-
-    .recipe-card:hover {
-      border-color: var(--accent-2);
-      box-shadow: var(--shadow);
-    }
-
-    .recipe-card[hidden] {
-      display: none;
-    }
-
-    .recipe-body {
-      padding: 18px 18px 14px;
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-      flex: 1 1 auto;
-    }
-
-    .badge-row {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      flex-wrap: wrap;
-    }
-
-    .badge {
-      display: inline-flex;
-      align-items: center;
-      padding: 3px 9px;
-      border-radius: 999px;
-      font-size: 11.5px;
-      font-weight: 750;
-      letter-spacing: 0.02em;
-    }
-
-    .badge-lec {
-      background: var(--ink);
-      color: #fffaf5;
-    }
-
-    .badge-task {
-      background: var(--surface-tint);
-      color: var(--accent-dark);
-      border: 1px solid #f5cba6;
-    }
-
-    .recipe-title {
-      font-size: 17px;
-      font-weight: 800;
-      letter-spacing: -0.015em;
-      line-height: 1.3;
-    }
-
-    .recipe-intuition {
-      font-size: 13.5px;
-      color: #4a382c;
-    }
-
-    .recipe-intuition-zh {
-      font-size: 13px;
-      color: var(--muted);
-    }
-
-    .code-box {
-      margin-top: 2px;
-      border: 1px solid var(--line);
-      border-radius: 10px;
-      background: var(--surface-warm);
-      overflow: hidden;
-    }
-
-    .code-head {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      padding: 6px 10px;
-      border-bottom: 1px solid var(--line);
-      background: #f5ebe1;
-      font-size: 11.5px;
-      font-weight: 700;
-      color: var(--muted);
-    }
-
-    .copy-btn {
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
-      padding: 4px 10px;
-      border-radius: 6px;
-      border: 1px solid var(--line-strong);
-      background: #ffffff;
-      color: var(--ink);
-      font: inherit;
-      font-size: 11.5px;
-      font-weight: 750;
-      cursor: pointer;
-      transition: background 0.14s ease, border-color 0.14s ease, color 0.14s ease;
-    }
-
-    .copy-btn:hover {
-      border-color: var(--accent);
-      color: var(--accent-dark);
-    }
-
-    .copy-btn.copied {
-      border-color: var(--ok);
-      background: var(--ok-bg);
-      color: var(--ok);
-    }
-
-    .code-box pre {
-      margin: 0;
-      padding: 12px 13px;
-      overflow-x: auto;
-      font-family: var(--mono);
-      font-size: 12px;
-      line-height: 1.52;
-      color: var(--ink);
-      tab-size: 4;
-    }
-
-    .recipe-actions {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      flex-wrap: wrap;
-      padding: 12px 18px 16px;
-      border-top: 1px solid var(--line);
-      background: #fdfaf7;
-    }
-
-    .action-lab {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      padding: 7px 12px;
-      border-radius: 8px;
-      background: var(--accent);
-      color: #ffffff;
-      font-size: 12.5px;
-      font-weight: 750;
-      text-decoration: none;
-      transition: background 0.14s ease;
-    }
-
-    .action-lab:hover {
-      background: var(--accent-dark);
-      text-decoration: none;
-    }
-
-    .action-lec {
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
-      padding: 7px 11px;
-      border-radius: 8px;
-      border: 1px solid var(--line-strong);
-      background: #ffffff;
-      color: var(--ink);
-      font-size: 12.5px;
-      font-weight: 650;
-      text-decoration: none;
-      transition: border-color 0.14s ease, color 0.14s ease;
-    }
-
-    .action-lec:hover {
-      border-color: var(--accent);
-      color: var(--accent-dark);
-      text-decoration: none;
-    }
-
-    .empty-state {
-      text-align: center;
-      padding: 36px 20px;
-      border: 1px dashed var(--line-strong);
-      border-radius: var(--radius);
-      background: var(--panel);
-      color: var(--muted);
-    }
-
-    .empty-state[hidden] {
-      display: none;
-    }
-
-    .empty-state button {
-      margin-top: 12px;
-    }
-
-    /* ---------- Preserved Lectures Drawer ---------- */
-    details.archive-fold {
-      margin-top: 18px;
-      border: 1px solid var(--line);
-      border-radius: var(--radius);
-      background: var(--panel);
-      box-shadow: var(--shadow-sm);
-      overflow: hidden;
-    }
-
-    details.archive-fold > summary {
-      cursor: pointer;
-      padding: 16px 20px;
-      font-weight: 750;
-      font-size: 14.5px;
-      color: var(--ink);
-      background: var(--surface-warm);
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      list-style: none;
-    }
-
-    details.archive-fold > summary::-webkit-details-marker {
-      display: none;
-    }
-
-    details.archive-fold > summary .fold-hint {
-      font-size: 12.5px;
-      font-weight: 650;
-      color: var(--accent-dark);
-    }
-
-    .archive-grid {
-      padding: 16px 20px 20px;
-      border-top: 1px solid var(--line);
-      display: grid;
-      grid-template-columns: repeat(4, minmax(0, 1fr));
-      gap: 14px;
-    }
-
-    .archive-lec {
-      padding: 12px 14px;
-      border-radius: 10px;
-      border: 1px solid var(--line);
-      background: #fdfbf9;
-    }
-
-    .archive-lec h4 {
-      font-size: 13px;
-      font-weight: 800;
-      color: var(--accent-dark);
-      margin-bottom: 8px;
-    }
-
-    .archive-lec ul {
-      list-style: none;
-      margin: 0;
-      padding: 0;
-      display: flex;
-      flex-direction: column;
-      gap: 5px;
-    }
-
-    .archive-lec li a {
-      font-size: 12.5px;
-      font-family: var(--mono);
-      color: var(--ink);
-      word-break: break-word;
-    }
-
-    .archive-lec li a:hover {
-      color: var(--accent-dark);
-    }
-
-    /* ---------- CLI & Homework Quick Reference ---------- */
-    .cli-grid {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 14px;
-    }
-
-    .cli-card {
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-      padding: 18px;
-      border-radius: var(--radius);
-      border: 1px solid var(--line);
-      background: var(--panel);
-      box-shadow: var(--shadow-sm);
-    }
-
-    .cli-card.cli-wide {
-      grid-column: 1 / -1;
-    }
-
-    .cli-head {
-      display: flex;
-      align-items: baseline;
-      justify-content: space-between;
-      gap: 10px;
-      flex-wrap: wrap;
-    }
-
-    .cli-cmd-tag {
-      font-family: var(--mono);
-      font-size: 15px;
-      font-weight: 800;
-      color: var(--accent-dark);
-    }
-
-    .cli-role {
-      font-size: 12.5px;
-      font-weight: 700;
-      color: var(--muted);
-    }
-
-    .cli-desc {
-      font-size: 13.5px;
-      color: var(--muted);
-    }
-
-    .hw-flow {
-      margin-top: 16px;
-      padding: 18px 20px;
-      border-radius: var(--radius);
-      border: 1px solid #f0cba8;
-      background: linear-gradient(135deg, #fffaf5 0%, #ffeedd 100%);
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 16px;
-      flex-wrap: wrap;
-    }
-
-    .hw-steps {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      flex-wrap: wrap;
-      font-size: 13px;
-      font-weight: 700;
-    }
-
-    .hw-chip {
-      padding: 5px 10px;
-      border-radius: 8px;
-      background: #ffffff;
-      border: 1px solid #ecc6a3;
-      color: var(--ink);
-      font-family: var(--mono);
-      font-size: 12px;
-    }
-
-    .hw-arrow {
-      color: var(--accent);
-      font-weight: 900;
-    }
-
-    /* ---------- Footer ---------- */
-    footer {
-      margin-top: 28px;
-      padding: 26px 0 42px;
-      border-top: 1px solid var(--line);
-      color: var(--muted);
-      font-size: 13px;
-    }
-
-    .footer-inner {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 16px;
-      flex-wrap: wrap;
-    }
-
-    .footer-links {
-      display: flex;
-      gap: 16px;
-      flex-wrap: wrap;
-    }
-
-    /* ---------- Responsive ---------- */
-    @media (max-width: 1020px) {
-      .labs-grid,
-      .pipeline,
-      .hero-stats,
-      .archive-grid {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-      }
-
-      .pipeline-step::after {
-        display: none;
-      }
-    }
-
-    @media (max-width: 760px) {
-      .wrap {
-        padding: 0 16px;
-      }
-
-      .hero-card {
-        padding: 26px 20px 22px;
-      }
-
-      .labs-grid,
-      .pipeline,
-      .recipe-grid,
-      .cli-grid,
-      .hero-stats,
-      .archive-grid {
-        grid-template-columns: 1fr;
-      }
-
-      .btn-primary {
-        width: 100%;
-      }
-    }
-  </style>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>LibraryTS · Time Series Intelligence Course Hub</title>
+<meta name="description" content="Official teaching portal for Time Series Intelligence with LibraryTS: 9-lecture Google Colab syllabus, 3-step student quickstart, and CLI homework workflow." />
+<style>
+  :root {
+    --bg: #ffffff;
+    --surface: #fbfbfa;
+    --text: #0d0d0d;
+    --text-2: #5f5f5f;
+    --text-3: #9b9b9b;
+    --hairline: #e7e7e7;
+    --hairline-2: #f0f0f0;
+    --hover: #f7f7f7;
+    --code-bg: #f4f4f4;
+    --green: #10a37f;
+    --blue: #2563eb;
+    --violet: #7c3aed;
+    --mono: ui-monospace, "SF Mono", "Cascadia Code", Menlo, Consolas, monospace;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; scroll-behavior: smooth; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font: 15px/1.55 "Inter", -apple-system, "SF Pro Text", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  }
+  a { color: inherit; text-decoration: none; }
+  .wrap { max-width: 1080px; margin: 0 auto; padding: 0 32px; }
+
+  /* ---------- top bar ---------- */
+  .topbar {
+    position: sticky; top: 0; z-index: 30;
+    background: rgba(255,255,255,.88); backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    border-bottom: 1px solid var(--hairline);
+  }
+  .topbar .wrap { display: flex; align-items: center; height: 56px; gap: 16px; }
+  .brand { display: flex; align-items: baseline; gap: 10px; font-weight: 600; letter-spacing: -.01em; }
+  .brand .mark { width: 10px; height: 10px; border-radius: 3px; background: var(--text); align-self: center; }
+  .brand .sub { color: var(--text-3); font-weight: 400; font-size: 13.5px; }
+  .topbar .right { margin-left: auto; display: flex; align-items: center; gap: 22px; color: var(--text-2); font-size: 13px; }
+  .topbar .right a:hover { color: var(--text); }
+  .topbar .right a.pill-cta {
+    padding: 5px 12px; border-radius: 7px; border: 1px solid var(--hairline);
+    color: var(--text); font-weight: 500; background: #fff;
+  }
+  .topbar .right a.pill-cta:hover { border-color: var(--text-3); background: var(--hover); }
+
+  /* ---------- hero ---------- */
+  .hero { padding: 68px 0 42px; border-bottom: 1px solid var(--hairline); }
+  .eyebrow {
+    font-size: 12px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase;
+    color: var(--text-3); margin-bottom: 16px;
+  }
+  .hero h1 {
+    font-size: 44px; font-weight: 500; letter-spacing: -.025em; line-height: 1.12;
+    max-width: 740px;
+  }
+  .hero p { margin-top: 16px; color: var(--text-2); max-width: 720px; font-size: 16px; }
+  .hero p strong { color: var(--text); font-weight: 500; }
+  .hero-actions { margin-top: 26px; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    padding: 10px 18px; border-radius: 8px; font: inherit; font-size: 13.5px; font-weight: 500;
+    cursor: pointer; border: 1px solid transparent; transition: all .14s ease;
+  }
+  .btn-primary { background: var(--text); color: #fff; }
+  .btn-primary:hover { background: #262626; transform: translateY(-1px); }
+  .btn-outline { background: #fff; color: var(--text); border-color: var(--hairline); }
+  .btn-outline:hover { border-color: var(--text-3); background: var(--hover); }
+
+  /* ---------- stats ---------- */
+  .stats { display: grid; grid-template-columns: repeat(5, 1fr); border-bottom: 1px solid var(--hairline); }
+  .stat { padding: 24px 12px 24px 22px; border-left: 1px solid var(--hairline); }
+  .stat:first-child { border-left: none; padding-left: 0; }
+  .stat .num { font-size: 26px; font-weight: 500; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+  .stat .lbl { margin-top: 4px; font-size: 11px; font-weight: 600; letter-spacing: .09em; text-transform: uppercase; color: var(--text-3); }
+  .stat .sub-lbl { margin-top: 3px; font-size: 12px; color: var(--text-2); }
+
+  /* ---------- sections ---------- */
+  section.block { padding: 44px 0; border-bottom: 1px solid var(--hairline); }
+  section.block:last-of-type { border-bottom: 0; }
+  .sec-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-bottom: 22px; }
+  .sec-head h2 { font-size: 24px; font-weight: 500; letter-spacing: -.018em; }
+  .sec-head p { margin-top: 6px; color: var(--text-2); font-size: 14.5px; max-width: 680px; }
+
+  /* ---------- quickstart 3-step ---------- */
+  .steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }
+  .step-card {
+    padding: 20px; border: 1px solid var(--hairline); border-radius: 10px; background: var(--surface);
+    display: flex; flex-direction: column; gap: 8px;
+  }
+  .step-kicker { font-family: var(--mono); font-size: 11px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--text-3); }
+  .step-card h3 { font-size: 15.5px; font-weight: 600; letter-spacing: -.01em; }
+  .step-card p { font-size: 13.5px; color: var(--text-2); line-height: 1.55; }
+  .step-card code { font-family: var(--mono); font-size: 12px; background: var(--code-bg); padding: 1px 5px; border-radius: 4px; color: var(--text); }
+
+  /* ---------- syllabus accordion (matching benchmark claims style) ---------- */
+  .syllabus-tools { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 16px; }
+  .filter {
+    width: 320px; max-width: 100%; padding: 8px 12px; font: inherit; font-size: 13px;
+    border: 1px solid var(--hairline); border-radius: 8px; outline: none; background: #fff;
+  }
+  .filter:focus { border-color: var(--text-3); }
+  .tool-btns { display: flex; gap: 8px; }
+  .mini-btn {
+    padding: 6px 11px; border-radius: 7px; border: 1px solid var(--hairline);
+    background: #fff; color: var(--text-2); font: inherit; font-size: 12px; font-weight: 500; cursor: pointer;
+  }
+  .mini-btn:hover { color: var(--text); border-color: var(--text-3); background: var(--hover); }
+
+  .syllabus-list { border: 1px solid var(--hairline); border-radius: 10px; overflow: hidden; }
+  details.lec-item { border-top: 1px solid var(--hairline-2); background: #fff; }
+  details.lec-item:first-child { border-top: none; }
+  details.lec-item[hidden] { display: none; }
+  details.lec-item > summary {
+    list-style: none; cursor: pointer;
+    display: grid; grid-template-columns: 112px minmax(0, 1fr) auto;
+    gap: 16px; align-items: center; padding: 18px 20px;
+    transition: background .12s ease;
+  }
+  details.lec-item > summary::-webkit-details-marker { display: none; }
+  details.lec-item > summary:hover,
+  details.lec-item[open] > summary { background: var(--hover); }
+  .lec-num {
+    font-family: var(--mono); font-size: 12px; font-weight: 600; color: var(--text-2);
+    background: var(--code-bg); border: 1px solid var(--hairline);
+    padding: 4px 10px; border-radius: 6px; text-align: center;
+  }
+  .lec-title { font-size: 15.5px; font-weight: 600; letter-spacing: -.01em; color: var(--text); }
+  .lec-sub { margin-top: 3px; font-size: 13px; color: var(--text-2); }
+  .lec-end { display: flex; align-items: center; gap: 12px; color: var(--text-3); font-size: 12.5px; white-space: nowrap; }
+  .chev { transition: transform .15s ease; font-size: 12px; }
+  details.lec-item[open] > summary .chev { transform: rotate(90deg); }
+
+  .lec-body { border-top: 1px solid var(--hairline-2); background: var(--surface); padding: 18px 20px 20px; }
+  .lec-info-grid {
+    display: grid; grid-template-columns: 1.4fr 1fr; gap: 18px;
+    padding-bottom: 16px; margin-bottom: 16px; border-bottom: 1px solid var(--hairline-2);
+  }
+  .kv-label { font-size: 10.5px; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; color: var(--text-3); margin-bottom: 6px; }
+  .obj-list { margin-left: 16px; color: var(--text-2); font-size: 13px; display: flex; flex-direction: column; gap: 4px; }
+  .kv.mono { font-family: var(--mono); font-size: 12px; color: var(--text-2); line-height: 1.55; word-break: break-word; }
+
+  .nb-list { display: flex; flex-direction: column; border: 1px solid var(--hairline); border-radius: 8px; overflow: hidden; background: #fff; }
+  .nb-row {
+    display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap;
+    padding: 12px 14px; border-top: 1px solid var(--hairline-2);
+  }
+  .nb-row:first-child { border-top: none; }
+  .nb-row[hidden] { display: none; }
+  .nb-main { min-width: 0; flex: 1 1 320px; }
+  .nb-title-line { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .nb-title { font-size: 14px; font-weight: 500; color: var(--text); }
+  .pill-green {
+    font-size: 10.5px; font-weight: 500; color: var(--green);
+    background: rgba(16, 163, 127, .08); border: 1px solid rgba(16, 163, 127, .22);
+    padding: 1px 6px; border-radius: 999px;
+  }
+  .nb-meta { margin-top: 3px; font-size: 12px; color: var(--text-3); }
+  .nb-meta code { font-family: var(--mono); font-size: 11.5px; color: var(--text-2); }
+  .nb-actions { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .row-btn {
+    padding: 5px 10px; border-radius: 6px; border: 1px solid var(--hairline);
+    background: #fff; color: var(--text); font-size: 12px; font-weight: 500; transition: all .12s ease;
+  }
+  .row-btn:hover { border-color: var(--text-3); background: var(--hover); }
+  .row-btn.subtle { color: var(--text-2); }
+  .row-btn.primary { background: var(--text); color: #fff; border-color: var(--text); }
+  .row-btn.primary:hover { background: #262626; }
+
+  /* ---------- assignments & CLI ---------- */
+  .hw-flow {
+    display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+    padding: 16px 18px; border: 1px solid var(--hairline); border-radius: 10px; background: var(--surface);
+    margin-bottom: 18px; font-size: 12.5px;
+  }
+  .hw-chip {
+    font-family: var(--mono); font-size: 12px; padding: 4px 10px; border-radius: 6px;
+    background: #fff; border: 1px solid var(--hairline); color: var(--text);
+  }
+  .hw-arrow { color: var(--text-3); }
+
+  .cli-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+  .cli-card {
+    padding: 18px; border: 1px solid var(--hairline); border-radius: 10px; background: #fff;
+    display: flex; flex-direction: column; gap: 10px;
+  }
+  .cli-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+  .cli-cmd { font-family: var(--mono); font-size: 14px; font-weight: 600; color: var(--text); }
+  .cli-role { font-size: 12px; color: var(--text-3); }
+  .cli-card p { font-size: 13px; color: var(--text-2); }
+  .cmd-wrap { position: relative; }
+  .cmd {
+    background: var(--code-bg); border: 1px solid var(--hairline); border-radius: 8px;
+    padding: 11px 56px 11px 12px; font-family: var(--mono); font-size: 12px;
+    line-height: 1.55; white-space: pre; overflow-x: auto; color: var(--text);
+  }
+  .copy {
+    position: absolute; top: 8px; right: 8px; border: 1px solid var(--hairline);
+    background: #fff; border-radius: 6px; font-size: 11px; color: var(--text-2);
+    padding: 3px 8px; cursor: pointer; font-family: inherit;
+  }
+  .copy:hover { color: var(--text); border-color: var(--text-3); }
+
+  .checklist {
+    margin-top: 18px; padding: 18px 20px; border: 1px solid var(--hairline); border-radius: 10px; background: var(--surface);
+  }
+  .checklist h3 { font-size: 14.5px; font-weight: 600; margin-bottom: 10px; }
+  .checklist ul { margin-left: 18px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 24px; font-size: 13px; color: var(--text-2); }
+
+  footer { border-top: 1px solid var(--hairline); padding: 26px 0 44px; color: var(--text-3); font-size: 12.5px; }
+  footer a { border-bottom: 1px solid var(--hairline); color: var(--text-2); }
+  footer a:hover { color: var(--text); }
+
+  @media (max-width: 900px) {
+    .steps, .cli-grid, .lec-info-grid { grid-template-columns: 1fr; }
+    .stats { grid-template-columns: repeat(3, 1fr); }
+    .checklist ul { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 680px) {
+    .wrap { padding: 0 18px; }
+    .hero h1 { font-size: 32px; }
+    .stats { grid-template-columns: repeat(2, 1fr); }
+    details.lec-item > summary { grid-template-columns: 1fr; gap: 8px; }
+    .topbar .right a.hide-sm { display: none; }
+  }
+</style>
 </head>
 <body>
-  <header class="topbar">
-    <div class="wrap topbar-inner">
-      <a class="brand" href="#top">
-        <span class="brand-mark" aria-hidden="true">TS</span>
-        <span>LibraryTS <span class="brand-sub">· Course Hub 课程中心</span></span>
-      </a>
-      <nav class="nav-links" aria-label="Primary navigation">
-        <a href="#labs">Colab Labs 实验</a>
-        <a href="#mental-model">Mental Model 统一范式</a>
-        <a href="#recipes">Recipes 代码配方</a>
-        <a href="#cli-reference">CLI &amp; Homework 作业工具</a>
-        <a class="nav-pill" href="../benchmark/">Benchmark Leaderboard →</a>
-      </nav>
+
+<header class="topbar">
+  <div class="wrap">
+    <a class="brand" href="../"><span class="mark"></span>LibraryTS <span class="sub">Course Hub</span></a>
+    <nav class="right">
+      <a href="../">Home &amp; Cases</a>
+      <a class="hide-sm" href="../benchmark/">Benchmark</a>
+      <a class="hide-sm" href="#syllabus">Syllabus</a>
+      <a class="hide-sm" href="#assignments">Assignments</a>
+      <a class="pill-cta" href="https://colab.research.google.com/github/NetManAIOps/libraryts/blob/main/examples/course/00_LibraryTS_Studio_Colab.ipynb" target="_blank" rel="noopener">Studio (Colab) →</a>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="hero">
+    <div class="eyebrow">University Teaching Portal · Time Series Intelligence</div>
+    <h1>Course syllabus, hands-on in Google Colab.</h1>
+    <p>This portal organizes <strong>LibraryTS</strong> specifically for students and instructors in <em>Time Series Intelligence</em>: follow Lectures 1–9 in syllabus order, run every lecture experiment in ~20 seconds on free Google Colab with zero local installation, open the exact same setup inside Playground Studio, and submit reproducible assignments with the unified CLI.</p>
+    <div class="hero-actions">
+      <a class="btn btn-primary" href="https://colab.research.google.com/github/NetManAIOps/libraryts/blob/main/examples/course/00_LibraryTS_Studio_Colab.ipynb" target="_blank" rel="noopener">Launch Playground Studio (Colab) →</a>
+      <a class="btn btn-outline" href="#syllabus">Browse 9-Lecture Syllabus ↓</a>
+      <a class="btn btn-outline" href="#assignments">Assignment &amp; Project Guide ↓</a>
     </div>
-  </header>
+  </section>
 
-  <main id="top" class="wrap">
-    <!-- ==================== HERO SECTION ==================== -->
-    <section class="hero-section" aria-label="Course Hub Hero">
-      <div class="hero-card">
-        <div class="eyebrow">
-          <span class="eyebrow-dot" aria-hidden="true"></span>
-          <span>NetManAIOps / libraryts · Time Series Intelligence · 时间序列智能</span>
-        </div>
-        <h1 class="hero-title">Time Series Intelligence · LibraryTS Course Hub</h1>
-        <p class="hero-zh-title">时间序列智能课程中心 — 免费 Google Colab 云端互动工坊 &amp; 统一六大任务范式</p>
-        <p class="hero-desc">
-          Skip local dependency headaches. Launch the full interactive <strong>LibraryTS Playground Studio</strong> in free Google Colab in ~10 seconds (free CPU &amp; GPU, zero local install), experiment live with synthetic signals or your own CSV, and master one unified Python &amp; CLI API across all 6 time-series tasks.
-        </p>
-        <p class="hero-desc-zh">
-          无需本地配环境：10 秒在免费 Google Colab（含免费 CPU/GPU）启动完整的 LibraryTS Playground 交互工坊，一键对比多模型、生成可复现代码，用一套统一 API 贯通预测、异常检测、分类、回归、聚类与因果发现。
-        </p>
+  <section class="stats">
+    <div class="stat"><div class="num">9</div><div class="lbl">Lecture Modules</div><div class="sub-lbl">Simulation to Causal Inference</div></div>
+    <div class="stat"><div class="num">~20s</div><div class="lbl">Colab Bootstrap</div><div class="sub-lbl">Prebuilt wheel · Free CPU/GPU</div></div>
+    <div class="stat"><div class="num">Dual</div><div class="lbl">Notebook + Studio</div><div class="sub-lbl">Run code or tune interactively</div></div>
+    <div class="stat"><div class="num">Zero</div><div class="lbl">Local Setup</div><div class="sub-lbl">All course datasets built in</div></div>
+    <div class="stat"><div class="num">1 CLI</div><div class="lbl">Homework Flow</div><div class="sub-lbl">ls → fork → check → report</div></div>
+  </section>
 
-        <div class="cta-primary-row">
-          <a class="btn btn-primary"
-             href="https://colab.research.google.com/github/NetManAIOps/libraryts/blob/main/examples/course/00_LibraryTS_Studio_Colab.ipynb"
-             target="_blank" rel="noopener noreferrer">
-            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="6 4 20 12 6 20 6 4"></polygon></svg>
-            <span>Launch Free Colab Studio →</span>
-          </a>
-          <a class="btn btn-secondary" href="../benchmark/">
-            <span>Benchmark Leaderboard →</span>
-          </a>
-        </div>
-
-        <div class="cta-secondary-row" aria-label="Interactive Colab Arena Labs">
-          <a class="btn btn-secondary"
-             href="https://colab.research.google.com/github/NetManAIOps/libraryts/blob/main/examples/course/01_Forecasting_Arena_Colab.ipynb"
-             target="_blank" rel="noopener noreferrer">
-            <span>01 · Forecasting Arena (Colab)</span>
-          </a>
-          <a class="btn btn-secondary"
-             href="https://colab.research.google.com/github/NetManAIOps/libraryts/blob/main/examples/course/02_Anomaly_Detection_Arena_Colab.ipynb"
-             target="_blank" rel="noopener noreferrer">
-            <span>02 · Anomaly Detection Arena (Colab)</span>
-          </a>
-          <a class="btn btn-secondary"
-             href="https://colab.research.google.com/github/NetManAIOps/libraryts/blob/main/examples/course/03_Distances_Clustering_Classification_Causal_Colab.ipynb"
-             target="_blank" rel="noopener noreferrer">
-            <span>03 · Distances · Clustering · Classification · Causal (Colab)</span>
-          </a>
-        </div>
-
-        <div class="hero-stats">
-          <div class="hero-stat">
-            <strong>~10s Free Colab</strong>
-            <span>预编译 Wheel 秒装 · 零本地配置 · 免费 CPU/GPU</span>
-          </div>
-          <div class="hero-stat">
-            <strong>6 Unified Tasks</strong>
-            <span>预测 · 异常检测 · 分类 · 回归 · 聚类 · 因果发现</span>
-          </div>
-          <div class="hero-stat">
-            <strong>Lectures 1–9</strong>
-            <span>12 精选可运行配方 + 35 份原版课堂 Notebook</span>
-          </div>
-          <div class="hero-stat">
-            <strong>GUI + Python + CLI</strong>
-            <span>交互面板实时预览代码 · 一键导出 .ipynb 与 CLI 作业流</span>
-          </div>
-        </div>
+  <section class="block" id="quickstart">
+    <div class="sec-head">
+      <div>
+        <div class="eyebrow" style="margin-bottom:8px;">Student Quickstart</div>
+        <h2>How to run any lecture lab in 3 steps</h2>
+        <p>Every student runs in their own isolated Google Colab VM — no shared-server bottleneck and no conflicting local Python packages.</p>
       </div>
-    </section>
-
-    <!-- ==================== 4 INTERACTIVE COLAB LABS ==================== -->
-    <section id="labs" class="block">
-      <div class="section-head">
-        <div>
-          <div class="section-kicker">Interactive Colab Labs · 云端互动实验台</div>
-          <h2>4 Notebooks Replace 35 Static Files / 四个核心云端互动实验</h2>
-          <p class="section-sub">Every notebook installs LibraryTS cleanly in ~10 seconds without touching Colab's preinstalled PyTorch/SciPy stack. Start with Lab 00 for the full GUI Studio, or jump directly into a topic arena.</p>
-        </div>
+    </div>
+    <div class="steps">
+      <div class="step-card">
+        <span class="step-kicker">Step 01 · Setup (~20s)</span>
+        <h3>Click ▶ in the Setup cell</h3>
+        <p>Installs our lightweight prebuilt <code>colab-latest</code> wheel with <code>--no-deps</code>, reusing Colab's preinstalled PyTorch, NumPy, SciPy, and scikit-learn stack cleanly.</p>
       </div>
-
-      <div class="labs-grid">
-        <article class="lab-card featured">
-          <span class="lab-num">Lab 00 · Flagship Studio</span>
-          <h3>LibraryTS Playground Studio (All Lectures)</h3>
-          <p>一键在 Colab 内启动完整交互式 Web 工坊：课程预设、合成信号实验室、自定义 CSV 上传、多模型 Pin 对比与代码实时高亮。One-click Playground Studio inside your Colab VM.</p>
-          <a class="lab-link"
-             href="https://colab.research.google.com/github/NetManAIOps/libraryts/blob/main/examples/course/00_LibraryTS_Studio_Colab.ipynb"
-             target="_blank" rel="noopener noreferrer">Open 00_LibraryTS_Studio_Colab →</a>
-        </article>
-
-        <article class="lab-card">
-          <span class="lab-num">Lab 01 · Lec 1, 2, 7</span>
-          <h3>Forecasting &amp; Preprocessing Arena</h3>
-          <p>交互式预测实验台：Raw → Log → Detrend → Deseasonalize 流水线 X 光透视，同屏对比统计与深度预测模型。Pipeline X-ray &amp; multi-model forecasting arena.</p>
-          <a class="lab-link"
-             href="https://colab.research.google.com/github/NetManAIOps/libraryts/blob/main/examples/course/01_Forecasting_Arena_Colab.ipynb"
-             target="_blank" rel="noopener noreferrer">Open 01_Forecasting_Arena_Colab →</a>
-        </article>
-
-        <article class="lab-card">
-          <span class="lab-num">Lab 02 · Lec 5, 8</span>
-          <h3>Anomaly Detection &amp; Change-Point Arena</h3>
-          <p>向合成序列注入尖峰与阶跃突变，直观对比 ThresholdDetector、ClaSP 变点分割与原生 PyTorch FITS 检测器及 PA-F1 / VUS-ROC。Signal injection &amp; detector arena.</p>
-          <a class="lab-link"
-             href="https://colab.research.google.com/github/NetManAIOps/libraryts/blob/main/examples/course/02_Anomaly_Detection_Arena_Colab.ipynb"
-             target="_blank" rel="noopener noreferrer">Open 02_Anomaly_Detection_Arena_Colab →</a>
-        </article>
-
-        <article class="lab-card">
-          <span class="lab-num">Lab 03 · Lec 3, 4, 6, 9</span>
-          <h3>Distances · Clustering · Classification · Causal</h3>
-          <p>一站打通 DTW/SBD 距离矩阵热力图、TimeSeriesKMeans 聚类、SummaryClassifier 分类与 NOTEARS/PC 因果图发现。Four core tasks in one unified Colab lab.</p>
-          <a class="lab-link"
-             href="https://colab.research.google.com/github/NetManAIOps/libraryts/blob/main/examples/course/03_Distances_Clustering_Classification_Causal_Colab.ipynb"
-             target="_blank" rel="noopener noreferrer">Open 03_Distances_..._Causal_Colab →</a>
-        </article>
+      <div class="step-card">
+        <span class="step-kicker">Step 02 · Reproduce</span>
+        <h3>Run the lecture case code</h3>
+        <p>Execute the main code cell to reproduce the lecture's exact built-in dataset, hyperparameters, quantitative metrics, and publication-ready matplotlib plots.</p>
       </div>
-    </section>
-
-    <!-- ==================== UNIFIED MENTAL MODEL STRIP ==================== -->
-    <section id="mental-model" class="block">
-      <div class="section-head">
-        <div>
-          <div class="section-kicker">Unified Mental Model · 统一四步范式</div>
-          <h2>One Consistent Pipeline Across All 6 Tasks / 六大任务，同一套四步心智模型</h2>
-          <p class="section-sub">Whether you forecast passenger counts, segment change-points, classify ECG waveforms, or discover causal DAGs, LibraryTS follows the exact same four-stage contract.</p>
-        </div>
+      <div class="step-card">
+        <span class="step-kicker">Step 03 · Experiment</span>
+        <h3>Open in Playground Studio</h3>
+        <p>Run the last cell to launch interactive Playground Studio inside Colab, pre-loaded 1-to-1 with the exact same dataset and algorithm so you can adjust parameters live.</p>
       </div>
+    </div>
+  </section>
 
-      <div class="panel">
-        <div class="pipeline" role="list" aria-label="4-step LibraryTS pipeline">
-          <div class="pipeline-step" role="listitem">
-            <span class="stage-badge">Step 01</span>
-            <h3>Load / Synthesize</h3>
-            <div class="zh-sub">数据加载 / 信号合成</div>
-            <p>Load built-in benchmarks (<code>load_airline</code>, <code>load_unit_test</code>, <code>load_sachs</code>), call <code>make_synthetic_series()</code>, or upload CSV.</p>
-          </div>
-          <div class="pipeline-step" role="listitem">
-            <span class="stage-badge">Step 02</span>
-            <h3>Preprocess Chain</h3>
-            <div class="zh-sub">可组合预处理链</div>
-            <p>Chain length-preserving transforms with <code>*</code>: <code>Imputer() * LogTransformer() * Detrender() * Deseasonalizer()</code>.</p>
-          </div>
-          <div class="pipeline-step" role="listitem">
-            <span class="stage-badge">Step 03</span>
-            <h3>Estimator (fit / predict)</h3>
-            <div class="zh-sub">统一估计器接口</div>
-            <p>Drop in any statistical or PyTorch estimator with one clean API: <code>est.fit(...)</code> → <code>predict</code> / <code>transform_scores</code> / <code>get_adjacency_matrix</code>.</p>
-          </div>
-          <div class="pipeline-step" role="listitem">
-            <span class="stage-badge">Step 04</span>
-            <h3>Evaluate &amp; Compare</h3>
-            <div class="zh-sub">统一评估与横向对比</div>
-            <p>Score &amp; overlay models with task-native metrics (MAE/MAPE, PA-F1/VUS-ROC, Accuracy/F1, ARI/NMI, SHD/Edge-F1) or export scripts.</p>
-          </div>
-        </div>
-
-        <div class="task-matrix-wrap">
-          <table class="task-matrix">
-            <thead>
-              <tr>
-                <th>Task 任务</th>
-                <th>Lectures 对应课程</th>
-                <th>Core Estimator Examples 代表算法</th>
-                <th>Key Evaluation Metrics 核心指标</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr>
-                <td><strong>Forecasting</strong> 预测</td>
-                <td>Lec 1, 2, 7</td>
-                <td><code>NaiveForecaster</code> · <code>PolynomialTrendForecaster</code> · <code>ThetaForecaster</code> · <code>DLinearForecaster</code> · <code>TimesNetForecaster</code></td>
-                <td>MAE · RMSE · MAPE · MASE</td>
-              </tr>
-              <tr>
-                <td><strong>Anomaly &amp; Change-Point</strong> 异常与变点</td>
-                <td>Lec 5, 8</td>
-                <td><code>ThresholdDetector</code> · <code>ClaSPSegmentation</code> · <code>FITS</code> · <code>SubPCA</code> · <code>TimesNet</code></td>
-                <td>AUC-ROC · PA-F1 · VUS-ROC · F1</td>
-              </tr>
-              <tr>
-                <td><strong>Distances &amp; Clustering</strong> 距离与聚类</td>
-                <td>Lec 3, 4</td>
-                <td><code>pairwise_distance("dtw")</code> · <code>sbd_distance</code> · <code>TimeSeriesKMeans</code> · <code>TimeSeriesKShapes</code></td>
-                <td>ARI · NMI · Silhouette</td>
-              </tr>
-              <tr>
-                <td><strong>Classification</strong> 分类</td>
-                <td>Lec 6</td>
-                <td><code>SummaryClassifier</code> · <code>KNeighborsTimeSeriesClassifier</code> · <code>RocketClassifier</code></td>
-                <td>Accuracy · Macro-F1</td>
-              </tr>
-              <tr>
-                <td><strong>Regression</strong> 回归</td>
-                <td>Lec 2, 6</td>
-                <td><code>SklearnRegressorPipeline(RF, [SummaryTransformer()])</code> · <code>KNeighborsTimeSeriesRegressor</code></td>
-                <td>MAE · RMSE · R²</td>
-              </tr>
-              <tr>
-                <td><strong>Causal Discovery</strong> 因果发现</td>
-                <td>Lec 9</td>
-                <td><code>NOTEARS</code> · <code>PC</code> · <code>GES</code> · <code>PCMCI</code></td>
-                <td>SHD · Edge Precision / Recall / F1</td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
+  <section class="block" id="syllabus">
+    <div class="sec-head">
+      <div>
+        <div class="eyebrow" style="margin-bottom:8px;">Structured Curriculum</div>
+        <h2>Lectures 1–9 syllabus &amp; Colab labs</h2>
+        <p>Expand any lecture to view its learning objectives, built-in datasets, 1-click Google Colab labs, visual previews, and preserved original reference notebooks.</p>
       </div>
-    </section>
+    </div>
 
-    <!-- ==================== INTERACTIVE FILTERABLE RECIPE GALLERY ==================== -->
-    <section id="recipes" class="block">
-      <div class="section-head">
-        <div>
-          <div class="section-kicker">Interactive Recipe Gallery · 交互式代码配方库</div>
-          <h2>12 Minimal Runnable Recipes Across Lectures 1–9 / 覆盖 1–9 讲的精简可运行配方</h2>
-          <p class="section-sub">Filter by task or search by algorithm, concept, or lecture number. Every snippet is 6–12 lines of verified <code>sktime</code> / <code>libraryts</code> code with 1-click copy, interactive Colab Lab link, and original lecture notebook link.</p>
-        </div>
+    <div class="syllabus-tools">
+      <input class="filter" id="syllabusSearch" type="search" placeholder="Search lectures, algorithms, datasets (e.g. ARIMA, DTW, ClaSP, PCMCI)..." autocomplete="off" aria-label="Search syllabus" />
+      <div class="tool-btns">
+        <button type="button" class="mini-btn" id="expandAllBtn">Expand all</button>
+        <button type="button" class="mini-btn" id="collapseAllBtn">Collapse all</button>
       </div>
+    </div>
 
-      <div class="filter-toolbar" role="region" aria-label="Recipe filters">
-        <div class="filter-top">
-          <div class="search-wrap">
-            <svg class="search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
-            <input id="recipeSearch" type="search" placeholder="Search recipes, algorithms, lectures (e.g. STL, DTW, ClaSP, DLinear, FITS, NOTEARS, 预测, 因果)..." autocomplete="off" aria-label="Search recipes">
-          </div>
-          <span class="result-meta" id="recipeCount" aria-live="polite">Showing 12 of 12 recipes</span>
-        </div>
+    <div class="syllabus-list" id="syllabusList">
+      <details class="lec-item" data-lec="lec1" open><summary><div class="lec-num">Lecture 01</div><div class="lec-head-main"><div class="lec-title">Time Series Fundamentals &amp; Signal Simulation</div><div class="lec-sub">Construct deterministic linear/nonlinear trends, composite periodicities, and additive noise to understand structural components before modeling real-world signals.</div></div><div class="lec-end"><span class="lec-cnt">1 lab</span><span class="chev">▸</span></div></summary><div class="lec-body"><div class="lec-info-grid"><div><div class="kv-label">Learning Objectives</div><ul class="obj-list"><li>Decompose real signals conceptually into trend, periodicity, and stochastic noise.</li><li>Build reproducible synthetic benchmarks to stress-test downstream algorithms.</li></ul></div><div><div class="kv-label">Built-in Datasets</div><div class="kv mono">Synthetic series (t = 0..95)</div></div></div><div class="nb-list"><div class="nb-row" data-search="lecture 01 time series fundamentals &amp; signal simulation time series simulation synthetic trend + periodic + noise (t = 0..95, seed=42) linear, quadratic, sinusoidal &amp; additive composition"><div class="nb-main"><div class="nb-title-line"><span class="nb-title">Time Series Simulation</span></div><div class="nb-meta">Synthetic trend + periodic + noise (t = 0..95, seed=42) · <code>Linear, Quadratic, Sinusoidal &amp; Additive Composition</code></div></div><div class="nb-actions"><a class="row-btn" href="../#lec1-01-simulation">Preview</a><a class="row-btn subtle" href="https://colab.research.google.com/github/NetManAIOps/libraryts/blob/main/lectures/lec1/simulation.ipynb" target="_blank" rel="noopener">Original ↗</a><a class="row-btn primary" href="https://colab.research.google.com/github/NetManAIOps/libraryts/blob/main/examples/course/lec1/01_simulation.ipynb" target="_blank" rel="noopener">Open in Colab →</a></div></div></div></div></details><details class="lec-item" data-lec="lec2"><summary><div class="lec-num">Lecture 02</div><div class="lec-head-main"><div class="lec-title">Preprocessing, Decomposition, Curve Fitting &amp; Spectral Analysis</div><div class="lec-sub">Master normalization, moving-average smoothing, autocorrelation &amp; stationarity tests, classical/STL decomposition, polynomial fitting, FFT spectra, and multivariate latent factor models (DFM, PCA, FastICA).</div></div><div class="lec-end"><span class="lec-cnt">8 labs</span><span class="chev">▸</span></div></summary><div class="lec-body"><div class="lec-info-grid"><div><div class="kv-label">Learning Objectives</div><ul class="obj-list"><li>Apply length-preserving transformations and interpret ACF / stationarity diagnostics.</li><li>Separate trend/seasonal components and extract dominant time- and frequency-domain features.</li></ul></div><div><div class="kv-label">Built-in Datasets</div><div class="kv mono">load_airline(), load_etth_display(), load_oil_display()</div></div></div><div class="nb-list"><div class="nb-row" data-search="lecture 02 preprocessing, decomposition, curve fitting &amp; spectral analysis preprocessing techniques load_airline()[:80] (first 80 monthly observations) minmax / standard / l2 / log + backward, forward &amp; centered ma (w=5)"><div class="nb-main"><div class="nb-title-line"><span class="nb-title">Preprocessing Techniques</span><span class="pill-green">Studio 1:1</span></div><div class="nb-meta">load_airline()[:80] (first 80 monthly observations) · <code>MinMax / Standard / L2 / Log + Backward, Forward &amp; Centered MA (w=5)</code></div></div><div class="nb-actions"><a class="row-btn" href="../#lec2-01-preprocessing">Preview</a><a class="row-btn subtle" href="https://colab.research.google.com/github/NetManAIOps/libraryts/blob/main/lectures/lec2/Preprocessing_Techniques.ipynb" target="_blank" rel="noopener">Original ↗</a><a class="row-btn primary" href="https://colab.research.google.com/github/NetManAIOps/libraryts/blob/main/examples/course/lec2/01_preprocessing_techniques.ipynb" target="_blank" rel="noopener">Open in Colab →</a></div></div><div class="nb-row" data-search="lecture 02 preprocessing, decomposition, curve fitting &amp; spectral analysis time-domain features (acf, adf &amp; differencing) load_airline() (144 monthly points) summary stats, autocorrelation (acf, nlags=36) &amp; stationarity"><div class="nb-main"><div class="nb-title-line"><span class="nb-title">Time-Domain Features (ACF, ADF &amp; Differencing)</span><span class="pill-green">Studio 1:1</span></div><div class="nb-meta">load_airline() (144 monthly points) · <code>Summary Stats, Autocorrelation (ACF, nlags=36) &amp; Stationarity</code></div></div><div class="nb-actions"><a class="row-btn" href="../#lec2-02-time-domain">Preview</a><a class="row-btn subtle" href="https://colab.research.google.com/github/NetManAIOps/libraryts/blob/main/lectures/lec2/Time_Domain_Features.ipynb" target="_blank" rel="noopener">Original ↗</a><a class="row-btn primary" href="https://colab.research.google.com/github/NetManAIOps/libraryts/blob/main/examples/course/lec2/02_time_domain_features.ipynb" target="_blank" rel="noopener">Open in Colab →</a></div></div><div class="nb-row" data-search="lecture 02 preprocessing, decomposition, curve fitting &amp; spectral analysis time series decomposition (classical, stl &amp; dwt) load_etth_display() (112 pts, period=24) classical moving-average &amp; stl decomposition (period=24)"><div class="nb-main"><div class="nb-title-line"><span class="nb-title">Time Series Decomposition (Classical, STL &amp; DWT)</span><span class="pill-green">Studio 1:1</span></div><div class="nb-meta">load_etth_display() (112 pts, period=24) · <code>Classical Moving-Average &amp; STL Decomposition (period=24)</code></div></div><div class="nb-actions"><a class="row-btn" href="../#lec2-03-decomposition">Preview</a><a class="row-btn subtle" href="https://colab.research.google.com/github/NetManAIOps/libraryts/blob/main/lectures/lec2/decomposition.ipynb" target="_blank" rel="noopener">Original ↗</a><a class="row-btn primary" href="https://colab.research.google.com/github/NetManAIOps/libraryts/blob/main/examples/course/lec2/03_decomposition.ipynb" target="_blank" rel="noopener">Open in Colab →</a></div></div><div class="nb-row" data-search="lecture 02 preprocessing, decomposition, curve fitting &amp; spectral analysis time series curve fitting load_oil_display() (40 wti crude oil points) polynomial curve fitting (degree=3) &amp; power-law fitting"><div class="nb-main"><div class="nb-title-line"><span class="nb-title">Time Series Curve Fitting</span><span class="pill-green">Studio 1:1</span></div><div class="nb-meta">load_oil_display() (40 WTI crude oil points) · <code>Polynomial Curve Fitting (degree=3) &amp; Power-Law Fitting</code></div></div><div class="nb-actions"><a class="row-btn" href="../#lec2-04-fitting">Preview</a><a class="row-btn subtle" href="https://colab.research.google.com/github/NetManAIOps/libraryts/blob/main/lectures/lec2/time_series_fitting.ipynb" target="_blank" rel="noopener">Original ↗</a><a class="row-btn primary" href="https://colab.research.google.com/github/NetManAIOps/libraryts/blob/main/examples/course/lec2/04_time_series_fitting.ipynb" target="_blank" rel="noopener">Open in Colab →</a></div></div><div class="nb-row" data-search="lecture 02 preprocessing, decomposition, curve fitting &amp; spectral analysis fast fourier transform (fft) load_etth_display() (112 pts) fast fourier transform (np.fft.rfft) magnitude spectrum"><div class="nb-main"><div class="nb-title-line"><span class="nb-title">Fast Fourier Transform (FFT)</span><span class="pill-green">Studio 1:1</span></div><div class="nb-meta">load_etth_display() (112 pts) · <code>Fast Fourier Transform (np.fft.rfft) Magnitude Spectrum</code></div></div><div class="nb-actions"><a class="row-btn" href="../#lec2-05-fft">Preview</a><a class="row-btn subtle" href="https://colab.research.google.com/github/NetManAIOps/libraryts/blob/main/lectures/lec2/fft.ipynb" target="_blank" rel="noopener">Original ↗</a><a class="row-btn primary" href="https://colab.research.google.com/github/NetManAIOps/libraryts/blob/main/examples/course/lec2/05_fft.ipynb" target="_blank" rel="noopener">Open in Colab →</a></div></div><div class="nb-row" data-search="lecture 02 preprocessing, decomposition, curve fitting &amp; spectral analysis frequency-domain spectral features load_etth_display() (112 pts) spectral energy, centroid, bandwidth &amp; dominant frequency"><div class="nb-main"><div class="nb-title-line"><span class="nb-title">Frequency-Domain Spectral Features</span><span class="pill-green">Studio 1:1</span></div><div class="nb-meta">load_etth_display() (112 pts) · <code>Spectral Energy, Centroid, Bandwidth &amp; Dominant Frequency</code></div></div><div class="nb-actions"><a class="row-btn" href="../#lec2-06-freq-features">Preview</a><a class="row-btn subtle" href="https://colab.research.google.com/github/NetManAIOps/libraryts/blob/main/lectures/lec2/frequency_feature.ipynb" target="_blank" rel="noopener">Original ↗</a><a class="row-btn primary" href="https://colab.research.google.com/github/NetManAIOps/libraryts/blob/main/examples/course/lec2/06_frequency_features.ipynb" target="_blank" rel="noopener">Open in Colab →</a></div></div><div class="nb-row" data-search="lecture 02 preprocessing, decomposition, curve fitting &amp; spectral analysis dynamic factor model (dfm) synthetic 4-channel linear gaussian state-space (t=200) dynamic factor model (em + kalman smoother)"><div class="nb-main"><div class="nb-title-line"><span class="nb-title">Dynamic Factor Model (DFM)</span></div><div class="nb-meta">Synthetic 4-channel linear Gaussian state-space (T=200) · <code>Dynamic Factor Model (EM + Kalman Smoother)</code></div></div><div class="nb-actions"><a class="row-btn" href="../#lec2-07-dfm">Preview</a><a class="row-btn subtle" href="https://colab.research.google.com/github/NetManAIOps/libraryts/blob/main/lectures/lec2/DFM.ipynb" target="_blank" rel="noopener">Original ↗</a><a class="row-btn primary" href="https://colab.research.google.com/github/NetManAIOps/libraryts/blob/main/examples/course/lec2/07_dfm.ipynb" target="_blank" rel="noopener">Open in Colab →</a></div></div><div class="nb-row" data-search="lecture 02 preprocessing, decomposition, curve fitting &amp; spectral analysis multivariate dimensionality reduction (pca vs. fastica) mixed 3-source sine/square/sawtooth mts (t=500) multivariate pca &amp; fastica blind source separation"><div class="nb-main"><div class="nb-title-line"><span class="nb-title">Multivariate Dimensionality Reduction (PCA vs. FastICA)</span></div><div class="nb-meta">Mixed 3-source sine/square/sawtooth MTS (T=500) · <code>Multivariate PCA &amp; FastICA Blind Source Separation</code></div></div><div class="nb-actions"><a class="row-btn" href="../#lec2-08-mts-pca-ica">Preview</a><a class="row-btn subtle" href="https://colab.research.google.com/github/NetManAIOps/libraryts/blob/main/lectures/lec2/mts_pca_ica.ipynb" target="_blank" rel="noopener">Original ↗</a><a class="row-btn primary" href="https://colab.research.google.com/github/NetManAIOps/libraryts/blob/main/examples/course/lec2/08_mts_pca_ica.ipynb" target="_blank" rel="noopener">Open in Colab →</a></div></div></div></div></details><details class="lec-item" data-lec="lec3"><summary><div class="lec-num">Lecture 03</div><div class="lec-head-main"><div class="lec-title">Time-Series Distances, Elastic Alignment &amp; Similarity Metrics</div><div class="lec-sub">Compare lock-step Euclidean/vector metrics against correlation-based (CORT, dCOR, Kendall), symbolic (SAX/PAA), shape-invariant (SBD/NCC), elastic (DTW), multivariate (SMETS), and predictive (Granger) measures.</div></div><div class="lec-end"><span class="lec-cnt">10 labs</span><span class="chev">▸</span></div></summary><div class="lec-body"><div class="lec-info-grid"><div><div class="kv-label">Learning Objectives</div><ul class="obj-list"><li>Recognize when phase shifts, scaling, or noise break Euclidean distance.</li><li>Choose between DTW, SBD, SAX, and unequal-dimension SMETS for univariate and multivariate series.</li></ul></div><div><div class="kv-label">Built-in Datasets</div><div class="kv mono">load_dtw_shift_pair(), load_sbd_shift_pair(), load_sax_sincos_pair(), load_smets_mts_pair(), load_chicken_egg(), load_daily_delhi_climate()</div></div></div><div class="nb-list"><div class="nb-row" data-search="lecture 03 time-series distances, elastic alignment &amp; similarity metrics classical correlation (pearson vs. cort) load_cort_step_pair() (two opposing step series) temporal correlation coefficient (cort) vs. pearson r"><div class="nb-main"><div class="nb-title-line"><span class="nb-title">Classical Correlation (Pearson vs. CORT)</span><span class="pill-green">Studio 1:1</span></div><div class="nb-meta">load_cort_step_pair() (two opposing step series) · <code>Temporal Correlation Coefficient (CORT) vs. Pearson r</code></div></div><div class="nb-actions"><a class="row-btn" href="../#lec3-01-cort">Preview</a><a class="row-btn subtle" href="https://colab.research.google.com/github/NetManAIOps/libraryts/blob/main/lectures/lec3/classical_coefficient.ipynb" target="_blank" rel="noopener">Original ↗</a><a class="row-btn primary" href="https://colab.research.google.com/github/NetManAIOps/libraryts/blob/main/examples/course/lec3/01_classical_coefficient.ipynb" target="_blank" rel="noopener">Open in Colab →</a></div></div><div class="nb-row" data-search="lecture 03 time-series distances, elastic alignment &amp; similarity metrics distance correlation (dcor1 &amp; dcor2) load_dcor_linear_pair() (linear trend pair) correlation-based distances dcor1 &amp; dcor2 (beta=1)"><div class="nb-main"><div class="nb-title-line"><span class="nb-title">Distance Correlation (dCOR1 &amp; dCOR2)</span><span class="pill-green">Studio 1:1</span></div><div class="nb-meta">load_dcor_linear_pair() (linear trend pair) · <code>Correlation-based Distances dCOR1 &amp; dCOR2 (beta=1)</code></div></div><div class="nb-actions"><a class="row-btn" href="../#lec3-02-dcor">Preview</a><a class="row-btn subtle" href="https://colab.research.google.com/github/NetManAIOps/libraryts/blob/main/lectures/lec3/distance_cor.ipynb" target="_blank" rel="noopener">Original ↗</a><a class="row-btn primary" href="https://colab.research.google.com/github/NetManAIOps/libraryts/blob/main/examples/course/lec3/02_distance_cor.ipynb" target="_blank" rel="noopener">Open in Colab →</a></div></div><div class="nb-row" data-search="lecture 03 time-series distances, elastic alignment &amp; similarity metrics dynamic time warping (dtw) alignment load_dtw_shift_pair() (phase-shifted sine pair) dynamic time warping (dtw_alignment_path) vs. euclidean"><div class="nb-main"><div class="nb-title-line"><span class="nb-title">Dynamic Time Warping (DTW) Alignment</span><span class="pill-green">Studio 1:1</span></div><div class="nb-meta">load_dtw_shift_pair() (phase-shifted sine pair) · <code>Dynamic Time Warping (dtw_alignment_path) vs. Euclidean</code></div></div><div class="nb-actions"><a class="row-btn" href="../#lec3-03-dtw">Preview</a><a class="row-btn subtle" href="https://colab.research.google.com/github/NetManAIOps/libraryts/blob/main/lectures/lec3/distance_dtw.ipynb" target="_blank" rel="noopener">Original ↗</a><a class="row-btn primary" href="https://colab.research.google.com/github/NetManAIOps/libraryts/blob/main/examples/course/lec3/03_distance_dtw.ipynb" target="_blank" rel="noopener">Open in Colab →</a></div></div><div class="nb-row" data-search="lecture 03 time-series distances, elastic alignment &amp; similarity metrics symbolic aggregate approximation (sax) load_sax_sincos_pair() (sin vs. cos, 100 pts) sax symbolic distance &amp; paa (word_size=10, alphabet_size=5)"><div class="nb-main"><div class="nb-title-line"><span class="nb-title">Symbolic Aggregate Approximation (SAX)</span><span class="pill-green">Studio 1:1</span></div><div class="nb-meta">load_sax_sincos_pair() (sin vs. cos, 100 pts) · <code>SAX Symbolic Distance &amp; PAA (word_size=10, alphabet_size=5)</code></div></div><div class="nb-actions"><a class="row-btn" href="../#lec3-04-sax">Preview</a><a class="row-btn subtle" href="https://colab.research.google.com/github/NetManAIOps/libraryts/blob/main/lectures/lec3/distance_symbol.ipynb" target="_blank" rel="noopener">Original ↗</a><a class="row-btn primary" href="https://colab.research.google.com/github/NetManAIOps/libraryts/blob/main/examples/course/lec3/04_distance_symbol_sax.ipynb" target="_blank" rel="noopener">Open in Colab →</a></div></div><div class="nb-row" data-search="lecture 03 time-series distances, elastic alignment &amp; similarity metrics granger causality (chicken &amp; egg) load_chicken_egg() (first-differenced yearly series) bidirectional granger causality f-tests (maxlag=4)"><div class="nb-main"><div class="nb-title-line"><span class="nb-title">Granger Causality (Chicken &amp; Egg)</span><span class="pill-green">Studio 1:1</span></div><div class="nb-meta">load_chicken_egg() (first-differenced yearly series) · <code>Bidirectional Granger Causality F-Tests (maxlag=4)</code></div></div><div class="nb-actions"><a class="row-btn" href="../#lec3-05-granger">Preview</a><a class="row-btn subtle" href="https://colab.research.google.com/github/NetManAIOps/libraryts/blob/main/lectures/lec3/granger.ipynb" target="_blank" rel="noopener">Original ↗</a><a class="row-btn primary" href="https://colab.research.google.com/github/NetManAIOps/libraryts/blob/main/examples/course/lec3/05_granger.ipynb" target="_blank" rel="noopener">Open in Colab →</a></div></div><div class="nb-row" data-search="lecture 03 time-series distances, elastic alignment &amp; similarity metrics kendall&#x27;s tau vs. pearson correlation load_daily_delhi_climate() (meantemp vs. meanpressure) scipykernel(metric=&#x27;kendalltau&#x27;) vs. pearson r"><div class="nb-main"><div class="nb-title-line"><span class="nb-title">Kendall&#x27;s Tau vs. Pearson Correlation</span><span class="pill-green">Studio 1:1</span></div><div class="nb-meta">load_daily_delhi_climate() (meantemp vs. meanpressure) · <code>ScipyKernel(metric=&#x27;kendalltau&#x27;) vs. Pearson r</code></div></div><div class="nb-actions"><a class="row-btn" href="../#lec3-06-kendall">Preview</a><a class="row-btn subtle" href="https://colab.research.google.com/github/NetManAIOps/libraryts/blob/main/lectures/lec3/kendall_tau.ipynb" target="_blank" rel="noopener">Original ↗</a><a class="row-btn primary" href="https://colab.research.google.com/github/NetManAIOps/libraryts/blob/main/examples/course/lec3/06_kendall_tau.ipynb" target="_blank" rel="noopener">Open in Colab →</a></div></div><div class="nb-row" data-search="lecture 03 time-series distances, elastic alignment &amp; similarity metrics shape-based distance (sbd) &amp; ncc profile load_sbd_shift_pair() (scaled/shifted vs. inverted shapes) shape-based distance (sbd_distance) &amp; ncckernel profile"><div class="nb-main"><div class="nb-title-line"><span class="nb-title">Shape-Based Distance (SBD) &amp; NCC Profile</span><span class="pill-green">Studio 1:1</span></div><div class="nb-meta">load_sbd_shift_pair() (scaled/shifted vs. inverted shapes) · <code>Shape-Based Distance (sbd_distance) &amp; NCCKernel Profile</code></div></div><div class="nb-actions"><a class="row-btn" href="../#lec3-07-sbd">Preview</a><a class="row-btn subtle" href="https://colab.research.google.com/github/NetManAIOps/libraryts/blob/main/lectures/lec3/sbd.ipynb" target="_blank" rel="noopener">Original ↗</a><a class="row-btn primary" href="https://colab.research.google.com/github/NetManAIOps/libraryts/blob/main/examples/course/lec3/07_sbd.ipynb" target="_blank" rel="noopener">Open in Colab →</a></div></div><div class="nb-row" data-search="lecture 03 time-series distances, elastic alignment &amp; similarity metrics smets (unequal-dimension mts distance) load_smets_mts_pair() (3d vs. 4d vs. 2d mts) smets unequal-dimension distance (p_norm=2, linear/squared)"><div class="nb-main"><div class="nb-title-line"><span class="nb-title">SMETS (Unequal-Dimension MTS Distance)</span><span class="pill-green">Studio 1:1</span></div><div class="nb-meta">load_smets_mts_pair() (3D vs. 4D vs. 2D MTS) · <code>SMETS Unequal-Dimension Distance (p_norm=2, linear/squared)</code></div></div><div class="nb-actions"><a class="row-btn" href="../#lec3-08-smets">Preview</a><a class="row-btn subtle" href="https://colab.research.google.com/github/NetManAIOps/libraryts/blob/main/lectures/lec3/smets.ipynb" target="_blank" rel="noopener">Original ↗</a><a class="row-btn primary" href="https://colab.research.google.com/github/NetManAIOps/libraryts/blob/main/examples/course/lec3/08_smets.ipynb" target="_blank" rel="noopener">Open in Colab →</a></div></div><div class="nb-row" data-search="lecture 03 time-series distances, elastic alignment &amp; similarity metrics smoothing effect on euclidean distance load_smoothing_noise_pair() (two noisy sine waves) movingaveragetransformer(window_length=7) + euclidean"><div class="nb-main"><div class="nb-title-line"><span class="nb-title">Smoothing Effect on Euclidean Distance</span><span class="pill-green">Studio 1:1</span></div><div class="nb-meta">load_smoothing_noise_pair() (two noisy sine waves) · <code>MovingAverageTransformer(window_length=7) + Euclidean</code></div></div><div class="nb-actions"><a class="row-btn" href="../#lec3-09-smoothing">Preview</a><a class="row-btn subtle" href="https://colab.research.google.com/github/NetManAIOps/libraryts/blob/main/lectures/lec3/smoothing.ipynb" target="_blank" rel="noopener">Original ↗</a><a class="row-btn primary" href="https://colab.research.google.com/github/NetManAIOps/libraryts/blob/main/examples/course/lec3/09_smoothing.ipynb" target="_blank" rel="noopener">Open in Colab →</a></div></div><div class="nb-row" data-search="lecture 03 time-series distances, elastic alignment &amp; similarity metrics vector similarity (dot product &amp; cosine) load_vector_similarity_pair() (5-point curves) dot product, cosine similarity &amp; dot_distance"><div class="nb-main"><div class="nb-title-line"><span class="nb-title">Vector Similarity (Dot Product &amp; Cosine)</span><span class="pill-green">Studio 1:1</span></div><div class="nb-meta">load_vector_similarity_pair() (5-point curves) · <code>Dot Product, Cosine Similarity &amp; dot_distance</code></div></div><div class="nb-actions"><a class="row-btn" href="../#lec3-10-vector">Preview</a><a class="row-btn subtle" href="https://colab.research.google.com/github/NetManAIOps/libraryts/blob/main/lectures/lec3/vector_similarity.ipynb" target="_blank" rel="noopener">Original ↗</a><a class="row-btn primary" href="https://colab.research.google.com/github/NetManAIOps/libraryts/blob/main/examples/course/lec3/10_vector_similarity.ipynb" target="_blank" rel="noopener">Open in Colab →</a></div></div></div></div></details><details class="lec-item" data-lec="lec4"><summary><div class="lec-num">Lecture 04</div><div class="lec-head-main"><div class="lec-title">Time-Series Clustering</div><div class="lec-sub">Partition unlabeled temporal waveforms using shift-invariant shape centroids (k-Shape) and elastic distance centroids (TimeSeriesKMeans), evaluated via Adjusted Rand Index (ARI).</div></div><div class="lec-end"><span class="lec-cnt">1 lab</span><span class="chev">▸</span></div></summary><div class="lec-body"><div class="lec-info-grid"><div><div class="kv-label">Learning Objectives</div><ul class="obj-list"><li>Understand why cross-correlation centroids outperform Euclidean k-means on shifted shapes.</li><li>Evaluate unsupervised cluster recovery against ground-truth waveform families.</li></ul></div><div><div class="kv-label">Built-in Datasets</div><div class="kv mono">load_kshape_shapes() (12 z-norm 3-shape waveforms)</div></div></div><div class="nb-list"><div class="nb-row" data-search="lecture 04 time-series clustering k-shape time-series clustering load_kshape_shapes() (12 z-norm 3-shape series, len=32) timeserieskshapes(n_clusters=3, n_init=10, random_state=0)"><div class="nb-main"><div class="nb-title-line"><span class="nb-title">k-Shape Time-Series Clustering</span><span class="pill-green">Studio 1:1</span></div><div class="nb-meta">load_kshape_shapes() (12 z-norm 3-shape series, len=32) · <code>TimeSeriesKShapes(n_clusters=3, n_init=10, random_state=0)</code></div></div><div class="nb-actions"><a class="row-btn" href="../#lec4-01-kshape">Preview</a><a class="row-btn subtle" href="https://colab.research.google.com/github/NetManAIOps/libraryts/blob/main/lectures/lec4/k_shape.ipynb" target="_blank" rel="noopener">Original ↗</a><a class="row-btn primary" href="https://colab.research.google.com/github/NetManAIOps/libraryts/blob/main/examples/course/lec4/01_k_shape.ipynb" target="_blank" rel="noopener">Open in Colab →</a></div></div></div></div></details><details class="lec-item" data-lec="lec5"><summary><div class="lec-num">Lecture 05</div><div class="lec-head-main"><div class="lec-title">Change-Point Detection &amp; Time-Series Segmentation</div><div class="lec-sub">Detect regime switches and structural breaks using penalty-based search (Binary Segmentation, Optimal Partitioning) and self-supervised classification score profiles (ClaSP).</div></div><div class="lec-end"><span class="lec-cnt">2 labs</span><span class="chev">▸</span></div></summary><div class="lec-body"><div class="lec-info-grid"><div><div class="kv-label">Learning Objectives</div><ul class="obj-list"><li>Contrast greedy binary segmentation (MLEBinSeg) against exact dynamic programming (OptimalPartitioning).</li><li>Use self-supervised ClaSP score profiles to locate multiple regime shifts without labels.</li></ul></div><div><div class="kv-label">Built-in Datasets</div><div class="kv mono">load_square_trend_segmentation(), load_electric_devices_segmentation()</div></div></div><div class="nb-list"><div class="nb-row" data-search="lecture 05 change-point detection &amp; time-series segmentation change-point search (mlebinseg &amp; optimalpartitioning) load_square_trend_segmentation() (336 pts, 7 true cps) mlebinseg(beta=40) &amp; optimalpartitioning(beta=40)"><div class="nb-main"><div class="nb-title-line"><span class="nb-title">Change-Point Search (MLEBinSeg &amp; OptimalPartitioning)</span><span class="pill-green">Studio 1:1</span></div><div class="nb-meta">load_square_trend_segmentation() (336 pts, 7 true CPs) · <code>MLEBinSeg(beta=40) &amp; OptimalPartitioning(beta=40)</code></div></div><div class="nb-actions"><a class="row-btn" href="../#lec5-01-search">Preview</a><a class="row-btn subtle" href="https://colab.research.google.com/github/NetManAIOps/libraryts/blob/main/lectures/lec5/SearchMethod.ipynb" target="_blank" rel="noopener">Original ↗</a><a class="row-btn primary" href="https://colab.research.google.com/github/NetManAIOps/libraryts/blob/main/examples/course/lec5/01_search_methods.ipynb" target="_blank" rel="noopener">Open in Colab →</a></div></div><div class="nb-row" data-search="lecture 05 change-point detection &amp; time-series segmentation clasp time-series segmentation load_electric_devices_segmentation() (11,532 pts, 4 true cps) claspsegmentation(period_length=10, n_cps=5)"><div class="nb-main"><div class="nb-title-line"><span class="nb-title">ClaSP Time-Series Segmentation</span><span class="pill-green">Studio 1:1</span></div><div class="nb-meta">load_electric_devices_segmentation() (11,532 pts, 4 true CPs) · <code>ClaSPSegmentation(period_length=10, n_cps=5)</code></div></div><div class="nb-actions"><a class="row-btn" href="../#lec5-02-clasp">Preview</a><a class="row-btn subtle" href="https://colab.research.google.com/github/NetManAIOps/libraryts/blob/main/lectures/lec5/clasp.ipynb" target="_blank" rel="noopener">Original ↗</a><a class="row-btn primary" href="https://colab.research.google.com/github/NetManAIOps/libraryts/blob/main/examples/course/lec5/02_clasp.ipynb" target="_blank" rel="noopener">Open in Colab →</a></div></div></div></div></details><details class="lec-item" data-lec="lec6"><summary><div class="lec-num">Lecture 06</div><div class="lec-head-main"><div class="lec-title">Time-Series Classification</div><div class="lec-sub">Benchmark distance-based (1-NN/k-NN DTW), interval-tree (ContinuousIntervalTree, TimeSeriesForest), tabular ensemble (RotationForest), and multi-representation (DrCIF) classifiers on UCR benchmarks.</div></div><div class="lec-end"><span class="lec-cnt">1 lab</span><span class="chev">▸</span></div></summary><div class="lec-body"><div class="lec-info-grid"><div><div class="kv-label">Learning Objectives</div><ul class="obj-list"><li>Compare distance-based vs. interval-feature vs. ensemble paradigms on identical train/test splits.</li><li>Inspect waveform discriminability alongside test accuracy across 5 classifier families.</li></ul></div><div><div class="kv-label">Built-in Datasets</div><div class="kv mono">load_gunpoint() (UCR benchmark, train=50, test=150)</div></div></div><div class="nb-list"><div class="nb-row" data-search="lecture 06 time-series classification time-series classification on gunpoint load_gunpoint() (train=50, test=150, len=150, 2 classes) knn-dtw (k=10), cit, timeseriesforest, rotationforest, drcif"><div class="nb-main"><div class="nb-title-line"><span class="nb-title">Time-Series Classification on GunPoint</span><span class="pill-green">Studio 1:1</span></div><div class="nb-meta">load_gunpoint() (train=50, test=150, len=150, 2 classes) · <code>kNN-DTW (k=10), CIT, TimeSeriesForest, RotationForest, DrCIF</code></div></div><div class="nb-actions"><a class="row-btn" href="../#lec6-01-classification">Preview</a><a class="row-btn subtle" href="https://colab.research.google.com/github/NetManAIOps/libraryts/blob/main/lectures/lec6/basic_classification.ipynb" target="_blank" rel="noopener">Original ↗</a><a class="row-btn primary" href="https://colab.research.google.com/github/NetManAIOps/libraryts/blob/main/examples/course/lec6/01_basic_classification.ipynb" target="_blank" rel="noopener">Open in Colab →</a></div></div></div></div></details><details class="lec-item" data-lec="lec7"><summary><div class="lec-num">Lecture 07</div><div class="lec-head-main"><div class="lec-title">Statistical &amp; Deep Learning Forecasting</div><div class="lec-sub">Progress from recursive moving averages and Holt-Winters smoothing through ARIMA/SARIMA and STL decomposition to PyTorch neural forecasters (LTSFLinear, DLinear, Transformer) with walk-forward evaluation.</div></div><div class="lec-end"><span class="lec-cnt">7 labs</span><span class="chev">▸</span></div></summary><div class="lec-body"><div class="lec-info-grid"><div><div class="kv-label">Learning Objectives</div><ul class="obj-list"><li>Diagnose non-stationarity and seasonality to choose between AR(1), ARIMA, SARIMA, and STL.</li><li>Implement leak-free log/z-score normalization and 1-step walk-forward evaluation for deep models.</li></ul></div><div><div class="kv-label">Built-in Datasets</div><div class="kv mono">load_airline() (h=24, h=29, and 1958-1960 h=36 splits)</div></div></div><div class="nb-list"><div class="nb-row" data-search="lecture 07 statistical &amp; deep learning forecasting moving average, ewma, double ema &amp; holt-winters load_airline() (train=120, h=24) recursive sma (w=5), ewma (α=0.355), dema &amp; holt-winters (sp=12)"><div class="nb-main"><div class="nb-title-line"><span class="nb-title">Moving Average, EWMA, Double EMA &amp; Holt-Winters</span><span class="pill-green">Studio 1:1</span></div><div class="nb-meta">load_airline() (train=120, h=24) · <code>Recursive SMA (w=5), EWMA (α=0.355), DEMA &amp; Holt-Winters (sp=12)</code></div></div><div class="nb-actions"><a class="row-btn" href="../#lec7-01-ma-hw">Preview</a><a class="row-btn subtle" href="https://colab.research.google.com/github/NetManAIOps/libraryts/blob/main/lectures/lec7/MA.ipynb" target="_blank" rel="noopener">Original ↗</a><a class="row-btn primary" href="https://colab.research.google.com/github/NetManAIOps/libraryts/blob/main/examples/course/lec7/01_moving_average_and_holt_winters.ipynb" target="_blank" rel="noopener">Open in Colab →</a></div></div><div class="nb-row" data-search="lecture 07 statistical &amp; deep learning forecasting arima &amp; sarima workflow on airline load_airline() (split 1958-01: train=108, h=36) statsmodelsarima(order=(8,2,8), seasonal_order=(1,1,1,12))"><div class="nb-main"><div class="nb-title-line"><span class="nb-title">ARIMA &amp; SARIMA Workflow on Airline</span><span class="pill-green">Studio 1:1</span></div><div class="nb-meta">load_airline() (split 1958-01: train=108, h=36) · <code>StatsModelsARIMA(order=(8,2,8), seasonal_order=(1,1,1,12))</code></div></div><div class="nb-actions"><a class="row-btn" href="../#lec7-02-arima-sarima">Preview</a><a class="row-btn subtle" href="https://colab.research.google.com/github/NetManAIOps/libraryts/blob/main/lectures/lec7/ARIMA.ipynb" target="_blank" rel="noopener">Original ↗</a><a class="row-btn primary" href="https://colab.research.google.com/github/NetManAIOps/libraryts/blob/main/examples/course/lec7/02_arima_and_sarima.ipynb" target="_blank" rel="noopener">Open in Colab →</a></div></div><div class="nb-row" data-search="lecture 07 statistical &amp; deep learning forecasting ar(1) vs. seasonal sarima on airline load_airline() (split 1958-01: train=108, h=36) statsmodelsarima(order=(1,0,0)) vs. sarima(1,1,1)x(1,1,1,12)"><div class="nb-main"><div class="nb-title-line"><span class="nb-title">AR(1) vs. Seasonal SARIMA on Airline</span><span class="pill-green">Studio 1:1</span></div><div class="nb-meta">load_airline() (split 1958-01: train=108, h=36) · <code>StatsModelsARIMA(order=(1,0,0)) vs. SARIMA(1,1,1)x(1,1,1,12)</code></div></div><div class="nb-actions"><a class="row-btn" href="../#lec7-03-ar1-sarima">Preview</a><a class="row-btn subtle" href="https://colab.research.google.com/github/NetManAIOps/libraryts/blob/main/lectures/lec7/airline_ar1_cell1_style.ipynb" target="_blank" rel="noopener">Original ↗</a><a class="row-btn primary" href="https://colab.research.google.com/github/NetManAIOps/libraryts/blob/main/examples/course/lec7/03_ar1_vs_sarima.ipynb" target="_blank" rel="noopener">Open in Colab →</a></div></div><div class="nb-row" data-search="lecture 07 statistical &amp; deep learning forecasting stl decomposition forecasting load_airline() (train=120, h=24) stlforecaster(sp=12, seasonal=13)"><div class="nb-main"><div class="nb-title-line"><span class="nb-title">STL Decomposition Forecasting</span><span class="pill-green">Studio 1:1</span></div><div class="nb-meta">load_airline() (train=120, h=24) · <code>STLForecaster(sp=12, seasonal=13)</code></div></div><div class="nb-actions"><a class="row-btn" href="../#lec7-04-stl">Preview</a><a class="row-btn subtle" href="https://colab.research.google.com/github/NetManAIOps/libraryts/blob/main/lectures/lec7/stl_forecasting.ipynb" target="_blank" rel="noopener">Original ↗</a><a class="row-btn primary" href="https://colab.research.google.com/github/NetManAIOps/libraryts/blob/main/examples/course/lec7/04_stl_forecasting.ipynb" target="_blank" rel="noopener">Open in Colab →</a></div></div><div class="nb-row" data-search="lecture 07 statistical &amp; deep learning forecasting seq2seq-style forecasting (ltsflinear vs. ltsfdlinear) load_airline() (80/20 split: train=115, h=29) ltsflinearforecaster &amp; ltsfdlinearforecaster (seq=36, pred=29)"><div class="nb-main"><div class="nb-title-line"><span class="nb-title">Seq2Seq-Style Forecasting (LTSFLinear vs. LTSFDLinear)</span><span class="pill-green">Studio 1:1</span></div><div class="nb-meta">load_airline() (80/20 split: train=115, h=29) · <code>LTSFLinearForecaster &amp; LTSFDLinearForecaster (seq=36, pred=29)</code></div></div><div class="nb-actions"><a class="row-btn" href="../#lec7-05-seq2seq">Preview</a><a class="row-btn subtle" href="https://colab.research.google.com/github/NetManAIOps/libraryts/blob/main/lectures/lec7/seq2seq.ipynb" target="_blank" rel="noopener">Original ↗</a><a class="row-btn primary" href="https://colab.research.google.com/github/NetManAIOps/libraryts/blob/main/examples/course/lec7/05_seq2seq_ltsf.ipynb" target="_blank" rel="noopener">Open in Colab →</a></div></div><div class="nb-row" data-search="lecture 07 statistical &amp; deep learning forecasting transformer forecasting (ltsftransformerforecaster) load_airline() (80/20 split: train=115, h=29, walk-forward) ltsftransformerforecaster (log1p + z-score, 1-step walk-forward)"><div class="nb-main"><div class="nb-title-line"><span class="nb-title">Transformer Forecasting (LTSFTransformerForecaster)</span><span class="pill-green">Studio 1:1</span></div><div class="nb-meta">load_airline() (80/20 split: train=115, h=29, walk-forward) · <code>LTSFTransformerForecaster (log1p + z-score, 1-step walk-forward)</code></div></div><div class="nb-actions"><a class="row-btn" href="../#lec7-06-transformer">Preview</a><a class="row-btn subtle" href="https://colab.research.google.com/github/NetManAIOps/libraryts/blob/main/lectures/lec7/transformers.ipynb" target="_blank" rel="noopener">Original ↗</a><a class="row-btn primary" href="https://colab.research.google.com/github/NetManAIOps/libraryts/blob/main/examples/course/lec7/06_transformer_ltsf.ipynb" target="_blank" rel="noopener">Open in Colab →</a></div></div><div class="nb-row" data-search="lecture 07 statistical &amp; deep learning forecasting deep forecasting benchmark (seq2seq, transformer &amp; deepar) load_airline() (1958–1960 holdout: train=108, h=36) walk-forward ltsflinear vs. ltsftransformer benchmark"><div class="nb-main"><div class="nb-title-line"><span class="nb-title">Deep Forecasting Benchmark (Seq2Seq, Transformer &amp; DeepAR)</span><span class="pill-green">Studio 1:1</span></div><div class="nb-meta">load_airline() (1958–1960 holdout: train=108, h=36) · <code>Walk-forward LTSFLinear vs. LTSFTransformer Benchmark</code></div></div><div class="nb-actions"><a class="row-btn" href="../#lec7-07-deep-benchmark">Preview</a><a class="row-btn subtle" href="https://colab.research.google.com/github/NetManAIOps/libraryts/blob/main/lectures/lec7/deepar_seq2seq_airline.ipynb" target="_blank" rel="noopener">Original ↗</a><a class="row-btn primary" href="https://colab.research.google.com/github/NetManAIOps/libraryts/blob/main/examples/course/lec7/07_deepar_seq2seq_transformer.ipynb" target="_blank" rel="noopener">Open in Colab →</a></div></div></div></div></details><details class="lec-item" data-lec="lec8"><summary><div class="lec-num">Lecture 08</div><div class="lec-head-main"><div class="lec-title">Time-Series Anomaly Detection</div><div class="lec-sub">Detect point and subsequence anomalies using rolling statistical baselines, subspace reconstruction (SubPCA), isolation ensembles (IForest), and native LibraryTS-AD deep detectors scored with AUC-ROC / PA-F1.</div></div><div class="lec-end"><span class="lec-cnt">1 lab</span><span class="chev">▸</span></div></summary><div class="lec-body"><div class="lec-info-grid"><div><div class="kv-label">Learning Objectives</div><ul class="obj-list"><li>Distinguish continuous anomaly scoring (transform_scores) from thresholded event alarms.</li><li>Compare subspace, tree-based, and deep reconstruction detectors on benchmark anomalies.</li></ul></div><div><div class="kv-label">Built-in Datasets</div><div class="kv mono">sktime/datasets/data/yahoo/yahoo.csv (1,000 pts, 7 anomalies)</div></div></div><div class="nb-list"><div class="nb-row" data-search="lecture 08 time-series anomaly detection time-series anomaly detection (yahoo benchmark) sktime/datasets/data/yahoo/yahoo.csv (1,000 pts, 7 anomalies) subpca(win_len=16) &amp; iforest(win_len=16, n_estimators=50)"><div class="nb-main"><div class="nb-title-line"><span class="nb-title">Time-Series Anomaly Detection (Yahoo Benchmark)</span><span class="pill-green">Studio 1:1</span></div><div class="nb-meta">sktime/datasets/data/yahoo/yahoo.csv (1,000 pts, 7 anomalies) · <code>SubPCA(win_len=16) &amp; IForest(win_len=16, n_estimators=50)</code></div></div><div class="nb-actions"><a class="row-btn" href="../#lec8-01-anomaly">Preview</a><a class="row-btn primary" href="https://colab.research.google.com/github/NetManAIOps/libraryts/blob/main/examples/course/lec8/01_anomaly_detection.ipynb" target="_blank" rel="noopener">Open in Colab →</a></div></div></div></div></details><details class="lec-item" data-lec="lec9"><summary><div class="lec-num">Lecture 09</div><div class="lec-head-main"><div class="lec-title">Causal Discovery &amp; Causal Inference</div><div class="lec-sub">Recover static and lagged causal graphs with continuous optimization (NOTEARS), constraint-based (PC), score-based (GES), and time-lagged conditional independence (PCMCI), plus Difference-in-Differences (DiD).</div></div><div class="lec-end"><span class="lec-cnt">5 labs</span><span class="chev">▸</span></div></summary><div class="lec-body"><div class="lec-info-grid"><div><div class="kv-label">Learning Objectives</div><ul class="obj-list"><li>Distinguish collider orientation (PC), BIC score search (GES), and lagged temporal DAGs (PCMCI).</li><li>Estimate causal treatment effects using Difference-in-Differences and parallel-trends counterfactuals.</li></ul></div><div><div class="kv-label">Built-in Datasets</div><div class="kv mono">load_sachs(), load_pc_collider(), load_ges_demo(), load_pcmci_chain()</div></div></div><div class="nb-list"><div class="nb-row" data-search="lecture 09 causal discovery &amp; causal inference causal discovery benchmark (sachs &amp; macroeconomic) load_sachs(return_true_graph=true) (10,000 x 11, 17 edges) notears(lambda1=0.05, max_iter=20, w_threshold=0.2)"><div class="nb-main"><div class="nb-title-line"><span class="nb-title">Causal Discovery Benchmark (Sachs &amp; Macroeconomic)</span><span class="pill-green">Studio 1:1</span></div><div class="nb-meta">load_sachs(return_true_graph=True) (10,000 x 11, 17 edges) · <code>NOTEARS(lambda1=0.05, max_iter=20, w_threshold=0.2)</code></div></div><div class="nb-actions"><a class="row-btn" href="../#lec9-01-causal-benchmark">Preview</a><a class="row-btn subtle" href="https://colab.research.google.com/github/NetManAIOps/libraryts/blob/main/lectures/lec9/causal_discovery_benchmark_demo.ipynb" target="_blank" rel="noopener">Original ↗</a><a class="row-btn primary" href="https://colab.research.google.com/github/NetManAIOps/libraryts/blob/main/examples/course/lec9/01_causal_benchmark_sachs_macro.ipynb" target="_blank" rel="noopener">Open in Colab →</a></div></div><div class="nb-row" data-search="lecture 09 causal discovery &amp; causal inference pc algorithm (collider orientation) load_pc_collider(return_true_graph=true) (n=1,200, 3 nodes) pc(alpha=0.01) — collider orientation"><div class="nb-main"><div class="nb-title-line"><span class="nb-title">PC Algorithm (Collider Orientation)</span><span class="pill-green">Studio 1:1</span></div><div class="nb-meta">load_pc_collider(return_true_graph=True) (n=1,200, 3 nodes) · <code>PC(alpha=0.01) — Collider Orientation</code></div></div><div class="nb-actions"><a class="row-btn" href="../#lec9-02-pc-collider">Preview</a><a class="row-btn subtle" href="https://colab.research.google.com/github/NetManAIOps/libraryts/blob/main/lectures/lec9/pc.ipynb" target="_blank" rel="noopener">Original ↗</a><a class="row-btn primary" href="https://colab.research.google.com/github/NetManAIOps/libraryts/blob/main/examples/course/lec9/02_pc_collider.ipynb" target="_blank" rel="noopener">Open in Colab →</a></div></div><div class="nb-row" data-search="lecture 09 causal discovery &amp; causal inference ges vs. pc on small noisy data load_ges_demo(return_true_graph=true) (n=80, 5 nodes) ges(score_func=&#x27;local_score_bic&#x27;) vs. pc(alpha=0.01)"><div class="nb-main"><div class="nb-title-line"><span class="nb-title">GES vs. PC on Small Noisy Data</span><span class="pill-green">Studio 1:1</span></div><div class="nb-meta">load_ges_demo(return_true_graph=True) (n=80, 5 nodes) · <code>GES(score_func=&#x27;local_score_BIC&#x27;) vs. PC(alpha=0.01)</code></div></div><div class="nb-actions"><a class="row-btn" href="../#lec9-03-ges-vs-pc">Preview</a><a class="row-btn subtle" href="https://colab.research.google.com/github/NetManAIOps/libraryts/blob/main/lectures/lec9/ges.ipynb" target="_blank" rel="noopener">Original ↗</a><a class="row-btn primary" href="https://colab.research.google.com/github/NetManAIOps/libraryts/blob/main/examples/course/lec9/03_ges_vs_pc.ipynb" target="_blank" rel="noopener">Open in Colab →</a></div></div><div class="nb-row" data-search="lecture 09 causal discovery &amp; causal inference pcmci lagged causal discovery load_pcmci_chain(return_true_graph=true) (n=210, 4 vars) pcmci(max_lag=3, alpha_level=0.01, pc_alpha=0.01)"><div class="nb-main"><div class="nb-title-line"><span class="nb-title">PCMCI Lagged Causal Discovery</span><span class="pill-green">Studio 1:1</span></div><div class="nb-meta">load_pcmci_chain(return_true_graph=True) (n=210, 4 vars) · <code>PCMCI(max_lag=3, alpha_level=0.01, pc_alpha=0.01)</code></div></div><div class="nb-actions"><a class="row-btn" href="../#lec9-04-pcmci-lagged">Preview</a><a class="row-btn subtle" href="https://colab.research.google.com/github/NetManAIOps/libraryts/blob/main/lectures/lec9/pcmci.ipynb" target="_blank" rel="noopener">Original ↗</a><a class="row-btn primary" href="https://colab.research.google.com/github/NetManAIOps/libraryts/blob/main/examples/course/lec9/04_pcmci_lagged.ipynb" target="_blank" rel="noopener">Open in Colab →</a></div></div><div class="nb-row" data-search="lecture 09 causal discovery &amp; causal inference difference-in-differences (did) synthetic 2x2 panel (n_units=200, true_effect=-1.5) difference-in-differences &amp; parallel-trends counterfactual"><div class="nb-main"><div class="nb-title-line"><span class="nb-title">Difference-in-Differences (DiD)</span></div><div class="nb-meta">Synthetic 2x2 panel (n_units=200, true_effect=-1.5) · <code>Difference-in-Differences &amp; Parallel-Trends Counterfactual</code></div></div><div class="nb-actions"><a class="row-btn" href="../#lec9-05-did">Preview</a><a class="row-btn subtle" href="https://colab.research.google.com/github/NetManAIOps/libraryts/blob/main/lectures/lec9/difference_in_differences.ipynb" target="_blank" rel="noopener">Original ↗</a><a class="row-btn primary" href="https://colab.research.google.com/github/NetManAIOps/libraryts/blob/main/examples/course/lec9/05_difference_in_differences.ipynb" target="_blank" rel="noopener">Open in Colab →</a></div></div></div></div></details>
+    </div>
+  </section>
 
-        <div class="filter-pills" id="filterPills" role="tablist" aria-label="Filter recipes by task">
-          <button type="button" class="filter-btn active" data-filter="all" role="tab" aria-selected="true">All <span class="pill-count">(12)</span></button>
-          <button type="button" class="filter-btn" data-filter="preprocessing" role="tab" aria-selected="false">Preprocessing &amp; Features <span class="pill-count">(3)</span></button>
-          <button type="button" class="filter-btn" data-filter="distances" role="tab" aria-selected="false">Distances &amp; Clustering <span class="pill-count">(2)</span></button>
-          <button type="button" class="filter-btn" data-filter="forecasting" role="tab" aria-selected="false">Forecasting <span class="pill-count">(2)</span></button>
-          <button type="button" class="filter-btn" data-filter="anomaly" role="tab" aria-selected="false">Anomaly &amp; Change-Point <span class="pill-count">(2)</span></button>
-          <button type="button" class="filter-btn" data-filter="classification" role="tab" aria-selected="false">Classification <span class="pill-count">(1)</span></button>
-          <button type="button" class="filter-btn" data-filter="regression" role="tab" aria-selected="false">Regression <span class="pill-count">(1)</span></button>
-          <button type="button" class="filter-btn" data-filter="causal" role="tab" aria-selected="false">Causal Discovery <span class="pill-count">(1)</span></button>
-        </div>
+  <section class="block" id="assignments">
+    <div class="sec-head">
+      <div>
+        <div class="eyebrow" style="margin-bottom:8px;">Assignments &amp; Course Projects</div>
+        <h2>Reproducible homework workflow with <code>libraryts</code> CLI</h2>
+        <p>For lab assignments and final course projects, prototype visually in Playground Studio, then fork an algorithm into a single editable Python plugin, validate it automatically, and export your reproducible Markdown report.</p>
       </div>
+    </div>
 
-      <div class="recipe-grid" id="recipeGrid">
-        <!-- Recipe 1 -->
-        <article class="recipe-card" data-category="preprocessing" data-keywords="lec1 lecture 1 simulation synthetic signal trend seasonal noise anomaly make_synthetic_series 仿真 合成信号 预处理">
-          <div class="recipe-body">
-            <div class="badge-row">
-              <span class="badge badge-lec">Lec 1</span>
-              <span class="badge badge-task">Preprocessing &amp; Features</span>
-            </div>
-            <h3 class="recipe-title">Signal Simulation &amp; Synthetic Benchmarks</h3>
-            <p class="recipe-intuition">Build deterministic trend + seasonality + noise + spike testbeds to probe model behavior before touching noisy real data.</p>
-            <p class="recipe-intuition-zh">用可控的趋势、周期、噪声与异常注入构造可复现合成序列，直观验证模型假设与鲁棒性。</p>
-            <div class="code-box">
-              <div class="code-head">
-                <span>Python · playground.colab</span>
-                <button type="button" class="copy-btn" data-copy>Copy</button>
-              </div>
-              <pre><code>from playground.colab import make_synthetic_series
+    <div class="hw-flow" aria-label="Recommended homework pipeline">
+      <span class="hw-chip">1. libraryts ls</span><span class="hw-arrow">→</span>
+      <span class="hw-chip">2. libraryts fork</span><span class="hw-arrow">→</span>
+      <span class="hw-chip">3. Edit plugin .py</span><span class="hw-arrow">→</span>
+      <span class="hw-chip">4. libraryts check</span><span class="hw-arrow">→</span>
+      <span class="hw-chip">5. libraryts run &amp; report</span>
+    </div>
 
-y, labels = make_synthetic_series(
-    length=200, trend=0.05, seasonal_amp=2.0,
-    seasonal_period=24, noise=0.3,
-    anomaly_count=5, level_shift=0.0, seed=42,
-)
-print(f"Length={len(y)}, anomalies={int(labels.sum())}")</code></pre>
-            </div>
-          </div>
-          <div class="recipe-actions">
-            <a class="action-lab" href="https://colab.research.google.com/github/NetManAIOps/libraryts/blob/main/examples/course/01_Forecasting_Arena_Colab.ipynb" target="_blank" rel="noopener noreferrer">Open Interactive Lab (Colab)</a>
-            <a class="action-lec" href="https://colab.research.google.com/github/NetManAIOps/libraryts/blob/main/lectures/lec1/simulation.ipynb" target="_blank" rel="noopener noreferrer">Original Lecture Notebook</a>
-          </div>
-        </article>
-
-        <!-- Recipe 2 -->
-        <article class="recipe-card" data-category="preprocessing" data-keywords="lec2 lecture 2 stl decomposition trend seasonal residual stltransformer load_airline 分解 趋势 季节 残差">
-          <div class="recipe-body">
-            <div class="badge-row">
-              <span class="badge badge-lec">Lec 2</span>
-              <span class="badge badge-task">Preprocessing &amp; Features</span>
-            </div>
-            <h3 class="recipe-title">STL Decomposition: Trend, Seasonal &amp; Residual</h3>
-            <p class="recipe-intuition">Separate a non-stationary series into smooth trend, repeating seasonal cycles, and irregular residuals with LOESS.</p>
-            <p class="recipe-intuition-zh">利用 LOESS 局部加权回归将非平稳时间序列拆解为长期趋势、周期波动与随机残差三部分。</p>
-            <div class="code-box">
-              <div class="code-head">
-                <span>Python · sktime.transformations</span>
-                <button type="button" class="copy-btn" data-copy>Copy</button>
-              </div>
-              <pre><code>from sktime.datasets import load_airline
-from sktime.transformations.series.detrend import STLTransformer
-
-y = load_airline()
-stl = STLTransformer(sp=12, return_components=True)
-components = stl.fit_transform(y)
-print(components.head(3))  # columns: transformed, seasonal, trend, resid</code></pre>
-            </div>
-          </div>
-          <div class="recipe-actions">
-            <a class="action-lab" href="https://colab.research.google.com/github/NetManAIOps/libraryts/blob/main/examples/course/01_Forecasting_Arena_Colab.ipynb" target="_blank" rel="noopener noreferrer">Open Interactive Lab (Colab)</a>
-            <a class="action-lec" href="https://colab.research.google.com/github/NetManAIOps/libraryts/blob/main/lectures/lec2/decomposition.ipynb" target="_blank" rel="noopener noreferrer">Original Lecture Notebook</a>
-          </div>
-        </article>
-
-        <!-- Recipe 3 -->
-        <article class="recipe-card" data-category="preprocessing" data-keywords="lec2 lecture 2 preprocessing pipeline chain imputer logtransformer detrender differencer summarytransformer 预处理 流水线 差分 对数">
-          <div class="recipe-body">
-            <div class="badge-row">
-              <span class="badge badge-lec">Lec 2</span>
-              <span class="badge badge-task">Preprocessing &amp; Features</span>
-            </div>
-            <h3 class="recipe-title">Composable Preprocessing Pipeline Chain</h3>
-            <p class="recipe-intuition">Stack imputation, variance stabilization, detrending, and differencing via the <code>*</code> pipeline operator, plus summary features.</p>
-            <p class="recipe-intuition-zh">用 <code>*</code> 运算符串联缺失填补、对数稳方差、去趋势与差分变换，形成可逆、可复用的预处理链。</p>
-            <div class="code-box">
-              <div class="code-head">
-                <span>Python · sktime.transformations</span>
-                <button type="button" class="copy-btn" data-copy>Copy</button>
-              </div>
-              <pre><code>from sktime.datasets import load_airline
-from sktime.transformations.series.impute import Imputer
-from sktime.transformations.series.boxcox import LogTransformer
-from sktime.transformations.series.detrend import Detrender
-from sktime.transformations.series.difference import Differencer
-
-y = load_airline()
-pipe = Imputer(method="linear") * LogTransformer() * Detrender() * Differencer(lag=1)
-y_stationary = pipe.fit_transform(y)
-print(y_stationary.tail(4))</code></pre>
-            </div>
-          </div>
-          <div class="recipe-actions">
-            <a class="action-lab" href="https://colab.research.google.com/github/NetManAIOps/libraryts/blob/main/examples/course/01_Forecasting_Arena_Colab.ipynb" target="_blank" rel="noopener noreferrer">Open Interactive Lab (Colab)</a>
-            <a class="action-lec" href="https://colab.research.google.com/github/NetManAIOps/libraryts/blob/main/lectures/lec2/Preprocessing_Techniques.ipynb" target="_blank" rel="noopener noreferrer">Original Lecture Notebook</a>
-          </div>
-        </article>
-
-        <!-- Recipe 4 -->
-        <article class="recipe-card" data-category="distances" data-keywords="lec3 lecture 3 dtw sbd pairwise distance dynamic time warping shape based distance elastic 距离 动态时间规整 形状距离">
-          <div class="recipe-body">
-            <div class="badge-row">
-              <span class="badge badge-lec">Lec 3</span>
-              <span class="badge badge-task">Distances &amp; Clustering</span>
-            </div>
-            <h3 class="recipe-title">DTW &amp; SBD Pairwise Time-Series Distances</h3>
-            <p class="recipe-intuition">Align phase-shifted or stretched patterns with Dynamic Time Warping (DTW) and cross-correlation Shape-Based Distance (SBD).</p>
-            <p class="recipe-intuition-zh">克服欧氏距离对时间偏移和拉伸敏感的缺陷，用 DTW 弹性对齐与 SBD 形状相关度量计算序列相似度。</p>
-            <div class="code-box">
-              <div class="code-head">
-                <span>Python · sktime.distances</span>
-                <button type="button" class="copy-btn" data-copy>Copy</button>
-              </div>
-              <pre><code>from sktime.datasets import load_unit_test
-from sktime.distances import pairwise_distance, sbd_distance
-
-X_train, _ = load_unit_test(split="train", return_type="numpy3D")
-D_dtw = pairwise_distance(X_train[:8], metric="dtw")
-d_sbd = sbd_distance(X_train[0, 0], X_train[1, 0])
-print("DTW matrix shape:", D_dtw.shape, "| SBD(0, 1):", round(float(d_sbd), 4))</code></pre>
-            </div>
-          </div>
-          <div class="recipe-actions">
-            <a class="action-lab" href="https://colab.research.google.com/github/NetManAIOps/libraryts/blob/main/examples/course/03_Distances_Clustering_Classification_Causal_Colab.ipynb" target="_blank" rel="noopener noreferrer">Open Interactive Lab (Colab)</a>
-            <a class="action-lec" href="https://colab.research.google.com/github/NetManAIOps/libraryts/blob/main/lectures/lec3/distance_dtw.ipynb" target="_blank" rel="noopener noreferrer">Original Lecture (DTW)</a>
-            <a class="action-lec" href="https://colab.research.google.com/github/NetManAIOps/libraryts/blob/main/lectures/lec3/sbd.ipynb" target="_blank" rel="noopener noreferrer">Lecture (SBD)</a>
-          </div>
-        </article>
-
-        <!-- Recipe 5 -->
-        <article class="recipe-card" data-category="distances" data-keywords="lec4 lecture 4 clustering kmeans kshape timeserieskmeans timeserieskshapes ari unsupervised 聚类 质心 无监督">
-          <div class="recipe-body">
-            <div class="badge-row">
-              <span class="badge badge-lec">Lec 4</span>
-              <span class="badge badge-task">Distances &amp; Clustering</span>
-            </div>
-            <h3 class="recipe-title">TimeSeriesKMeans &amp; k-Shape Clustering</h3>
-            <p class="recipe-intuition">Partition unlabeled curves by elastic DTW distance or shift-invariant SBD shape centroids, then evaluate clusters via ARI.</p>
-            <p class="recipe-intuition-zh">基于 DTW 或平移不变的 k-Shape 形状质心对无标签时间序列聚类，并用调整兰德指数 (ARI) 衡量聚类一致性。</p>
-            <div class="code-box">
-              <div class="code-head">
-                <span>Python · sktime.clustering</span>
-                <button type="button" class="copy-btn" data-copy>Copy</button>
-              </div>
-              <pre><code>from sklearn.metrics import adjusted_rand_score
-from sktime.datasets import load_unit_test
-from sktime.clustering.k_means import TimeSeriesKMeans
-from sktime.clustering.k_shapes import TimeSeriesKShapes
-
-X_tr, y_tr = load_unit_test(split="train", return_type="numpy3D")
-pred_km = TimeSeriesKMeans(n_clusters=2, metric="dtw", random_state=42).fit_predict(X_tr)
-pred_ks = TimeSeriesKShapes(n_clusters=2, random_state=42).fit_predict(X_tr)
-print("ARI KMeans:", round(adjusted_rand_score(y_tr, pred_km), 3),
-      "| k-Shape:", round(adjusted_rand_score(y_tr, pred_ks), 3))</code></pre>
-            </div>
-          </div>
-          <div class="recipe-actions">
-            <a class="action-lab" href="https://colab.research.google.com/github/NetManAIOps/libraryts/blob/main/examples/course/03_Distances_Clustering_Classification_Causal_Colab.ipynb" target="_blank" rel="noopener noreferrer">Open Interactive Lab (Colab)</a>
-            <a class="action-lec" href="https://colab.research.google.com/github/NetManAIOps/libraryts/blob/main/lectures/lec4/k_shape.ipynb" target="_blank" rel="noopener noreferrer">Original Lecture Notebook</a>
-          </div>
-        </article>
-
-        <!-- Recipe 6 -->
-        <article class="recipe-card" data-category="anomaly" data-keywords="lec5 lecture 5 clasp change point segmentation detection electric devices 变点检测 序列分割 状态切换">
-          <div class="recipe-body">
-            <div class="badge-row">
-              <span class="badge badge-lec">Lec 5</span>
-              <span class="badge badge-task">Anomaly &amp; Change-Point</span>
-            </div>
-            <h3 class="recipe-title">ClaSP Change-Point Detection &amp; Segmentation</h3>
-            <p class="recipe-intuition">Detect regime switches without labels by sliding a self-supervised binary classifier along the time axis to score split quality.</p>
-            <p class="recipe-intuition-zh">通过沿时间轴滑动自监督二分类器评估切分可分性，无需标签即可精准定位序列状态切换变点。</p>
-            <div class="code-box">
-              <div class="code-head">
-                <span>Python · sktime.detection.clasp</span>
-                <button type="button" class="copy-btn" data-copy>Copy</button>
-              </div>
-              <pre><code>from sktime.datasets import load_electric_devices_segmentation
-from sktime.detection.clasp import ClaSPSegmentation
-
-ts, period_size, true_cps = load_electric_devices_segmentation()
-clasp = ClaSPSegmentation(period_length=period_size, n_cps=len(true_cps))
-found_cps = clasp.fit_predict(ts)
-print("True CPs:", list(true_cps), "| Found CPs:", found_cps["ilocs"].tolist())</code></pre>
-            </div>
-          </div>
-          <div class="recipe-actions">
-            <a class="action-lab" href="https://colab.research.google.com/github/NetManAIOps/libraryts/blob/main/examples/course/02_Anomaly_Detection_Arena_Colab.ipynb" target="_blank" rel="noopener noreferrer">Open Interactive Lab (Colab)</a>
-            <a class="action-lec" href="https://colab.research.google.com/github/NetManAIOps/libraryts/blob/main/lectures/lec5/clasp.ipynb" target="_blank" rel="noopener noreferrer">Original Lecture Notebook</a>
-          </div>
-        </article>
-
-        <!-- Recipe 7 -->
-        <article class="recipe-card" data-category="classification" data-keywords="lec6 lecture 6 classification summaryclassifier knn dtw kneighborstimeseriesclassifier random forest 分类 特征分类 近邻分类">
-          <div class="recipe-body">
-            <div class="badge-row">
-              <span class="badge badge-lec">Lec 6</span>
-              <span class="badge badge-task">Classification</span>
-            </div>
-            <h3 class="recipe-title">Classification: SummaryClassifier &amp; 1-NN DTW</h3>
-            <p class="recipe-intuition">Compare feature-based tabular extraction (SummaryClassifier + RandomForest) against elastic distance-based 1-NN DTW on the same split.</p>
-            <p class="recipe-intuition-zh">在同一训练/测试划分上对比基于统计摘要特征的随机森林分类器与基于 DTW 距离的 1-NN 时间序列分类器。</p>
-            <div class="code-box">
-              <div class="code-head">
-                <span>Python · sktime.classification</span>
-                <button type="button" class="copy-btn" data-copy>Copy</button>
-              </div>
-              <pre><code>from sklearn.ensemble import RandomForestClassifier
-from sktime.datasets import load_unit_test
-from sktime.classification.feature_based import SummaryClassifier
-from sktime.classification.distance_based import KNeighborsTimeSeriesClassifier
-
-X_tr, y_tr = load_unit_test(split="train", return_type="numpy3D")
-X_te, y_te = load_unit_test(split="test", return_type="numpy3D")
-clf_feat = SummaryClassifier(estimator=RandomForestClassifier(n_estimators=50, random_state=7)).fit(X_tr, y_tr)
-clf_knn = KNeighborsTimeSeriesClassifier(n_neighbors=1, distance="dtw").fit(X_tr, y_tr)
-print("Summary Acc:", clf_feat.score(X_te, y_te), "| 1-NN DTW Acc:", clf_knn.score(X_te, y_te))</code></pre>
-            </div>
-          </div>
-          <div class="recipe-actions">
-            <a class="action-lab" href="https://colab.research.google.com/github/NetManAIOps/libraryts/blob/main/examples/course/03_Distances_Clustering_Classification_Causal_Colab.ipynb" target="_blank" rel="noopener noreferrer">Open Interactive Lab (Colab)</a>
-            <a class="action-lec" href="https://colab.research.google.com/github/NetManAIOps/libraryts/blob/main/lectures/lec6/basic_classification.ipynb" target="_blank" rel="noopener noreferrer">Original Lecture Notebook</a>
-          </div>
-        </article>
-
-        <!-- Recipe 8 -->
-        <article class="recipe-card" data-category="regression" data-keywords="lec6 lec2 lecture 6 regression sklearnregressorpipeline summarytransformer covid3month 回归 特征管道">
-          <div class="recipe-body">
-            <div class="badge-row">
-              <span class="badge badge-lec">Lec 6</span>
-              <span class="badge badge-task">Regression</span>
-            </div>
-            <h3 class="recipe-title">Time-Series Regression with SklearnRegressorPipeline</h3>
-            <p class="recipe-intuition">Predict a continuous target from each full time series by combining sktime feature extractors with any scikit-learn regressor.</p>
-            <p class="recipe-intuition-zh">将时间序列统计特征提取器与任意 scikit-learn 回归器无缝拼接，完成整条序列到连续目标值的映射。</p>
-            <div class="code-box">
-              <div class="code-head">
-                <span>Python · sktime.regression</span>
-                <button type="button" class="copy-btn" data-copy>Copy</button>
-              </div>
-              <pre><code>from sklearn.ensemble import RandomForestRegressor
-from sklearn.metrics import mean_absolute_error
-from sktime.datasets import load_covid_3month
-from sktime.transformations.series.summarize import SummaryTransformer
-from sktime.regression.compose import SklearnRegressorPipeline
-
-X_tr, y_tr = load_covid_3month(split="train")
-X_te, y_te = load_covid_3month(split="test")
-reg = SklearnRegressorPipeline(RandomForestRegressor(n_estimators=50, random_state=7), [SummaryTransformer()])
-y_pred = reg.fit(X_tr, y_tr).predict(X_te)
-print("Covid3Month MAE:", round(mean_absolute_error(y_te, y_pred), 4))</code></pre>
-            </div>
-          </div>
-          <div class="recipe-actions">
-            <a class="action-lab" href="https://colab.research.google.com/github/NetManAIOps/libraryts/blob/main/examples/course/03_Distances_Clustering_Classification_Causal_Colab.ipynb" target="_blank" rel="noopener noreferrer">Open Interactive Lab (Colab)</a>
-            <a class="action-lec" href="https://colab.research.google.com/github/NetManAIOps/libraryts/blob/main/lectures/lec2/Time_Domain_Features.ipynb" target="_blank" rel="noopener noreferrer">Original Lecture Notebook</a>
-          </div>
-        </article>
-
-        <!-- Recipe 9 -->
-        <article class="recipe-card" data-category="forecasting" data-keywords="lec7 lecture 7 forecasting statistical naive polynomial trend theta stl airline mape 预测 统计预测 朴素 多项式">
-          <div class="recipe-body">
-            <div class="badge-row">
-              <span class="badge badge-lec">Lec 7</span>
-              <span class="badge badge-task">Forecasting</span>
-            </div>
-            <h3 class="recipe-title">Statistical Forecasting: Naive, Polynomial &amp; Theta</h3>
-            <p class="recipe-intuition">Establish strong seasonal baselines first, combine target transforms via <code>*</code>, and benchmark classical forecasters on the exact same horizon.</p>
-            <p class="recipe-intuition-zh">先建立季节朴素基线，再通过 <code>*</code> 组合对数/去趋势预处理，在同一预测视界上公平对比多项式趋势与 Theta 模型。</p>
-            <div class="code-box">
-              <div class="code-head">
-                <span>Python · sktime.forecasting</span>
-                <button type="button" class="copy-btn" data-copy>Copy</button>
-              </div>
-              <pre><code>import numpy as np
-from sktime.datasets import load_airline
-from sktime.split import temporal_train_test_split
-from sktime.transformations.series.boxcox import LogTransformer
-from sktime.forecasting.naive import NaiveForecaster
-from sktime.forecasting.trend import PolynomialTrendForecaster
-from sktime.forecasting.theta import ThetaForecaster
-from sktime.performance_metrics.forecasting import mean_absolute_percentage_error
-
-y_tr, y_te = temporal_train_test_split(load_airline(), test_size=12)
-fh = np.arange(1, 13)
-models = {
-    "Log+Naive": LogTransformer() * NaiveForecaster(strategy="last", sp=12),
-    "Poly(2)": PolynomialTrendForecaster(degree=2),
-    "Theta": ThetaForecaster(sp=12),
-}
-for name, m in models.items():
-    print(name, "MAPE:", round(mean_absolute_percentage_error(y_te, m.fit_predict(y_tr, fh=fh)), 4))</code></pre>
-            </div>
-          </div>
-          <div class="recipe-actions">
-            <a class="action-lab" href="https://colab.research.google.com/github/NetManAIOps/libraryts/blob/main/examples/course/01_Forecasting_Arena_Colab.ipynb" target="_blank" rel="noopener noreferrer">Open Interactive Lab (Colab)</a>
-            <a class="action-lec" href="https://colab.research.google.com/github/NetManAIOps/libraryts/blob/main/lectures/lec7/stl_forecasting.ipynb" target="_blank" rel="noopener noreferrer">Original Lecture (STL)</a>
-            <a class="action-lec" href="https://colab.research.google.com/github/NetManAIOps/libraryts/blob/main/lectures/lec7/ARIMA.ipynb" target="_blank" rel="noopener noreferrer">Lecture (ARIMA)</a>
-          </div>
-        </article>
-
-        <!-- Recipe 10 -->
-        <article class="recipe-card" data-category="forecasting" data-keywords="lec7 lecture 7 deep forecasting tslib dlinear timesnet pytorch transformer neural 深度学习 预测 神经网络">
-          <div class="recipe-body">
-            <div class="badge-row">
-              <span class="badge badge-lec">Lec 7</span>
-              <span class="badge badge-task">Forecasting</span>
-            </div>
-            <h3 class="recipe-title">Deep Forecasting with TSLib: DLinear &amp; TimesNet</h3>
-            <p class="recipe-intuition">Train PyTorch TSLib deep forecasters (linear decomposition DLinear &amp; 2D-periodicity TimesNet) using the exact same sktime <code>fit</code>/<code>predict</code> API.</p>
-            <p class="recipe-intuition-zh">无需手写训练循环：直接用与统计模型完全相同的 <code>fit</code>/<code>predict</code> 接口调用 TSLib 深度预测模型（支持 Colab GPU）。</p>
-            <div class="code-box">
-              <div class="code-head">
-                <span>Python · sktime.forecasting.tslib</span>
-                <button type="button" class="copy-btn" data-copy>Copy</button>
-              </div>
-              <pre><code>import numpy as np
-from sktime.datasets import load_airline
-from sktime.split import temporal_train_test_split
-from sktime.forecasting.tslib import DLinearForecaster, TimesNetForecaster
-
-y_tr, y_te = temporal_train_test_split(load_airline(), test_size=12)
-fh = np.arange(1, 13)
-dlinear = DLinearForecaster(seq_len=36, pred_len=12, num_epochs=10)
-timesnet = TimesNetForecaster(seq_len=36, pred_len=12, d_model=32, num_epochs=5)
-y_hat_dl = dlinear.fit(y_tr, fh=fh).predict(fh)
-y_hat_tn = timesnet.fit(y_tr, fh=fh).predict(fh)
-print("DLinear head:", y_hat_dl.values[:3].round(1), "| TimesNet head:", y_hat_tn.values[:3].round(1))</code></pre>
-            </div>
-          </div>
-          <div class="recipe-actions">
-            <a class="action-lab" href="https://colab.research.google.com/github/NetManAIOps/libraryts/blob/main/examples/course/01_Forecasting_Arena_Colab.ipynb" target="_blank" rel="noopener noreferrer">Open Interactive Lab (Colab)</a>
-            <a class="action-lec" href="https://colab.research.google.com/github/NetManAIOps/libraryts/blob/main/lectures/lec7/transformers.ipynb" target="_blank" rel="noopener noreferrer">Original Lecture Notebook</a>
-          </div>
-        </article>
-
-        <!-- Recipe 11 -->
-        <article class="recipe-card" data-category="anomaly" data-keywords="lec8 lecture 8 anomaly detection native libraryts-ad fits thresholddetector pytorch frequency reconstruction 异常检测 频域重构 阈值">
-          <div class="recipe-body">
-            <div class="badge-row">
-              <span class="badge badge-lec">Lec 8</span>
-              <span class="badge badge-task">Anomaly &amp; Change-Point</span>
-            </div>
-            <h3 class="recipe-title">Native LibraryTS-AD: FITS &amp; ThresholdDetector</h3>
-            <p class="recipe-intuition">Combine fast z-score thresholding (ThresholdDetector) with native PyTorch frequency-interpolation reconstruction (FITS) for continuous anomaly scores.</p>
-            <p class="recipe-intuition-zh">对比轻量滚动阈值检测与原生 PyTorch 频域插值重构模型 FITS，统一输出连续异常得分并计算 AUC/PA-F1。</p>
-            <div class="code-box">
-              <div class="code-head">
-                <span>Python · sktime.detection</span>
-                <button type="button" class="copy-btn" data-copy>Copy</button>
-              </div>
-              <pre><code>from playground.colab import make_synthetic_series
-from sktime.detection.fits import FITS
-from sktime.detection.naive import ThresholdDetector
-
-y, labels = make_synthetic_series(length=300, anomaly_count=6, seed=7)
-z = (y - y.rolling(24, min_periods=1).median()) / (y.std() + 1e-8)
-pts = ThresholdDetector(upper=2.5, mode="points").fit_predict(z)
-
-fits = FITS(win_len=64, cut_freq=16, epochs=5, device="cpu")
-scores = fits.fit(y.iloc[:150].to_frame()).transform_scores(y.to_frame())
-print("Threshold hits:", pts["ilocs"].tolist(), "| FITS top score:", round(float(scores.max()), 4))</code></pre>
-            </div>
-          </div>
-          <div class="recipe-actions">
-            <a class="action-lab" href="https://colab.research.google.com/github/NetManAIOps/libraryts/blob/main/examples/course/02_Anomaly_Detection_Arena_Colab.ipynb" target="_blank" rel="noopener noreferrer">Open Interactive Lab (Colab)</a>
-            <a class="action-lec" href="https://colab.research.google.com/github/NetManAIOps/libraryts/blob/main/lectures/lec5/SearchMethod.ipynb" target="_blank" rel="noopener noreferrer">Original Lecture Notebook</a>
-          </div>
-        </article>
-
-        <!-- Recipe 12 -->
-        <article class="recipe-card" data-category="causal" data-keywords="lec9 lecture 9 causal discovery notears pc pcmci ges sachs dag graph adjacency 因果发现 因果图 有向无环图">
-          <div class="recipe-body">
-            <div class="badge-row">
-              <span class="badge badge-lec">Lec 9</span>
-              <span class="badge badge-task">Causal Discovery</span>
-            </div>
-            <h3 class="recipe-title">Causal Discovery: NOTEARS, PC &amp; PCMCI</h3>
-            <p class="recipe-intuition">Recover directed causal graphs from observational or multivariate time-series data using continuous acyclicity (NOTEARS) or conditional independence (PC/PCMCI).</p>
-            <p class="recipe-intuition-zh">用统一接口从观测数据或多元时序中恢复有向因果图（连续优化 NOTEARS、条件独立 PC、时滞因果 PCMCI）。</p>
-            <div class="code-box">
-              <div class="code-head">
-                <span>Python · sktime.causal_discovery</span>
-                <button type="button" class="copy-btn" data-copy>Copy</button>
-              </div>
-              <pre><code>from sktime.datasets import load_sachs
-from sktime.causal_discovery import NOTEARS, PC, PCMCI
-
-X, true_graph = load_sachs(return_true_graph=True)
-adj_notears = NOTEARS(lambda1=0.05, w_threshold=0.3).fit(X.iloc[:500]).get_adjacency_matrix()
-print("True edges:", int((true_graph != 0).sum()), "| NOTEARS edges:", int((adj_notears != 0).sum()))
-
-# Optional soft deps: causal-learn (PC) / tigramite (PCMCI)
-# adj_pc = PC(alpha=0.05).fit(X.iloc[:500]).get_adjacency_matrix()
-# adj_pcmci = PCMCI(max_lag=2, alpha_level=0.05).fit(X.iloc[:500]).get_adjacency_matrix()</code></pre>
-            </div>
-          </div>
-          <div class="recipe-actions">
-            <a class="action-lab" href="https://colab.research.google.com/github/NetManAIOps/libraryts/blob/main/examples/course/03_Distances_Clustering_Classification_Causal_Colab.ipynb" target="_blank" rel="noopener noreferrer">Open Interactive Lab (Colab)</a>
-            <a class="action-lec" href="https://colab.research.google.com/github/NetManAIOps/libraryts/blob/main/lectures/lec9/causal_discovery_benchmark_demo.ipynb" target="_blank" rel="noopener noreferrer">Lecture (Benchmark)</a>
-            <a class="action-lec" href="https://colab.research.google.com/github/NetManAIOps/libraryts/blob/main/lectures/lec9/pc.ipynb" target="_blank" rel="noopener noreferrer">PC</a>
-            <a class="action-lec" href="https://colab.research.google.com/github/NetManAIOps/libraryts/blob/main/lectures/lec9/pcmci.ipynb" target="_blank" rel="noopener noreferrer">PCMCI</a>
-          </div>
-        </article>
-      </div>
-
-      <div class="empty-state" id="emptyState" hidden>
-        <p><strong>No matching recipes found / 未找到匹配的配方。</strong></p>
-        <p style="margin-top:4px;font-size:13px;">Try clearing the search query or switching back to All tasks.</p>
-        <button type="button" class="btn btn-secondary" id="resetFilterBtn">Reset Filters / 重置筛选</button>
-      </div>
-
-      <!-- Complete Preserved Lectures Archive Drawer (35 verified notebooks) -->
-      <details class="archive-fold">
-        <summary>
-          <span>Full Preserved Lecture Notebook Archive (Lectures 1–9 · 35 Notebooks) / 全部 35 份原版课堂 Notebook 索引</span>
-          <span class="fold-hint">Expand 展开 ▾</span>
-        </summary>
-        <div class="archive-grid">
-          <div class="archive-lec">
-            <h4>Lecture 1 · Intro &amp; Simulation</h4>
-            <ul>
-              <li><a href="https://colab.research.google.com/github/NetManAIOps/libraryts/blob/main/lectures/lec1/simulation.ipynb" target="_blank" rel="noopener noreferrer">lec1/simulation.ipynb</a></li>
-            </ul>
-          </div>
-          <div class="archive-lec">
-            <h4>Lecture 2 · Preprocessing &amp; Features</h4>
-            <ul>
-              <li><a href="https://colab.research.google.com/github/NetManAIOps/libraryts/blob/main/lectures/lec2/Preprocessing_Techniques.ipynb" target="_blank" rel="noopener noreferrer">lec2/Preprocessing_Techniques.ipynb</a></li>
-              <li><a href="https://colab.research.google.com/github/NetManAIOps/libraryts/blob/main/lectures/lec2/Time_Domain_Features.ipynb" target="_blank" rel="noopener noreferrer">lec2/Time_Domain_Features.ipynb</a></li>
-              <li><a href="https://colab.research.google.com/github/NetManAIOps/libraryts/blob/main/lectures/lec2/decomposition.ipynb" target="_blank" rel="noopener noreferrer">lec2/decomposition.ipynb</a></li>
-              <li><a href="https://colab.research.google.com/github/NetManAIOps/libraryts/blob/main/lectures/lec2/fft.ipynb" target="_blank" rel="noopener noreferrer">lec2/fft.ipynb</a></li>
-              <li><a href="https://colab.research.google.com/github/NetManAIOps/libraryts/blob/main/lectures/lec2/frequency_feature.ipynb" target="_blank" rel="noopener noreferrer">lec2/frequency_feature.ipynb</a></li>
-              <li><a href="https://colab.research.google.com/github/NetManAIOps/libraryts/blob/main/lectures/lec2/mts_pca_ica.ipynb" target="_blank" rel="noopener noreferrer">lec2/mts_pca_ica.ipynb</a></li>
-              <li><a href="https://colab.research.google.com/github/NetManAIOps/libraryts/blob/main/lectures/lec2/DFM.ipynb" target="_blank" rel="noopener noreferrer">lec2/DFM.ipynb</a></li>
-              <li><a href="https://colab.research.google.com/github/NetManAIOps/libraryts/blob/main/lectures/lec2/time_series_fitting.ipynb" target="_blank" rel="noopener noreferrer">lec2/time_series_fitting.ipynb</a></li>
-            </ul>
-          </div>
-          <div class="archive-lec">
-            <h4>Lecture 3 · Distances &amp; Similarity</h4>
-            <ul>
-              <li><a href="https://colab.research.google.com/github/NetManAIOps/libraryts/blob/main/lectures/lec3/distance_dtw.ipynb" target="_blank" rel="noopener noreferrer">lec3/distance_dtw.ipynb</a></li>
-              <li><a href="https://colab.research.google.com/github/NetManAIOps/libraryts/blob/main/lectures/lec3/sbd.ipynb" target="_blank" rel="noopener noreferrer">lec3/sbd.ipynb</a></li>
-              <li><a href="https://colab.research.google.com/github/NetManAIOps/libraryts/blob/main/lectures/lec3/classical_coefficient.ipynb" target="_blank" rel="noopener noreferrer">lec3/classical_coefficient.ipynb</a></li>
-              <li><a href="https://colab.research.google.com/github/NetManAIOps/libraryts/blob/main/lectures/lec3/distance_cor.ipynb" target="_blank" rel="noopener noreferrer">lec3/distance_cor.ipynb</a></li>
-              <li><a href="https://colab.research.google.com/github/NetManAIOps/libraryts/blob/main/lectures/lec3/distance_symbol.ipynb" target="_blank" rel="noopener noreferrer">lec3/distance_symbol.ipynb</a></li>
-              <li><a href="https://colab.research.google.com/github/NetManAIOps/libraryts/blob/main/lectures/lec3/granger.ipynb" target="_blank" rel="noopener noreferrer">lec3/granger.ipynb</a></li>
-              <li><a href="https://colab.research.google.com/github/NetManAIOps/libraryts/blob/main/lectures/lec3/kendall_tau.ipynb" target="_blank" rel="noopener noreferrer">lec3/kendall_tau.ipynb</a></li>
-              <li><a href="https://colab.research.google.com/github/NetManAIOps/libraryts/blob/main/lectures/lec3/smets.ipynb" target="_blank" rel="noopener noreferrer">lec3/smets.ipynb</a></li>
-              <li><a href="https://colab.research.google.com/github/NetManAIOps/libraryts/blob/main/lectures/lec3/smoothing.ipynb" target="_blank" rel="noopener noreferrer">lec3/smoothing.ipynb</a></li>
-              <li><a href="https://colab.research.google.com/github/NetManAIOps/libraryts/blob/main/lectures/lec3/vector_similarity.ipynb" target="_blank" rel="noopener noreferrer">lec3/vector_similarity.ipynb</a></li>
-            </ul>
-          </div>
-          <div class="archive-lec">
-            <h4>Lecture 4 · Clustering</h4>
-            <ul>
-              <li><a href="https://colab.research.google.com/github/NetManAIOps/libraryts/blob/main/lectures/lec4/k_shape.ipynb" target="_blank" rel="noopener noreferrer">lec4/k_shape.ipynb</a></li>
-            </ul>
-            <h4 style="margin-top:14px;">Lecture 5 · Change-Point</h4>
-            <ul>
-              <li><a href="https://colab.research.google.com/github/NetManAIOps/libraryts/blob/main/lectures/lec5/clasp.ipynb" target="_blank" rel="noopener noreferrer">lec5/clasp.ipynb</a></li>
-              <li><a href="https://colab.research.google.com/github/NetManAIOps/libraryts/blob/main/lectures/lec5/SearchMethod.ipynb" target="_blank" rel="noopener noreferrer">lec5/SearchMethod.ipynb</a></li>
-            </ul>
-            <h4 style="margin-top:14px;">Lecture 6 · Classification</h4>
-            <ul>
-              <li><a href="https://colab.research.google.com/github/NetManAIOps/libraryts/blob/main/lectures/lec6/basic_classification.ipynb" target="_blank" rel="noopener noreferrer">lec6/basic_classification.ipynb</a></li>
-            </ul>
-          </div>
-          <div class="archive-lec" style="grid-column: span 2;">
-            <h4>Lecture 7 · Statistical &amp; Deep Forecasting</h4>
-            <ul>
-              <li><a href="https://colab.research.google.com/github/NetManAIOps/libraryts/blob/main/lectures/lec7/MA.ipynb" target="_blank" rel="noopener noreferrer">lec7/MA.ipynb</a></li>
-              <li><a href="https://colab.research.google.com/github/NetManAIOps/libraryts/blob/main/lectures/lec7/ARIMA.ipynb" target="_blank" rel="noopener noreferrer">lec7/ARIMA.ipynb</a></li>
-              <li><a href="https://colab.research.google.com/github/NetManAIOps/libraryts/blob/main/lectures/lec7/airline_ar1_cell1_style.ipynb" target="_blank" rel="noopener noreferrer">lec7/airline_ar1_cell1_style.ipynb</a></li>
-              <li><a href="https://colab.research.google.com/github/NetManAIOps/libraryts/blob/main/lectures/lec7/stl_forecasting.ipynb" target="_blank" rel="noopener noreferrer">lec7/stl_forecasting.ipynb</a></li>
-              <li><a href="https://colab.research.google.com/github/NetManAIOps/libraryts/blob/main/lectures/lec7/seq2seq.ipynb" target="_blank" rel="noopener noreferrer">lec7/seq2seq.ipynb</a></li>
-              <li><a href="https://colab.research.google.com/github/NetManAIOps/libraryts/blob/main/lectures/lec7/deepar_seq2seq_airline.ipynb" target="_blank" rel="noopener noreferrer">lec7/deepar_seq2seq_airline.ipynb</a></li>
-              <li><a href="https://colab.research.google.com/github/NetManAIOps/libraryts/blob/main/lectures/lec7/transformers.ipynb" target="_blank" rel="noopener noreferrer">lec7/transformers.ipynb</a></li>
-            </ul>
-          </div>
-          <div class="archive-lec" style="grid-column: span 2;">
-            <h4>Lecture 9 · Causal Discovery &amp; Inference</h4>
-            <ul>
-              <li><a href="https://colab.research.google.com/github/NetManAIOps/libraryts/blob/main/lectures/lec9/causal_discovery_benchmark_demo.ipynb" target="_blank" rel="noopener noreferrer">lec9/causal_discovery_benchmark_demo.ipynb</a></li>
-              <li><a href="https://colab.research.google.com/github/NetManAIOps/libraryts/blob/main/lectures/lec9/pc.ipynb" target="_blank" rel="noopener noreferrer">lec9/pc.ipynb</a></li>
-              <li><a href="https://colab.research.google.com/github/NetManAIOps/libraryts/blob/main/lectures/lec9/ges.ipynb" target="_blank" rel="noopener noreferrer">lec9/ges.ipynb</a></li>
-              <li><a href="https://colab.research.google.com/github/NetManAIOps/libraryts/blob/main/lectures/lec9/pcmci.ipynb" target="_blank" rel="noopener noreferrer">lec9/pcmci.ipynb</a></li>
-              <li><a href="https://colab.research.google.com/github/NetManAIOps/libraryts/blob/main/lectures/lec9/difference_in_differences.ipynb" target="_blank" rel="noopener noreferrer">lec9/difference_in_differences.ipynb</a></li>
-            </ul>
-          </div>
-        </div>
-      </details>
-    </section>
-
-    <!-- ==================== CLI & HOMEWORK QUICK REFERENCE ==================== -->
-    <section id="cli-reference" class="block">
-      <div class="section-head">
-        <div>
-          <div class="section-kicker">CLI &amp; Homework Quick Reference · 命令行与课程作业速查</div>
-          <h2>Python API + Unified <code>libraryts</code> CLI / 交互实验与命令行作业流</h2>
-          <p class="section-sub">Every Playground Studio experiment maps 1-to-1 to the unified <code>libraryts</code> CLI (zero extra deps; runs directly in Colab with <code>!libraryts ...</code> or locally). Need the dedicated Typer AD service CLI? Use <code>libraryts-ad</code> or <code>python -m playground.cli</code>.</p>
-        </div>
-      </div>
-
-      <div class="cli-grid">
-        <article class="cli-card">
-          <div class="cli-head">
-            <span class="cli-cmd-tag">libraryts ls</span>
-            <span class="cli-role">Discover Catalog · 探索任务/算法/数据集</span>
-          </div>
-          <p class="cli-desc">List available tasks, enabled algorithms (pass <code>--no-legacy</code> to hide DevAD wrappers), datasets, preprocessors, metrics, or saved models.</p>
-          <div class="code-box">
-            <div class="code-head">
-              <span>Shell / Colab (!libraryts ...)</span>
-              <button type="button" class="copy-btn" data-copy>Copy</button>
-            </div>
-            <pre><code>libraryts ls tasks
+    <div class="cli-grid">
+      <div class="cli-card">
+        <div class="cli-head"><span class="cli-cmd">libraryts ls</span><span class="cli-role">Discover catalog</span></div>
+        <p>List available tasks, enabled estimators, built-in datasets, metrics, and preprocessors (works in local shells or Colab via <code>!libraryts</code>).</p>
+        <div class="cmd-wrap">
+          <pre class="cmd">libraryts ls tasks
 libraryts ls algorithms --task forecasting
 libraryts ls algorithms --task anomaly_detection --no-legacy
-libraryts ls datasets --task causal</code></pre>
-          </div>
-        </article>
+libraryts ls datasets --task causal</pre>
+          <button type="button" class="copy">Copy</button>
+        </div>
+      </div>
 
-        <article class="cli-card">
-          <div class="cli-head">
-            <span class="cli-cmd-tag">libraryts run</span>
-            <span class="cli-role">Fit &amp; Evaluate · 一键运行与导出</span>
-          </div>
-          <p class="cli-desc">Run any 6-task experiment from flags or JSON spec, stack preprocessors, save the JSON envelope, and export a standalone Python script or Markdown report.</p>
-          <div class="code-box">
-            <div class="code-head">
-              <span>Shell / Colab</span>
-              <button type="button" class="copy-btn" data-copy>Copy</button>
-            </div>
-            <pre><code>libraryts run --task forecasting --dataset airline \
+      <div class="cli-card">
+        <div class="cli-head"><span class="cli-cmd">libraryts run &amp; script</span><span class="cli-role">Run &amp; export</span></div>
+        <p>Execute any experiment from CLI flags, persist its JSON envelope, and generate a standalone Python reproduction script.</p>
+        <div class="cmd-wrap">
+          <pre class="cmd">libraryts run --task forecasting --dataset airline \
   --preprocessor registered-preprocessor-LogTransformer \
   --algorithm naive-seasonal-last --param horizon=12 \
-  --compact --out run.json
-libraryts script --from run.json &gt; reproduce.py</code></pre>
-          </div>
-        </article>
+  --compact --out baseline.json
+libraryts script --from baseline.json &gt; reproduce.py</pre>
+          <button type="button" class="copy">Copy</button>
+        </div>
+      </div>
 
-        <article class="cli-card">
-          <div class="cli-head">
-            <span class="cli-cmd-tag">libraryts train</span>
-            <span class="cli-role">Train Once, Run Many · 持久化训练模型</span>
-          </div>
-          <p class="cli-desc">Fit any catalog model once and save it under <code>playground/models/&lt;model-id&gt;/</code>, then score or re-evaluate repeatedly without refitting.</p>
-          <div class="code-box">
-            <div class="code-head">
-              <span>Shell / Colab</span>
-              <button type="button" class="copy-btn" data-copy>Copy</button>
-            </div>
-            <pre><code>libraryts train --algorithm DLinearForecaster \
-  --dataset airline --model-id hw-dlinear --param horizon=12
-libraryts run --model-id hw-dlinear --metric mase --compact
-libraryts ls models</code></pre>
-          </div>
-        </article>
-
-        <article class="cli-card">
-          <div class="cli-head">
-            <span class="cli-cmd-tag">libraryts fork</span>
-            <span class="cli-role">Single-File Homework Plugin · 克隆算法做魔改</span>
-          </div>
-          <p class="cli-desc">Fork any enabled catalog algorithm into an editable single-file plugin under <code>playground/experiments/</code> so you can customize model architecture or logic for assignments.</p>
-          <div class="code-box">
-            <div class="code-head">
-              <span>Shell / Colab</span>
-              <button type="button" class="copy-btn" data-copy>Copy</button>
-            </div>
-            <pre><code>libraryts fork naive-seasonal-last --name my_forecaster
+      <div class="cli-card">
+        <div class="cli-head"><span class="cli-cmd">libraryts fork</span><span class="cli-role">Custom homework model</span></div>
+        <p>Clone any enabled catalog estimator into an editable single-file plugin under <code>playground/experiments/</code> to test new ideas.</p>
+        <div class="cmd-wrap">
+          <pre class="cmd">libraryts fork naive-seasonal-last --name my_forecaster
 # Edit playground/experiments/my_forecaster.py
-# Then run it as --algorithm user-my_forecaster</code></pre>
-          </div>
-        </article>
-
-        <article class="cli-card cli-wide">
-          <div class="cli-head">
-            <span class="cli-cmd-tag">libraryts check</span>
-            <span class="cli-role">Automated Homework Smoke Test · 插件静态检查与冒烟验证</span>
-          </div>
-          <p class="cli-desc">Validate your edited plugin file's contract and run a fast end-to-end smoke experiment before submitting your course assignment or opening a PR.</p>
-          <div class="code-box">
-            <div class="code-head">
-              <span>Shell / Colab</span>
-              <button type="button" class="copy-btn" data-copy>Copy</button>
-            </div>
-            <pre><code>libraryts check playground/experiments/my_forecaster.py
-libraryts run --task forecasting --dataset airline --algorithm user-my_forecaster --out hw_run.json
-libraryts report --from hw_run.json &gt; homework_report.md</code></pre>
-          </div>
-        </article>
-      </div>
-
-      <div class="hw-flow" aria-label="Recommended Homework Workflow">
-        <div>
-          <strong>Homework Workflow / 推荐课程作业流程</strong>
-          <p style="font-size:13px;color:var(--muted);margin-top:2px;">Prototype visually in Colab Studio, then fork, verify, and submit a single reproducible plugin + Markdown report.</p>
-        </div>
-        <div class="hw-steps">
-          <span class="hw-chip">1. libraryts ls</span>
-          <span class="hw-arrow">→</span>
-          <span class="hw-chip">2. libraryts fork</span>
-          <span class="hw-arrow">→</span>
-          <span class="hw-chip">3. Edit .py</span>
-          <span class="hw-arrow">→</span>
-          <span class="hw-chip">4. libraryts check</span>
-          <span class="hw-arrow">→</span>
-          <span class="hw-chip">5. libraryts run &amp; report</span>
+# Run it as: --algorithm user-my_forecaster</pre>
+          <button type="button" class="copy">Copy</button>
         </div>
       </div>
-    </section>
-  </main>
 
-  <footer>
-    <div class="wrap footer-inner">
-      <div>
-        <strong>Time Series Intelligence · LibraryTS</strong> — NetManAIOps/libraryts Time Series Sandbox
-      </div>
-      <div class="footer-links">
-        <a href="https://colab.research.google.com/github/NetManAIOps/libraryts/blob/main/examples/course/00_LibraryTS_Studio_Colab.ipynb" target="_blank" rel="noopener noreferrer">Colab Studio</a>
-        <a href="../benchmark/">Benchmark Leaderboard</a>
-        <a href="https://github.com/NetManAIOps/libraryts/blob/main/examples/course/README.md" target="_blank" rel="noopener noreferrer">Course README</a>
-        <a href="https://github.com/NetManAIOps/libraryts" target="_blank" rel="noopener noreferrer">GitHub Repo</a>
+      <div class="cli-card">
+        <div class="cli-head"><span class="cli-cmd">libraryts check &amp; report</span><span class="cli-role">Automated verification</span></div>
+        <p>Validate plugin contract compliance and smoke-test your implementation before exporting your final homework report.</p>
+        <div class="cmd-wrap">
+          <pre class="cmd">libraryts check playground/experiments/my_forecaster.py
+libraryts run --task forecasting --dataset airline \
+  --algorithm user-my_forecaster --out hw_run.json
+libraryts report --from hw_run.json &gt; homework_report.md</pre>
+          <button type="button" class="copy">Copy</button>
+        </div>
       </div>
     </div>
+
+    <div class="checklist">
+      <h3>Recommended Homework &amp; Project Submission Checklist</h3>
+      <ul>
+        <li>Include your single-file plugin (<code>playground/experiments/*.py</code>) passing <code>libraryts check</code> with zero errors.</li>
+        <li>Compare your model against at least one built-in baseline on the exact same dataset split and metrics.</li>
+        <li>Export and attach both <code>reproduce.py</code> (via <code>libraryts script</code>) and <code>homework_report.md</code> (via <code>libraryts report</code>).</li>
+        <li>Fix random seeds for neural/tree models so TAs can reproduce metrics directly on Google Colab.</li>
+      </ul>
+    </div>
+  </section>
+
+  <footer>
+    LibraryTS Course Hub (NetManAIOps) ·
+    <a href="../">Homepage &amp; Cases</a> ·
+    <a href="../benchmark/">Benchmark Leaderboard</a> ·
+    <a href="https://github.com/NetManAIOps/libraryts" target="_blank" rel="noopener">GitHub Repository</a>
   </footer>
+</main>
 
-  <script>
-    (function () {
-      "use strict";
+<script>
+(function () {
+  var search = document.getElementById("syllabusSearch");
+  var items = Array.prototype.slice.call(document.querySelectorAll("details.lec-item"));
 
-      var filterButtons = Array.prototype.slice.call(document.querySelectorAll(".filter-btn"));
-      var cards = Array.prototype.slice.call(document.querySelectorAll(".recipe-card"));
-      var searchInput = document.getElementById("recipeSearch");
-      var countEl = document.getElementById("recipeCount");
-      var emptyState = document.getElementById("emptyState");
-      var resetBtn = document.getElementById("resetFilterBtn");
-      var activeFilter = "all";
-
-      function applyFilters() {
-        var query = (searchInput ? searchInput.value : "").trim().toLowerCase();
-        var tokens = query ? query.split(/\s+/).filter(Boolean) : [];
-        var visible = 0;
-
-        cards.forEach(function (card) {
-          var category = card.getAttribute("data-category") || "";
-          var catMatch = activeFilter === "all" || category === activeFilter;
-          var textMatch = true;
-
-          if (catMatch && tokens.length > 0) {
-            var haystack = (
-              (card.getAttribute("data-keywords") || "") + " " +
-              (card.textContent || "")
-            ).toLowerCase();
-            textMatch = tokens.every(function (tok) {
-              return haystack.indexOf(tok) !== -1;
-            });
-          }
-
-          var show = catMatch && textMatch;
-          card.hidden = !show;
-          if (show) {
-            visible += 1;
-          }
+  if (search) {
+    search.addEventListener("input", function () {
+      var q = (search.value || "").trim().toLowerCase();
+      items.forEach(function (det) {
+        var rows = Array.prototype.slice.call(det.querySelectorAll(".nb-row"));
+        var any = false;
+        rows.forEach(function (r) {
+          var ok = !q || (r.dataset.search || "").indexOf(q) !== -1;
+          r.hidden = !ok;
+          if (ok) any = true;
         });
-
-        if (countEl) {
-          countEl.textContent = "Showing " + visible + " of " + cards.length + " recipes";
-        }
-        if (emptyState) {
-          emptyState.hidden = visible > 0;
-        }
-      }
-
-      filterButtons.forEach(function (btn) {
-        btn.addEventListener("click", function () {
-          activeFilter = btn.getAttribute("data-filter") || "all";
-          filterButtons.forEach(function (other) {
-            var isActive = other === btn;
-            other.classList.toggle("active", isActive);
-            other.setAttribute("aria-selected", isActive ? "true" : "false");
-          });
-          applyFilters();
-        });
+        det.hidden = !any;
+        if (q && any) det.open = true;
       });
+    });
+  }
 
-      if (searchInput) {
-        searchInput.addEventListener("input", applyFilters);
-      }
+  var expBtn = document.getElementById("expandAllBtn");
+  var colBtn = document.getElementById("collapseAllBtn");
+  if (expBtn) expBtn.addEventListener("click", function () { items.forEach(function (d) { if (!d.hidden) d.open = true; }); });
+  if (colBtn) colBtn.addEventListener("click", function () { items.forEach(function (d) { d.open = false; }); });
 
-      if (resetBtn) {
-        resetBtn.addEventListener("click", function () {
-          activeFilter = "all";
-          if (searchInput) {
-            searchInput.value = "";
-          }
-          filterButtons.forEach(function (btn) {
-            var isAll = btn.getAttribute("data-filter") === "all";
-            btn.classList.toggle("active", isAll);
-            btn.setAttribute("aria-selected", isAll ? "true" : "false");
-          });
-          applyFilters();
-        });
-      }
-
-      function fallbackCopy(text) {
-        var ta = document.createElement("textarea");
-        ta.value = text;
-        ta.setAttribute("readonly", "");
-        ta.style.position = "fixed";
-        ta.style.top = "-9999px";
-        document.body.appendChild(ta);
-        ta.select();
-        var ok = false;
-        try {
-          ok = document.execCommand("copy");
-        } catch (err) {
-          ok = false;
-        }
-        document.body.removeChild(ta);
-        return ok;
-      }
-
-      function wireCopyButtons() {
-        var buttons = Array.prototype.slice.call(document.querySelectorAll("[data-copy]"));
-        buttons.forEach(function (btn) {
-          btn.addEventListener("click", function () {
-            var box = btn.closest(".code-box");
-            var codeEl = box ? box.querySelector("pre code") : null;
-            if (!codeEl) {
-              return;
-            }
-            var text = codeEl.textContent || "";
-
-            function showCopied() {
-              var orig = btn.getAttribute("data-orig") || btn.textContent;
-              btn.setAttribute("data-orig", orig);
-              btn.textContent = "Copied! 已复制";
-              btn.classList.add("copied");
-              clearTimeout(btn._copyTimer);
-              btn._copyTimer = setTimeout(function () {
-                btn.textContent = orig;
-                btn.classList.remove("copied");
-              }, 1600);
-            }
-
-            if (navigator.clipboard && navigator.clipboard.writeText) {
-              navigator.clipboard.writeText(text).then(showCopied, function () {
-                if (fallbackCopy(text)) {
-                  showCopied();
-                }
-              });
-            } else if (fallbackCopy(text)) {
-              showCopied();
-            }
-          });
-        });
-      }
-
-      wireCopyButtons();
-      applyFilters();
-    })();
-  </script>
+  document.querySelectorAll(".copy").forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      var pre = btn.parentElement.querySelector("pre");
+      if (pre && navigator.clipboard) navigator.clipboard.writeText(pre.textContent || "").catch(function () {});
+      btn.textContent = "Copied";
+      setTimeout(function () { btn.textContent = "Copy"; }, 1200);
+    });
+  });
+})();
+</script>
 </body>
 </html>

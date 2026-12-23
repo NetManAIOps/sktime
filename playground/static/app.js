@@ -1,23 +1,23 @@
 const COMPARE_PALETTE = [
-  "#ff6f00",
-  "#1565c0",
-  "#2e7d32",
-  "#7b1fa2",
-  "#c62828",
-  "#00838f",
-  "#d81b60",
-  "#455a64",
+  "#10a37f",
+  "#2563eb",
+  "#dc2626",
+  "#d97706",
+  "#7c3aed",
+  "#0f766e",
+  "#db2777",
+  "#475569",
 ];
 
 const CLUSTER_PALETTE = [
-  "#ff6f00",
-  "#2e7d32",
-  "#1565c0",
-  "#6a1b9a",
-  "#c62828",
-  "#00838f",
-  "#5d4037",
-  "#ad1457",
+  "#2563eb",
+  "#10a37f",
+  "#d97706",
+  "#7c3aed",
+  "#dc2626",
+  "#0f766e",
+  "#0d0d0d",
+  "#db2777",
 ];
 
 const state = {
@@ -36,6 +36,11 @@ const state = {
   pinnedRuns: [],
   pinnedKey: null,
   pinnedLabel: "",
+  busy: false,
+  progressTimer: null,
+  progressStartMs: 0,
+  progressLabel: "",
+  progressButtonId: null,
 };
 
 const el = (id) => document.getElementById(id);
@@ -45,9 +50,10 @@ async function init() {
     history.scrollRestoration = "manual";
   }
   window.scrollTo(0, 0);
-  setStatus("Loading studio");
+  showProgress("Loading Studio", "Loading built-in datasets and core models…");
   const response = await fetch("api/catalog?fast=1");
   if (!response.ok) {
+    hideProgress();
     throw new Error(`Failed to load catalog (HTTP ${response.status})`);
   }
   state.catalog = await response.json();
@@ -64,7 +70,9 @@ async function init() {
   if (shouldAutorun) {
     await runExperiment();
   } else {
-    setStatus("Ready");
+    hideProgress();
+    setStatus("Ready", "ok");
+    updateEmptyOverlay();
   }
   if (state.catalog?.catalog_mode === "fast" && state.catalog?.full_catalog_status === "loading") {
     pollFullCatalogUntilReady();
@@ -220,6 +228,19 @@ function bindEvents() {
   el("metricsSelect").addEventListener("change", () => scheduleCodePreview());
 
   el("runButton").addEventListener("click", runExperiment);
+  el("emptyRunButton")?.addEventListener("click", runExperiment);
+  el("dismissErrorBtn")?.addEventListener("click", () => {
+    const banner = el("errorBanner");
+    if (banner) banner.hidden = true;
+  });
+  el("toggleCodeButton")?.addEventListener("click", () => {
+    const shell = el("studioShell");
+    const btn = el("toggleCodeButton");
+    if (!shell || !btn) return;
+    const hidden = shell.classList.toggle("code-hidden");
+    btn.setAttribute("aria-pressed", hidden ? "false" : "true");
+    setTimeout(() => renderChart(), 40);
+  });
   el("trainButton").addEventListener("click", trainModel);
   el("addStepButton").addEventListener("click", addChainStep);
   el("evaluateButton").addEventListener("click", evaluateLastRun);
@@ -491,6 +512,10 @@ function refreshOptions() {
 
   const taskAlgorithms = state.catalog.algorithms.filter((algorithm) => algorithm.task === task);
   const hiddenLegacyCount = showLegacy ? 0 : taskAlgorithms.filter((algorithm) => algorithm.legacy === true).length;
+  const legacyWrap = el("legacyToggleWrap");
+  if (legacyWrap) {
+    legacyWrap.hidden = task !== "anomaly_detection" || (!showLegacy && hiddenLegacyCount === 0);
+  }
   const legacyText = el("legacyToggleText");
   if (legacyText) {
     legacyText.textContent = hiddenLegacyCount > 0
@@ -1445,16 +1470,26 @@ function evaluationDetail(result) {
 
 async function runExperiment() {
   const spec = buildCurrentSpec();
-  const result = await submitRun("api/run", spec, "Running", "runButton");
+  const algoName = currentAlgorithm()?.name || spec.algorithm_id;
+  const dsName = currentDataset()?.name || spec.dataset_id;
+  const result = await submitRun(
+    "api/run",
+    spec,
+    "Running",
+    "runButton",
+    `Running ${algoName} on ${dsName}…`,
+    "Fitting estimator and computing evaluation metrics — first PyTorch or Numba run may take 10–30s."
+  );
   if (result) {
     renderResult(result);
-    setStatus("Complete");
+    const ms = result.duration_ms !== undefined ? ` · ${result.duration_ms} ms` : "";
+    setStatus(`Complete${ms}`, "ok");
   }
 }
 
-async function submitRun(url, spec, label, buttonId) {
-  showProgress(label);
-  el(buttonId).disabled = true;
+async function submitRun(url, spec, label, buttonId, overlayTitle = "", overlayHint = "") {
+  showProgress(label, overlayHint || "Executing on the LibraryTS backend…", buttonId, overlayTitle || `${label}…`);
+  if (el(buttonId)) el(buttonId).disabled = true;
   try {
     const response = await fetch(url, {
       method: "POST",
@@ -1467,18 +1502,18 @@ async function submitRun(url, spec, label, buttonId) {
       renderError(result.error || "Unknown error");
       renderPipeline(result);
       updateCompareControls();
-      setStatus("Blocked");
+      setStatus("Blocked", "blocked");
       return null;
     }
     return result;
   } catch (error) {
     renderError(String(error));
     updateCompareControls();
-    setStatus("Error");
+    setStatus("Error", "error");
     return null;
   } finally {
     hideProgress();
-    el(buttonId).disabled = false;
+    if (el(buttonId)) el(buttonId).disabled = false;
   }
 }
 
@@ -1548,6 +1583,8 @@ function renderModelOptions(select = null) {
 }
 
 function renderResult(result) {
+  const banner = el("errorBanner");
+  if (banner) banner.hidden = true;
   state.lastRunId = result.run_id || null;
   const resultKey = compareKeyForResult(result);
   if (state.pinnedRuns.length > 0 && state.pinnedKey && resultKey && state.pinnedKey !== resultKey) {
@@ -1560,7 +1597,7 @@ function renderResult(result) {
     setCompareNotice("");
   }
 
-  el("runMeta").textContent = `${result.dataset.name} / ${result.algorithm.name} / ${result.duration_ms} ms`;
+  el("runMeta").textContent = `${result.dataset.name} · ${result.algorithm.name} · ${result.duration_ms} ms`;
   renderMetrics(result.metrics);
   renderTable(result.tables);
   state.view = { start: 0, length: 0 };
@@ -1568,6 +1605,7 @@ function renderResult(result) {
   updateCompareControls();
   renderComparisonTable();
   renderChart();
+  updateEmptyOverlay();
   renderPipeline(result);
   if (result.code) {
     renderCode(result.code, { highlightDiff: true, badge: "Synced with run" });
@@ -1586,25 +1624,33 @@ function renderMetrics(metrics) {
 
 function renderTable(tables) {
   const wrap = el("tableWrap");
+  const panel = el("tablePanel");
   if (!tables) {
     wrap.innerHTML = "";
+    if (panel) panel.hidden = true;
     return;
   }
+  let html = "";
   if (tables.forecast) {
-    wrap.innerHTML = htmlTable(tables.forecast);
+    html = htmlTable(tables.forecast);
   } else if (tables.predictions) {
     const cm = tables.confusion_matrix;
-    wrap.innerHTML = htmlTable(tables.predictions) + confusionMatrix(cm);
+    html = htmlTable(tables.predictions) + confusionMatrix(cm);
   } else if (tables.detections) {
-    wrap.innerHTML = htmlTable(tables.detections);
+    html = htmlTable(tables.detections);
   } else if (tables.edges) {
     const truth = tables.true_edges
       ? `<h3 style="margin-top:18px">Ground-Truth Edges</h3>${htmlTable(tables.true_edges)}`
       : "";
-    wrap.innerHTML = htmlTable(tables.edges) + truth;
+    html = htmlTable(tables.edges) + truth;
   } else {
-    wrap.innerHTML = "<p>No table output.</p>";
+    const firstKey = Object.keys(tables).find((k) => Array.isArray(tables[k]) && tables[k].length > 0);
+    if (firstKey) {
+      html = htmlTable(tables[firstKey]);
+    }
   }
+  wrap.innerHTML = html;
+  if (panel) panel.hidden = !html;
 }
 
 function htmlTable(rows) {
@@ -1642,12 +1688,12 @@ function setupCanvas() {
 
 function renderChart() {
   const { ctx, w, h } = setupCanvas();
-  ctx.fillStyle = "#fffaf5";
+  ctx.fillStyle = "#ffffff";
   ctx.fillRect(0, 0, w, h);
   const result = state.result;
   const series = result?.series;
   if (!series) {
-    drawLabel(ctx, "Run an experiment to render a chart.", 30, 50);
+    updateEmptyOverlay();
     toggleChartControls(false);
     return;
   }
@@ -1821,21 +1867,21 @@ function drawForecastWindow(ctx, points, w, h) {
   const firstTest = points.findIndex((p) => p.split === "test");
   if (firstTest >= 0) {
     const x0 = pad + (firstTest / Math.max(points.length - 1, 1)) * (w - pad * 2);
-    ctx.fillStyle = "rgba(255, 111, 0, 0.07)";
+    ctx.fillStyle = "rgba(16, 163, 127, 0.07)";
     ctx.fillRect(x0, pad, w - pad - x0, h - pad * 2);
   }
   drawAxes(ctx, w, h, pad);
-  drawLine(ctx, points, "actual", "#5d4037", min, max, w, h, pad);
-  drawLine(ctx, points, "prediction", "#ff6f00", min, max, w, h, pad);
-  drawLegend(ctx, [["actual", "#5d4037"], ["prediction", "#ff6f00"], ["test region", "rgba(255,111,0,0.35)"]], w);
+  drawLine(ctx, points, "actual", "#0d0d0d", min, max, w, h, pad);
+  drawLine(ctx, points, "prediction", "#10a37f", min, max, w, h, pad);
+  drawLegend(ctx, [["actual", "#0d0d0d"], ["prediction", "#10a37f"], ["test region", "rgba(16,163,127,0.32)"]], w);
 }
 
 function drawForecastOverlay(ctx, baseSlice, runs, startIdx, w, h) {
   const firstTest = baseSlice.findIndex((p) => p.split === "test");
   const legendItems = [
-    ["actual", "#5d4037"],
+    ["actual", "#0d0d0d"],
     ...runs.map((run) => [run.label, run.color]),
-    ...(firstTest >= 0 ? [["test region", "rgba(255,111,0,0.35)"]] : []),
+    ...(firstTest >= 0 ? [["test region", "rgba(16,163,127,0.32)"]] : []),
   ];
   const legendHeight = drawLegend(ctx, legendItems, w);
   const topPad = Math.max(42, legendHeight + 12);
@@ -1870,12 +1916,12 @@ function drawForecastOverlay(ctx, baseSlice, runs, startIdx, w, h) {
 
   if (firstTest >= 0) {
     const x0 = sidePad + (firstTest / Math.max(baseSlice.length - 1, 1)) * (w - sidePad * 2);
-    ctx.fillStyle = "rgba(255, 111, 0, 0.06)";
+    ctx.fillStyle = "rgba(16, 163, 127, 0.06)";
     ctx.fillRect(x0, topPad, w - sidePad - x0, h - topPad - bottomPad);
   }
 
   drawAxesBox(ctx, w, h, sidePad, topPad, bottomPad);
-  drawLineBox(ctx, baseSlice, "actual", "#5d4037", min, max, w, h, sidePad, topPad, bottomPad, 2.2);
+  drawLineBox(ctx, baseSlice, "actual", "#0d0d0d", min, max, w, h, sidePad, topPad, bottomPad, 2.2);
   alignedSeries.forEach(({ run, predPoints }) => {
     drawLineBox(
       ctx,
@@ -1900,15 +1946,15 @@ function drawAnomalyWindow(ctx, points, w, h) {
   const max = Math.max(...values);
   const pad = 38;
   drawAxes(ctx, w, h, pad);
-  drawLine(ctx, points, "value", "#5d4037", min, max, w, h, pad);
+  drawLine(ctx, points, "value", "#0d0d0d", min, max, w, h, pad);
   drawAnomalies(ctx, points, min, max, w, h, pad);
-  drawLegend(ctx, [["signal", "#5d4037"], ["predicted anomaly", "#ff6f00"], ["ground truth", "#2e7d32"]], w);
+  drawLegend(ctx, [["signal", "#0d0d0d"], ["predicted anomaly", "#dc2626"], ["ground truth", "#10a37f"]], w);
 }
 
 function drawAnomalyOverlay(ctx, baseSlice, runs, startIdx, w, h) {
   const legendItems = [
-    ["signal", "#5d4037"],
-    ["ground truth", "#2e7d32"],
+    ["signal", "#0d0d0d"],
+    ["ground truth", "#10a37f"],
     ...runs.map((run) => [run.label, run.color]),
   ];
   const legendHeight = drawLegend(ctx, legendItems, w);
@@ -1921,7 +1967,7 @@ function drawAnomalyOverlay(ctx, baseSlice, runs, startIdx, w, h) {
   const max = values.length ? Math.max(...values) : 1;
 
   drawAxesBox(ctx, w, h, sidePad, topPad, bottomPad);
-  drawLineBox(ctx, baseSlice, "value", "#5d4037", min, max, w, h, sidePad, topPad, bottomPad, 1.8);
+  drawLineBox(ctx, baseSlice, "value", "#0d0d0d", min, max, w, h, sidePad, topPad, bottomPad, 1.8);
 
   baseSlice.forEach((point, i) => {
     if (!point.actual_anomaly) return;
@@ -2066,7 +2112,7 @@ function drawCausalGraph(ctx, series, w, h) {
     const p = pos.get(String(name));
     if (!p) return;
     ctx.fillStyle = "#ffffff";
-    ctx.strokeStyle = "#b84700";
+    ctx.strokeStyle = "#0d0d0d";
     ctx.lineWidth = 1.8;
     if (isLagged) {
       ctx.fillRect(p.x - boxW / 2, p.y - boxH / 2, boxW, boxH);
@@ -2119,7 +2165,7 @@ function drawConfusionHeatmap(ctx, cm, w, h) {
       }
       ctx.fillRect(x, y, cellW - 1, cellH - 1);
       if (showCounts) {
-        ctx.fillStyle = t > 0.55 ? "#ffffff" : "#5d4037";
+        ctx.fillStyle = t > 0.55 ? "#ffffff" : "#0d0d0d";
         ctx.font = `${Math.max(10, Math.min(14, cellW / 3))}px system-ui`;
         ctx.textAlign = "center";
         ctx.fillText(String(v), x + cellW / 2, y + cellH / 2 + 4);
@@ -2127,7 +2173,7 @@ function drawConfusionHeatmap(ctx, cm, w, h) {
       }
     }
   }
-  ctx.fillStyle = "#5d4037";
+  ctx.fillStyle = "#0d0d0d";
   ctx.font = "11px system-ui";
   labels.forEach((label, i) => {
     ctx.save();
@@ -2185,7 +2231,7 @@ function drawAnomalies(ctx, points, min, max, width, height, pad) {
       ctx.fillRect(x - 2, y - 9, 4, 18);
     }
     if (point.predicted_anomaly) {
-      ctx.fillStyle = "#ff6f00";
+      ctx.fillStyle = "#dc2626";
       ctx.beginPath();
       ctx.arc(x, y, 4, 0, Math.PI * 2);
       ctx.fill();
@@ -2213,8 +2259,8 @@ function drawClustering(ctx, series, w, h) {
       const color = CLUSTER_PALETTE[colIdx % CLUSTER_PALETTE.length];
       const x0 = padX + colIdx * (cellW + gap);
       const y0 = topPad;
-      ctx.fillStyle = "#fffaf5";
-      ctx.strokeStyle = "#ead8c8";
+      ctx.fillStyle = "#fbfbfa";
+      ctx.strokeStyle = "#e7e7e7";
       ctx.lineWidth = 1;
       ctx.fillRect(x0, y0, cellW, cellH);
       ctx.strokeRect(x0, y0, cellW, cellH);
@@ -2276,7 +2322,7 @@ function _plotSubSeries(ctx, xs, ys, x0, y0, pw, ph, color, { dash = false, mark
   const mn = fixedMin !== null ? fixedMin : Math.min(...valid);
   const mx = fixedMax !== null ? fixedMax : Math.max(...valid);
   const span = mx - mn || 1;
-  ctx.strokeStyle = "#ead8c8";
+  ctx.strokeStyle = "#e7e7e7";
   ctx.lineWidth = 1;
   ctx.strokeRect(x0, y0, pw, ph);
   if (zeroLine && mn < 0 && mx > 0) {
@@ -2338,7 +2384,7 @@ function drawChangePointChart(ctx, series, w, h) {
     ["segments", "#1565c0"],
     ["detected change point", "#d32f2f"],
     ...(trueCps.length ? [["true change point", "#2e7d32"]] : []),
-    ...(hasProfile ? [["ClaSP score profile", "#ff6f00"]] : []),
+    ...(hasProfile ? [["ClaSP score profile", "#2563eb"]] : []),
   ];
   const legendH = drawLegend(ctx, legendItems, w);
   const padL = 38;
@@ -2354,7 +2400,7 @@ function drawChangePointChart(ctx, series, w, h) {
   const toX = (xVal) => padL + (xVal / Math.max(total - 1, 1)) * pw;
   const toY = (v) => topY + mainH - ((v - mn) / span) * mainH;
 
-  ctx.strokeStyle = "#ead8c8";
+  ctx.strokeStyle = "#e7e7e7";
   ctx.lineWidth = 1;
   ctx.strokeRect(padL, topY, pw, mainH);
 
@@ -2416,10 +2462,10 @@ function drawChangePointChart(ctx, series, w, h) {
     const pMin = pVals.length ? Math.min(...pVals) : 0;
     const pMax = pVals.length ? Math.max(...pVals) : 1;
     const pSpan = pMax - pMin || 1;
-    ctx.strokeStyle = "#ead8c8";
+    ctx.strokeStyle = "#e7e7e7";
     ctx.strokeRect(padL, pTop, pw, pH);
     ctx.beginPath();
-    ctx.strokeStyle = "#ff6f00";
+    ctx.strokeStyle = "#2563eb";
     ctx.lineWidth = 1.8;
     let started = false;
     profile.forEach((pt) => {
@@ -2462,7 +2508,7 @@ function drawTransformCompare(ctx, series, w, h) {
   _plotSubSeries(ctx, pts.map((p) => p.x), pts.map((p) => p.original), padL, 24, pw, panelH, "#1565c0");
   const y2 = 24 + panelH + 26;
   drawLabel(ctx, series.label || "Transformed Series", padL, y2 - 6);
-  _plotSubSeries(ctx, pts.map((p) => p.x), pts.map((p) => p.transformed), padL, y2, pw, panelH, "#ff6f00", { zeroLine: true });
+  _plotSubSeries(ctx, pts.map((p) => p.x), pts.map((p) => p.transformed), padL, y2, pw, panelH, "#10a37f", { zeroLine: true });
 }
 
 function drawTransformOverlay(ctx, series, w, h) {
@@ -2490,7 +2536,7 @@ function drawDecomposition(ctx, series, w, h) {
   const pts = series.points || [];
   const panels = [
     ["Original", "original", "#1565c0", false],
-    ["Trend", "trend", "#ff6f00", false],
+    ["Trend", "trend", "#2563eb", false],
     ["Seasonal", "seasonal", "#2e7d32", true],
     ["Residual", "resid", "#7b1fa2", true],
   ];
@@ -2542,12 +2588,12 @@ function drawSpectrum(ctx, series, w, h) {
 
   const x2 = pad + pw + gap;
   drawLabel(ctx, "Frequency Spectrum (FFT Amplitude)", x2, 20);
-  ctx.strokeStyle = "#ead8c8";
+  ctx.strokeStyle = "#e7e7e7";
   ctx.strokeRect(x2, 28, pw, ph);
   const amps = fPts.map((p) => p.amplitude).filter((v) => typeof v === "number");
   const mx = Math.max(...amps, 1e-9);
-  ctx.strokeStyle = "#ff6f00";
-  ctx.fillStyle = "#ff6f00";
+  ctx.strokeStyle = "#2563eb";
+  ctx.fillStyle = "#2563eb";
   ctx.lineWidth = 1.5;
   fPts.forEach((pt, idx) => {
     const px = x2 + (idx / Math.max(fPts.length - 1, 1)) * pw;
@@ -2577,7 +2623,7 @@ function drawAcfChart(ctx, series, w, h) {
 
   const x2 = pad + pw + gap;
   drawLabel(ctx, "Autocorrelation (ACF ± 95% CI)", x2, 20);
-  ctx.strokeStyle = "#ead8c8";
+  ctx.strokeStyle = "#e7e7e7";
   ctx.strokeRect(x2, 28, pw, ph);
   const toY = (v) => 28 + ph - ((v + 1) / 2) * ph;
   const y0 = toY(0);
@@ -2588,8 +2634,8 @@ function drawAcfChart(ctx, series, w, h) {
   ctx.moveTo(x2, y0);
   ctx.lineTo(x2 + pw, y0);
   ctx.stroke();
-  ctx.strokeStyle = "#ff6f00";
-  ctx.fillStyle = "#ff6f00";
+  ctx.strokeStyle = "#2563eb";
+  ctx.fillStyle = "#2563eb";
   ctx.lineWidth = 2;
   lags.forEach((pt, idx) => {
     const px = x2 + 6 + (idx / Math.max(lags.length - 1, 1)) * (pw - 12);
@@ -2608,7 +2654,7 @@ function drawDtwAlignment(ctx, series, w, h) {
   const x1 = series.x1 || [];
   const x2 = series.x2 || [];
   const path = series.path || [];
-  const legendH = drawLegend(ctx, [[series.name1 || "x1", "#1565c0"], [series.name2 || "x2 (offset)", "#ff6f00"], ["DTW alignment path", "#9e9e9e"]], w);
+  const legendH = drawLegend(ctx, [[series.name1 || "x1", "#2563eb"], [series.name2 || "x2 (offset)", "#10a37f"], ["DTW alignment path", "#9b9b9b"]], w);
   const padL = 32;
   const padR = 18;
   const pw = w - padL - padR;
@@ -2636,7 +2682,7 @@ function drawDtwAlignment(ctx, series, w, h) {
   // Draw curves + markers
   [
     [x1, p1, "#1565c0"],
-    [x2, p2, "#ff6f00"],
+    [x2, p2, "#10a37f"],
   ].forEach(([arr, fn, color]) => {
     ctx.strokeStyle = color;
     ctx.fillStyle = color;
@@ -2662,7 +2708,7 @@ function drawDtwAlignment(ctx, series, w, h) {
 function drawSbdNcc(ctx, series, w, h) {
   const pts = series.points || [];
   const ncc = series.ncc || [];
-  const legendH = drawLegend(ctx, [[series.name1 || "y1", "#1565c0"], [series.name2 || "y2", "#ff6f00"], ["NCC profile", "#2e7d32"]], w);
+  const legendH = drawLegend(ctx, [[series.name1 || "y1", "#2563eb"], [series.name2 || "y2", "#d97706"], ["NCC profile", "#10a37f"]], w);
   const padL = 38;
   const padR = 16;
   const pw = w - padL - padR;
@@ -2670,7 +2716,7 @@ function drawSbdNcc(ctx, series, w, h) {
   const vals = pts.flatMap((p) => [p.x1, p.x2]).filter((v) => typeof v === "number");
   const mn = Math.min(...vals), mx = Math.max(...vals);
   _plotSubSeries(ctx, pts.map((p) => p.x), pts.map((p) => p.x1), padL, legendH + 8, pw, panelH, "#1565c0", { fixedMin: mn, fixedMax: mx });
-  _plotSubSeries(ctx, pts.map((p) => p.x), pts.map((p) => p.x2), padL, legendH + 8, pw, panelH, "#ff6f00", { fixedMin: mn, fixedMax: mx });
+  _plotSubSeries(ctx, pts.map((p) => p.x), pts.map((p) => p.x2), padL, legendH + 8, pw, panelH, "#d97706", { fixedMin: mn, fixedMax: mx });
 
   const y2 = legendH + 8 + panelH + 22;
   drawLabel(ctx, "Normalized Cross-Correlation (NCC) Profile", padL, y2 - 5);
@@ -2705,7 +2751,7 @@ function drawSaxSegments(ctx, series, w, h) {
     ctx.stroke();
   };
   drawOne(z1, paa1, pad, `${series.name1 || "x1"} (Normalized + PAA)`, "#1565c0", "#d32f2f");
-  drawOne(z2, paa2, pad + pw + gap, `${series.name2 || "x2"} (Normalized + PAA)`, "#2e7d32", "#ff6f00");
+  drawOne(z2, paa2, pad + pw + gap, `${series.name2 || "x2"} (Normalized + PAA)`, "#10a37f", "#d97706");
 }
 
 function drawPairSeries(ctx, series, w, h) {
@@ -2714,13 +2760,13 @@ function drawPairSeries(ctx, series, w, h) {
   const padR = 16;
   const pw = w - padL - padR;
   if (series.layout === "overlay") {
-    const legendH = drawLegend(ctx, [[series.name1 || "x1", "#1565c0"], [series.name2 || "x2", "#ff6f00"]], w);
+    const legendH = drawLegend(ctx, [[series.name1 || "x1", "#2563eb"], [series.name2 || "x2", "#10a37f"]], w);
     const vals = pts.flatMap((p) => [p.x1, p.x2]).filter((v) => typeof v === "number");
     const mn = Math.min(...vals), mx = Math.max(...vals);
     const topY = legendH + 10;
     const ph = h - topY - 20;
     _plotSubSeries(ctx, pts.map((p) => p.x), pts.map((p) => p.x1), padL, topY, pw, ph, "#1565c0", { markers: true, fixedMin: mn, fixedMax: mx });
-    _plotSubSeries(ctx, pts.map((p) => p.x), pts.map((p) => p.x2), padL, topY, pw, ph, "#ff6f00", { markers: true, fixedMin: mn, fixedMax: mx });
+    _plotSubSeries(ctx, pts.map((p) => p.x), pts.map((p) => p.x2), padL, topY, pw, ph, "#10a37f", { markers: true, fixedMin: mn, fixedMax: mx });
     return;
   }
   const panelH = Math.floor((h - 64) / 2);
@@ -2786,7 +2832,7 @@ function drawSmetsBreakdown(ctx, series, w, h) {
   // Right: Component bar chart (||d||_p, EP, P, d_SMETS)
   const rx = pad + leftW + gap;
   drawLabel(ctx, "SMETS Distance Components", rx, 20);
-  ctx.strokeStyle = "#ead8c8";
+  ctx.strokeStyle = "#e7e7e7";
   ctx.strokeRect(rx, topY, rightW, ph);
   const maxC = Math.max(...comps.map((c) => c.value || 0), 1e-9);
   const barSlot = rightW / Math.max(comps.length, 1);
@@ -2795,7 +2841,7 @@ function drawSmetsBreakdown(ctx, series, w, h) {
     const bx = rx + idx * barSlot + (barSlot - bw) / 2;
     const bh = ((c.value || 0) / maxC) * (ph - 34);
     const by = topY + ph - bh;
-    ctx.fillStyle = idx === comps.length - 1 ? "#ff6f00" : "#1565c0";
+    ctx.fillStyle = idx === comps.length - 1 ? "#10a37f" : "#2563eb";
     ctx.fillRect(bx, by, bw, bh);
     ctx.fillStyle = "#2b1f17";
     ctx.font = "600 11px system-ui";
@@ -2825,7 +2871,7 @@ function drawAxes(ctx, width, height, pad) {
 }
 
 function drawAxesBox(ctx, width, height, sidePad, topPad, bottomPad) {
-  ctx.strokeStyle = "#ead8c8";
+  ctx.strokeStyle = "#e7e7e7";
   ctx.lineWidth = 1;
   ctx.beginPath();
   ctx.moveTo(sidePad, topPad);
@@ -2860,7 +2906,7 @@ function drawLegend(ctx, items, maxWidth = 900) {
 }
 
 function drawLabel(ctx, text, x, y) {
-  ctx.fillStyle = "#8a6f5d";
+  ctx.fillStyle = "#5f5f5f";
   ctx.font = "13px system-ui";
   ctx.fillText(text, x, y);
 }
@@ -2878,17 +2924,33 @@ function renderEmptyState() {
   state.result = null;
   renderChart();
   el("metrics").innerHTML = "";
-  el("tableWrap").innerHTML = "<p>Select a task, dataset, and algorithm, then run an experiment.</p>";
+  el("tableWrap").innerHTML = "";
+  if (el("tablePanel")) el("tablePanel").hidden = true;
   renderCode("# Loading live Python code preview...", { highlightDiff: false, badge: "Live preview" });
   el("reportBlock").textContent = "Experiment report appears after a successful run.";
   el("logBlock").textContent = "Execution log appears after a successful run.";
+  updateEmptyOverlay();
+}
+
+function updateEmptyOverlay() {
+  const empty = el("chartEmptyOverlay");
+  if (!empty) return;
+  const hasSeries = Boolean(state.result && state.result.series);
+  const hasError = Boolean(el("errorBanner") && !el("errorBanner").hidden);
+  empty.hidden = state.busy || hasSeries || hasError;
 }
 
 function renderError(message) {
-  el("metrics").innerHTML = `<div class="metric"><span>Status</span><strong>Blocked</strong></div>`;
-  el("tableWrap").innerHTML = `<p>${escapeHtml(message)}</p>`;
+  const banner = el("errorBanner");
+  const msgEl = el("errorBannerMsg");
+  if (banner && msgEl) {
+    msgEl.textContent = message;
+    banner.hidden = false;
+  }
+  el("metrics").innerHTML = "";
+  if (el("tablePanel")) el("tablePanel").hidden = true;
   el("logBlock").textContent = message;
-  showTab("log");
+  updateEmptyOverlay();
 }
 
 function showTab(name) {
@@ -2923,6 +2985,15 @@ function addChainStep() {
 }
 
 function renderChain() {
+  const badge = el("chainCountBadge");
+  if (badge) {
+    badge.textContent = String(state.chain.length);
+    badge.hidden = state.chain.length === 0;
+  }
+  const panel = el("preprocessPanel");
+  if (panel && state.chain.length > 0) {
+    panel.open = true;
+  }
   el("chain").innerHTML = state.chain
     .map((step, index) => {
       const entry = chainEntry(step.id);
@@ -2989,6 +3060,7 @@ function showToolResult(title, summary, tableHtml, raw) {
   el("runMeta").textContent = title;
   el("metrics").innerHTML = summary;
   el("tableWrap").innerHTML = tableHtml;
+  if (el("tablePanel")) el("tablePanel").hidden = !tableHtml;
   el("logBlock").textContent = JSON.stringify(raw, null, 2);
   showTab("log");
 }
@@ -3071,19 +3143,90 @@ function currentPreprocessor() {
   return (state.catalog.preprocessors || []).find((item) => item.id === el("preprocessorSelect").value);
 }
 
-function setStatus(text) {
-  el("statusPill").textContent = text;
+function inferStatusTone(text) {
+  const s = String(text || "").toLowerCase();
+  if (s.includes("loading") || s.includes("running") || s.includes("training") || s.includes("evaluating") || s.includes("analyzing") || s.includes("computing") || s.includes("generating") || s.includes("uploading")) {
+    return "running";
+  }
+  if (s.includes("error")) return "error";
+  if (s.includes("blocked")) return "blocked";
+  if (s.includes("complete") || s.includes("ready") || s.includes("trained")) return "ok";
+  return "idle";
 }
 
-function showProgress(text) {
+function setStatus(text, tone = null) {
+  const pill = el("statusPill");
+  const textEl = el("statusText");
+  if (textEl) {
+    textEl.textContent = text;
+  } else if (pill) {
+    pill.textContent = text;
+  }
+  if (pill) {
+    pill.dataset.state = tone || inferStatusTone(text);
+  }
+}
+
+function showProgress(label, detail = "", buttonId = null, overlayTitle = "") {
+  state.busy = true;
+  state.progressLabel = label || "Running";
+  state.progressStartMs = performance.now();
+  state.progressButtonId = buttonId || null;
+
   const bar = el("progressBar");
   if (bar) bar.hidden = false;
-  if (text) setStatus(text);
+
+  const banner = el("errorBanner");
+  if (banner) banner.hidden = true;
+  const empty = el("chartEmptyOverlay");
+  if (empty) empty.hidden = true;
+
+  const overlay = el("chartLoadingOverlay");
+  const titleEl = el("chartLoadingTitle");
+  const elapsedEl = el("chartLoadingElapsed");
+  const hintEl = el("chartLoadingHint");
+  if (titleEl) titleEl.textContent = overlayTitle || `${state.progressLabel}…`;
+  if (hintEl) hintEl.textContent = detail || "Fitting estimator and computing evaluation metrics…";
+  if (elapsedEl) elapsedEl.textContent = "Elapsed 0.0s";
+  if (overlay) overlay.hidden = false;
+
+  if (buttonId === "runButton") {
+    const sp = el("runButtonSpinner");
+    const txt = el("runButtonText");
+    if (sp) sp.hidden = false;
+    if (txt) txt.textContent = `${state.progressLabel} · 0.0s…`;
+  }
+
+  setStatus(`${state.progressLabel} · 0.0s`, "running");
+
+  if (state.progressTimer) clearInterval(state.progressTimer);
+  state.progressTimer = setInterval(() => {
+    const sec = ((performance.now() - state.progressStartMs) / 1000).toFixed(1);
+    setStatus(`${state.progressLabel} · ${sec}s`, "running");
+    if (elapsedEl) elapsedEl.textContent = `Elapsed ${sec}s`;
+    if (state.progressButtonId === "runButton") {
+      const txt = el("runButtonText");
+      if (txt) txt.textContent = `${state.progressLabel} · ${sec}s…`;
+    }
+  }, 100);
 }
 
 function hideProgress() {
+  state.busy = false;
+  if (state.progressTimer) {
+    clearInterval(state.progressTimer);
+    state.progressTimer = null;
+  }
   const bar = el("progressBar");
   if (bar) bar.hidden = true;
+  const overlay = el("chartLoadingOverlay");
+  if (overlay) overlay.hidden = true;
+  const sp = el("runButtonSpinner");
+  const txt = el("runButtonText");
+  if (sp) sp.hidden = true;
+  if (txt) txt.textContent = "Run Experiment";
+  state.progressButtonId = null;
+  updateEmptyOverlay();
 }
 
 function formatValue(value) {

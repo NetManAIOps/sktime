@@ -12,7 +12,7 @@
 <p align="center">
   <a href="https://netmanaiops.github.io/libraryts/"><img src="https://img.shields.io/badge/Homepage-AI--Native%20Sandbox%20%26%20Cases-0d0d0d?style=flat-square" alt="LibraryTS Homepage & Interactive Cases" /></a>
   <a href="https://netmanaiops.github.io/libraryts/benchmark/"><img src="https://img.shields.io/badge/Benchmark%20Leaderboard-910%20claims%20%C2%B7%2092.2%25%20reproduced-10b981?style=flat-square" alt="Benchmark Leaderboard" /></a>
-  <a href="https://netmanaiops.github.io/libraryts/course/"><img src="https://img.shields.io/badge/Course%20Hub-Free%20Google%20Colab%20Studio-ff6f00?style=flat-square" alt="Course Hub & Colab Studio" /></a>
+  <a href="https://netmanaiops.github.io/libraryts/course/"><img src="https://img.shields.io/badge/Course%20Hub-Lectures%201--9%20Syllabus-475569?style=flat-square" alt="Course Hub & Colab Syllabus" /></a>
   <a href="playground/benchmark/state.json"><img src="https://img.shields.io/badge/Catalog-315%2F327%20covered%20(96.3%25)%20%C2%B7%206%20tasks-3b82f6?style=flat-square" alt="Catalog Algorithms" /></a>
   <a href="pyproject.toml"><img src="https://img.shields.io/badge/Python-3.10%20%E2%80%93%203.13-6366f1?style=flat-square" alt="Python Versions" /></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-BSD%203--Clause-0f172a?style=flat-square" alt="BSD 3-Clause License" /></a>
