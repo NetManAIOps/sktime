@@ -371,6 +371,13 @@ requires = [
 sktime = [
   "libs/affiliation/LICENSE",
   "utils/_estimator_html_repr.css",
+  "datasets/data/**/*.csv",
+  "datasets/data/**/*.csv.gz",
+  "datasets/data/**/*.txt",
+  "datasets/data/**/*.arff",
+  "datasets/data/**/*.arff.gz",
+  "datasets/data/**/*.ts",
+  "datasets/data/**/*.tsv",
   "*.csv",
   "*.csv.gz",
   "*.arff",

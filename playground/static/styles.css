@@ -53,23 +53,6 @@
   opacity: 0.85;
 }
 
-.preset-bar-top {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  flex-wrap: wrap;
-  width: 100%;
-  margin-bottom: 8px;
-}
-
-.preset-select {
-  flex: 1 1 280px;
-  max-width: 440px;
-  min-height: 34px;
-  padding: 5px 10px;
-  font-size: 13px;
-}
-
 body {
   margin: 0;
   min-width: 320px;

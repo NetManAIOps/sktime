@@ -108,7 +108,7 @@ def load_causal_bnlearn_dataset(name="sachs", return_true_graph=False):
     These benchmark files are included for simple causal discovery examples and
     follow the bnlearn benchmark naming conventions (variables ``X1 ... Xd``).
     """
-    valid_names = {"sachs", "alarm", "asia"}
+    valid_names = {"sachs", "alarm", "asia", "pc_collider", "ges_demo", "pcmci_chain"}
     name = name.lower()
     if name not in valid_names:
         raise ValueError(
@@ -184,6 +184,27 @@ def load_asia(return_true_graph=False):
     """
     return load_causal_bnlearn_dataset(
         name="asia", return_true_graph=return_true_graph
+    )
+
+
+def load_pc_collider(return_true_graph=False):
+    """Load the 3-node collider causal discovery dataset (AdSpend -> Demand <- Weather)."""
+    return load_causal_bnlearn_dataset(
+        name="pc_collider", return_true_graph=return_true_graph
+    )
+
+
+def load_ges_demo(return_true_graph=False):
+    """Load the 5-node small-sample GES causal discovery dataset."""
+    return load_causal_bnlearn_dataset(
+        name="ges_demo", return_true_graph=return_true_graph
+    )
+
+
+def load_pcmci_chain(return_true_graph=False):
+    """Load the 4-variable lagged propagation time series for PCMCI causal discovery."""
+    return load_causal_bnlearn_dataset(
+        name="pcmci_chain", return_true_graph=return_true_graph
     )
 
 
@@ -1384,6 +1405,83 @@ def load_daily_delhi_climate():
     y.index = _coerce_to_daily_period_index(y.index)
     y.name = "Daily Delhi climate"
     return y
+
+
+def load_kshape_shapes(return_X_y=True):
+    """Load the 12 z-normalized 3-cluster shape series used in the k-Shape lecture."""
+    path = os.path.join(MODULE, DIRNAME, "CourseCases", "kshape_shapes.csv")
+    df = pd.read_csv(path)
+    y = df["cluster"].to_numpy(dtype=int)
+    X = df.drop(columns=["cluster"]).to_numpy(dtype=float)[:, np.newaxis, :]
+    if return_X_y:
+        return X, y
+    return df
+
+
+def load_square_trend_segmentation():
+    """Load the 336-point square-wave + trend segmentation series (Lec 5 SearchMethod)."""
+    path = os.path.join(MODULE, DIRNAME, "segmentation", "SquareTrend.csv")
+    ts = pd.read_csv(path, index_col=0, header=None).squeeze("columns")
+    ts.name = "SquareTrend"
+    period_length = 84
+    change_points = np.int32([42, 84, 126, 168, 210, 252, 294])
+    return ts, period_length, change_points
+
+
+def load_co2_monthly():
+    """Load Mauna Loa CO2 monthly time series (interpolated and resampled via statsmodels)."""
+    _check_soft_dependencies("statsmodels")
+    from statsmodels.datasets import co2 as co2_dataset
+
+    co2_df = co2_dataset.load_pandas().data
+    y = co2_df["co2"].interpolate().resample("ME").mean().dropna()
+    y.name = "co2"
+    return y
+
+
+def _load_course_case_csv(filename: str) -> pd.DataFrame:
+    path = os.path.join(MODULE, DIRNAME, "CourseCases", filename)
+    return pd.read_csv(path)
+
+
+def load_dtw_shift_pair():
+    """Load the phase-shifted sine-pulse pair for DTW alignment demos."""
+    return _load_course_case_csv("dtw_shift_pair.csv")
+
+
+def load_sbd_shift_pair():
+    """Load the scaled and shifted shape series (y1, y2, y3) for SBD/NCC demos."""
+    return _load_course_case_csv("sbd_shift_pair.csv")
+
+
+def load_sax_sincos_pair():
+    """Load the noisy sine/cosine pair for SAX symbolic distance demos."""
+    return _load_course_case_csv("sax_sincos_pair.csv")
+
+
+def load_cort_step_pair():
+    """Load the opposing-step pair for CORT vs Pearson correlation demos."""
+    return _load_course_case_csv("cort_step_pair.csv")
+
+
+def load_dcor_linear_pair():
+    """Load the linearly correlated pair for dCOR1/dCOR2 demos."""
+    return _load_course_case_csv("dcor_linear_pair.csv")
+
+
+def load_smoothing_noise_pair():
+    """Load the impulsive-noise pair for 7-MA smoothing distance demos."""
+    return _load_course_case_csv("smoothing_noise_pair.csv")
+
+
+def load_vector_similarity_pair():
+    """Load the 5-point vector pair for dot-product and cosine similarity demos."""
+    return _load_course_case_csv("vector_similarity_pair.csv")
+
+
+def load_smets_mts_pair():
+    """Load the unequal-dimension MTS trio (3D, 4D, 2D) for SMETS distance demos."""
+    return _load_course_case_csv("smets_mts_pair.csv")
 
 def load_solar(
     start="2021-05-01",

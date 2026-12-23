@@ -54,6 +54,12 @@ jobs:
               "playground/static/index.html",
               "sktime/datasets/data/Airline/Airline.csv",
               "sktime/datasets/data/yahoo/yahoo.csv",
+              "sktime/datasets/data/segmentation/ElectricDevices.csv",
+              "sktime/datasets/data/segmentation/SquareTrend.csv",
+              "sktime/datasets/data/CourseCases/kshape_shapes.csv",
+              "sktime/datasets/data/CourseCases/dtw_shift_pair.csv",
+              "sktime/datasets/data/CausalDiscoveryBNLearn/pc_collider.txt",
+              "sktime/datasets/data/CausalDiscoveryBNLearn/pcmci_chain.txt",
           ]
           if Path("playground/course/index.html").is_file():
               required.append("playground/course/index.html")

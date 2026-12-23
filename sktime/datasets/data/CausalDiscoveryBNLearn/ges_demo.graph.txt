@@ -1,0 +1,8 @@
+Graph Nodes:
+Campaign;Weather;Demand;Outage;Tickets
+
+Graph Edges:
+1. Campaign --> Demand
+2. Weather --> Demand
+3. Demand --> Tickets
+4. Outage --> Tickets

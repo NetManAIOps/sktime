@@ -79,13 +79,39 @@ def graph_metrics(pred_adj, variable_names, true_edges) -> dict:
     credit an undirected prediction when the true graph has either direction.
     """
     adj = np.asarray(pred_adj)
+    has_lagged_truth = any("[t-" in str(s) for s, _t in true_edges)
+    if adj.ndim == 3 and has_lagged_truth:
+        # Exact lagged cross-variable scoring (matches Lec 9 PCMCI notebook)
+        pred_set = set()
+        for lag in range(1, adj.shape[2]):
+            for i in range(adj.shape[0]):
+                for j in range(adj.shape[1]):
+                    if i != j and adj[i, j, lag] != 0:
+                        pred_set.add((f"{variable_names[i]}[t-{lag}]", f"{variable_names[j]}[t]"))
+        true_set = {(str(s), str(t)) for s, t in true_edges}
+        tp = len(pred_set & true_set)
+        fp = len(pred_set - true_set)
+        fn = len(true_set - pred_set)
+        precision = tp / (tp + fp) if (tp + fp) else 0.0
+        recall = tp / (tp + fn) if (tp + fn) else 0.0
+        f1 = 2 * precision * recall / (precision + recall) if (precision + recall) else 0.0
+        return {
+            "SHD": int(fp + fn),
+            "Edge Precision": precision,
+            "Edge Recall": recall,
+            "Edge F1": f1,
+            "Edges": len(pred_set),
+            "True Edges": len(true_set),
+        }
     if adj.ndim == 3:  # lagged_DAG: (n, n, max_lag+1) -> aggregate over lags
         adj = (np.abs(adj).sum(axis=2) > 0).astype(int)
     n = adj.shape[0]
     index_of = {str(name): i for i, name in enumerate(variable_names)}
     true_adj = np.zeros((n, n), dtype=int)
     for source, target in true_edges:
-        i, j = index_of.get(str(source)), index_of.get(str(target))
+        s_clean = str(source).split("[")[0]
+        t_clean = str(target).split("[")[0]
+        i, j = index_of.get(s_clean), index_of.get(t_clean)
         if i is not None and j is not None:
             true_adj[i, j] = 1
 
@@ -152,51 +178,102 @@ def _causal_payload(estimator, variable_names, true_edges) -> dict:
     adj = np.asarray(estimator.get_adjacency_matrix())
     graph_type = estimator.get_tag("graph_type")
     edges = []
+    missed_edges = []
+    layout = "circular"
+    nodes = [str(v) for v in variable_names]
     if adj.ndim == 2:
         n = adj.shape[0]
         true_set = {(str(s), str(t)) for s, t in true_edges}
         true_set_rev = {(str(t), str(s)) for s, t in true_edges}
+        covered = set()
         for i in range(n):
             for j in range(n):
                 if adj[i, j] == 1:
                     s, t = str(variable_names[i]), str(variable_names[j])
+                    in_true = (s, t) in true_set
+                    if in_true:
+                        covered.add((s, t))
+                    status = "correct" if in_true else ("ambiguous" if (t, s) in true_set else "false_positive")
                     edges.append(
                         {
                             "source": s,
                             "target": t,
                             "type": "directed",
-                            "in_true_graph": (s, t) in true_set,
+                            "in_true_graph": in_true,
+                            "status": status,
                         }
                     )
                 elif adj[i, j] == -1 and i < j:
                     s, t = str(variable_names[i]), str(variable_names[j])
+                    in_true = (s, t) in true_set or (s, t) in true_set_rev
+                    if (s, t) in true_set:
+                        covered.add((s, t))
+                    if (t, s) in true_set:
+                        covered.add((t, s))
                     edges.append(
                         {
                             "source": s,
                             "target": t,
                             "type": "undirected",
-                            "in_true_graph": (s, t) in true_set or (s, t) in true_set_rev,
+                            "in_true_graph": in_true,
+                            "status": "ambiguous" if in_true else "false_positive",
                         }
                     )
-    else:  # lagged_DAG
+        for s, t in sorted(true_set - covered):
+            missed_edges.append({"source": s, "target": t, "type": "directed", "status": "missed"})
+    else:  # lagged_DAG (PCMCI: shape [n, n, max_lag + 1])
+        layout = "lagged"
         n = adj.shape[0]
-        for i in range(n):
-            for j in range(n):
-                lags = np.where(adj[i, j] != 0)[0]
-                for lag in lags:
-                    edges.append(
-                        {
-                            "source": str(variable_names[i]),
-                            "target": str(variable_names[j]),
-                            "lag": int(lag),
-                            "type": "directed",
-                        }
-                    )
+        true_set = {(str(s), str(t)) for s, t in true_edges}
+        covered = set()
+        source_nodes = []
+        target_nodes = [f"{v}[t]" for v in variable_names]
+        used_lags = set()
+        for lag in range(1, adj.shape[2]):
+            for i in range(n):
+                for j in range(n):
+                    if i != j and adj[i, j, lag] != 0:
+                        s_lag = f"{variable_names[i]}[t-{lag}]"
+                        t_now = f"{variable_names[j]}[t]"
+                        used_lags.add(lag)
+                        in_true = (s_lag, t_now) in true_set or (
+                            str(variable_names[i]), str(variable_names[j])
+                        ) in true_set
+                        if (s_lag, t_now) in true_set:
+                            covered.add((s_lag, t_now))
+                        edges.append(
+                            {
+                                "source": s_lag,
+                                "target": t_now,
+                                "lag": int(lag),
+                                "type": "directed",
+                                "in_true_graph": in_true,
+                                "status": "correct" if in_true else "false_positive",
+                            }
+                        )
+        # Keep lagged source column clean (match true edges' lags + discovered lags)
+        for s, _t in true_set:
+            if "[t-" in s:
+                try:
+                    used_lags.add(int(s.split("[t-")[1].rstrip("]")))
+                except ValueError:
+                    pass
+        primary_lags = sorted(used_lags) or [1]
+        for lag in primary_lags:
+            for v in variable_names:
+                source_nodes.append(f"{v}[t-{lag}]")
+        nodes = source_nodes + target_nodes
+        for s, t in sorted(true_set - covered):
+            if "[t-" in s and "[t]" in t:
+                missed_edges.append({"source": s, "target": t, "type": "directed", "status": "missed"})
     return {
         "graph_type": graph_type,
+        "layout": layout,
         "variable_names": [str(v) for v in variable_names],
+        "nodes": nodes,
         "adjacency": adj.tolist(),
         "edges": edges,
+        "missed_edges": missed_edges,
     }
 
 
@@ -238,8 +315,10 @@ def run_causal(spec: dict, dataset: dict, algorithm: dict, log: list[str]) -> di
         "graph": graph,
         "series": {
             "kind": "causal_graph",
-            "nodes": graph["variable_names"],
+            "layout": graph.get("layout", "circular"),
+            "nodes": graph.get("nodes") or graph["variable_names"],
             "edges": graph["edges"],
+            "missed_edges": graph.get("missed_edges") or [],
             "meta": {
                 "graph_type": graph["graph_type"],
                 "n_samples": int(len(X)),

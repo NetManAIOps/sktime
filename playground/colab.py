@@ -124,11 +124,21 @@ def launch_studio(
     host: str = "127.0.0.1",
     timeout: float = 15.0,
     autorun: bool = True,
+    *,
+    task: str | None = None,
+    dataset: str | None = None,
+    algorithm: str | None = None,
+    params: dict | None = None,
+    preprocessors: list | None = None,
+    eval_params: dict | None = None,
+    context_window: int | None = None,
 ) -> str:
     """Start the LibraryTS Playground Studio server and open it in Colab or Jupyter.
 
     Idempotent: calling ``launch_studio`` repeatedly on the same port reuses
-    the existing in-process background HTTP server.
+    the existing in-process background HTTP server. Optional ``task``,
+    ``dataset``, ``algorithm``, ``params``, ``preprocessors``, and
+    ``eval_params`` deep-link directly to an exact lecture case.
     """
     from server import start_background_server
 
@@ -136,12 +146,29 @@ def launch_studio(
     actual_port = int(httpd.server_address[1])
     _wait_for_health(base_url, timeout=timeout)
 
-    params: dict[str, str] = {}
+    query_params: dict[str, str] = {}
     if preset:
-        params["preset"] = str(preset)
+        query_params["preset"] = str(preset)
+    if task:
+        query_params["task"] = str(task)
+    if dataset:
+        query_params["dataset"] = str(dataset)
+    if algorithm:
+        query_params["algorithm"] = str(algorithm)
+    merged_params = dict(params or {})
+    if context_window is not None:
+        merged_params["context_window"] = int(context_window)
+    if merged_params:
+        query_params["params"] = json.dumps(merged_params, separators=(",", ":"))
+    if preprocessors:
+        query_params["preprocessors"] = json.dumps(preprocessors, separators=(",", ":"))
+    if eval_params:
+        query_params["eval_params"] = json.dumps(eval_params, separators=(",", ":"))
     if not autorun:
-        params["autorun"] = "0"
-    query = f"?{urllib.parse.urlencode(params)}" if params else ""
+        query_params["autorun"] = "0"
+    elif any(k in query_params for k in ("task", "dataset", "algorithm")):
+        query_params["autorun"] = "1"
+    query = f"?{urllib.parse.urlencode(query_params)}" if query_params else ""
     rel_path = f"/{query}"
     full_url = f"{base_url}{rel_path}"
 

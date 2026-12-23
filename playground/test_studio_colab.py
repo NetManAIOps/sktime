@@ -297,6 +297,23 @@ class ColabHelpersTests(unittest.TestCase):
                 returned_url = colab.launch_studio(port=port, preset="lec7-forecasting")
             self.assertEqual(returned_url, f"http://127.0.0.1:{port}/?preset=lec7-forecasting")
 
+            # Deep-link query mode (exact task + dataset + algorithm + params + preprocessors)
+            with contextlib.redirect_stdout(io.StringIO()):
+                deep_url = colab.launch_studio(
+                    port=port,
+                    task="forecasting",
+                    dataset="airline",
+                    algorithm="recursive-sma",
+                    preprocessors=["registered-preprocessor-LogTransformer"],
+                    params={"horizon": 24, "window": 5, "context_window": 0},
+                )
+            self.assertIn("task=forecasting", deep_url)
+            self.assertIn("dataset=airline", deep_url)
+            self.assertIn("algorithm=recursive-sma", deep_url)
+            self.assertIn("autorun=1", deep_url)
+            self.assertIn("params=", deep_url)
+            self.assertIn("preprocessors=", deep_url)
+
             # Simulated Google Colab mode (window + iframe)
             calls: list[tuple] = []
             fake_output = types.SimpleNamespace(
@@ -546,6 +563,79 @@ class PlaygroundHttpEndpointsTests(unittest.TestCase):
         self.assertEqual(status3, 200)
         self.assertEqual(payload3["rows"], 25)
         self.assertIn("header=None", payload3["code"])
+
+    def test_course_transformation_pairwise_changepoint_and_clustering_waveforms(self):
+        # 1) Transformation & Decomposition task
+        st_tx, res_tx = self._post_json(
+            "/api/run",
+            {
+                "task": "transformation",
+                "dataset_id": "tx-etth-display",
+                "algorithm_id": "tx-classical-decomp",
+                "params": {"window_size": 24},
+            },
+        )
+        self.assertEqual(st_tx, 200)
+        self.assertEqual(res_tx["status"], "ok")
+        self.assertEqual(res_tx["series"]["kind"], "decomposition")
+        self.assertIn("seasonal", res_tx["series"]["points"][0])
+        self.assertIn("trend", res_tx["series"]["points"][0])
+
+        # 2) Pairwise Distance task (DTW + SBD + SMETS)
+        st_pw, res_pw = self._post_json(
+            "/api/run",
+            {
+                "task": "pairwise_distance",
+                "dataset_id": "pw-dtw-shift",
+                "algorithm_id": "pw-dtw",
+                "params": {},
+            },
+        )
+        self.assertEqual(st_pw, 200)
+        self.assertEqual(res_pw["status"], "ok")
+        self.assertEqual(res_pw["series"]["kind"], "dtw_alignment")
+        self.assertGreater(len(res_pw["series"]["path"]), 10)
+
+        st_smets, res_smets = self._post_json(
+            "/api/run",
+            {
+                "task": "pairwise_distance",
+                "dataset_id": "pw-smets-mts",
+                "algorithm_id": "pw-smets",
+                "params": {"p_norm": 2, "uts_metric": "linear"},
+            },
+        )
+        self.assertEqual(st_smets, 200)
+        self.assertEqual(res_smets["series"]["kind"], "smets_breakdown")
+
+        # 3) Change-Point segmentation chart payload (Lec 5 SquareTrend + MLEBinSeg)
+        st_cp, res_cp = self._post_json(
+            "/api/run",
+            {
+                "task": "anomaly_detection",
+                "dataset_id": "lec5-square-trend",
+                "algorithm_id": "registered-anomaly_detection-MLEBinSeg",
+                "params": {"beta": 40},
+            },
+        )
+        self.assertEqual(st_cp, 200)
+        self.assertEqual(res_cp["series"]["kind"], "changepoint")
+        self.assertEqual(res_cp["series"]["change_points"], [42, 84, 126, 168, 210, 252, 294])
+
+        # 4) Clustering waveform grid payload (Lec 4 3-shape dataset)
+        st_cl, res_cl = self._post_json(
+            "/api/run",
+            {
+                "task": "clustering",
+                "dataset_id": "lec4-kshape-shapes",
+                "algorithm_id": "ts-kmeans",
+                "params": {"n_clusters": 3},
+            },
+        )
+        self.assertEqual(st_cl, 200)
+        self.assertEqual(res_cl["series"]["kind"], "clustering")
+        self.assertEqual(len(res_cl["series"]["waveforms"]), 12)
+        self.assertAlmostEqual(res_cl["metrics"]["ARI"], 1.0, places=3)
 
 
 if __name__ == "__main__":

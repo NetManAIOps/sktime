@@ -1,0 +1,7 @@
+Graph Nodes:
+Traffic;Queue;Latency;Tickets
+
+Graph Edges:
+1. Traffic[t-2] --> Queue[t]
+2. Queue[t-2] --> Latency[t]
+3. Latency[t-2] --> Tickets[t]

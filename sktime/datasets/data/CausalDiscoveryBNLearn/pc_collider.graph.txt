@@ -1,0 +1,6 @@
+Graph Nodes:
+AdSpend;Weather;Demand
+
+Graph Edges:
+1. AdSpend --> Demand
+2. Weather --> Demand

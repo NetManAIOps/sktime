@@ -1,344 +1,3 @@
-const COURSE_PRESETS = [
-  // Lecture 2: Preprocessing & Fitting
-  {
-    id: "lec2-preprocessing",
-    group: "Lec 2 · Preprocessing & Fitting",
-    label: "Lec 2 · Log + Detrend + Naive",
-    quick: true,
-    task: "forecasting",
-    dataset: "airline",
-    algorithm: "naive-seasonal-last",
-    preprocessors: [
-      "registered-preprocessor-LogTransformer",
-      "registered-preprocessor-Detrender",
-    ],
-    params: { horizon: 12, seasonal_period: 12 },
-  },
-  {
-    id: "lec2-poly-fitting",
-    group: "Lec 2 · Preprocessing & Fitting",
-    label: "Lec 2 · Polynomial Trend Fitting",
-    task: "forecasting",
-    dataset: "airline",
-    algorithm: "registered-forecasting-PolynomialTrendForecaster",
-    fallbackAlgorithm: "naive-seasonal-last",
-    params: { horizon: 12, degree: 2 },
-  },
-  {
-    id: "lec2-smoothing",
-    group: "Lec 2 · Preprocessing & Fitting",
-    label: "Lec 2 · Moving Average Smoothing",
-    task: "forecasting",
-    dataset: "airline",
-    algorithm: "naive-seasonal-last",
-    preprocessors: ["registered-preprocessor-MovingAverageTransformer"],
-    params: { horizon: 12, seasonal_period: 12 },
-  },
-  // Lecture 3: Distances
-  {
-    id: "lec3-distances",
-    group: "Lec 3 · Time-Series Distances",
-    label: "Lec 3 · DTW / SBD / Euclidean",
-    quick: true,
-    tool: "dist",
-    task: "classification",
-    dataset: "unit-test",
-    algorithm: "summary-random-forest",
-    distanceMetrics: ["euclidean", "dtw", "sbd"],
-    maxInstances: 10,
-  },
-  // Lecture 4: Clustering
-  {
-    id: "lec4-clustering",
-    group: "Lec 4 · Clustering",
-    label: "Lec 4 · TimeSeriesKMeans",
-    quick: true,
-    task: "clustering",
-    dataset: "unit-test-cl",
-    algorithm: "ts-kmeans",
-    params: { n_clusters: 2, random_state: 42 },
-  },
-  {
-    id: "lec4-kshape",
-    group: "Lec 4 · Clustering",
-    label: "Lec 4 · k-Shape (TimeSeriesKShapes)",
-    task: "clustering",
-    dataset: "unit-test-cl",
-    algorithm: "registered-clustering-TimeSeriesKShapes",
-    fallbackAlgorithm: "ts-kmeans",
-    params: { n_clusters: 2, max_iter: 30, n_init: 1, random_state: 42 },
-  },
-  // Lecture 5: Change-Point & Segmentation
-  {
-    id: "lec5-changepoint",
-    group: "Lec 5 · Change-Point & Segmentation",
-    label: "Lec 5 · ClaSP Change-Point",
-    quick: true,
-    task: "anomaly_detection",
-    dataset: "yahoo",
-    algorithm: "registered-anomaly_detection-ClaSPSegmentation",
-    fallbackAlgorithm: "threshold-detector",
-    params: { period_length: 24, n_cps: 3 },
-  },
-  {
-    id: "lec5-mle-binseg",
-    group: "Lec 5 · Change-Point & Segmentation",
-    label: "Lec 5 · MLE Binary Segmentation",
-    task: "anomaly_detection",
-    dataset: "yahoo",
-    algorithm: "registered-anomaly_detection-MLEBinSeg",
-    fallbackAlgorithm: "threshold-detector",
-    params: { beta: 40 },
-  },
-  {
-    id: "lec5-opt-part",
-    group: "Lec 5 · Change-Point & Segmentation",
-    label: "Lec 5 · Optimal Partitioning",
-    task: "anomaly_detection",
-    dataset: "yahoo",
-    algorithm: "registered-anomaly_detection-OptimalPartitioning",
-    fallbackAlgorithm: "threshold-detector",
-    params: { beta: 40 },
-  },
-  // Lecture 6: Classification
-  {
-    id: "lec6-classification",
-    group: "Lec 6 · Classification",
-    label: "Lec 6 · 1-NN DTW Classifier",
-    quick: true,
-    task: "classification",
-    dataset: "unit-test",
-    algorithm: "registered-classification-KNeighborsTimeSeriesClassifier",
-    fallbackAlgorithm: "summary-random-forest",
-    params: { n_neighbors: 1, distance: "dtw" },
-  },
-  {
-    id: "lec6-tsf",
-    group: "Lec 6 · Classification",
-    label: "Lec 6 · TimeSeriesForest",
-    task: "classification",
-    dataset: "unit-test",
-    algorithm: "registered-classification-TimeSeriesForestClassifier",
-    fallbackAlgorithm: "summary-random-forest",
-    params: { n_estimators: 25, min_interval: 3, random_state: 42 },
-  },
-  {
-    id: "lec6-drcif",
-    group: "Lec 6 · Classification",
-    label: "Lec 6 · DrCIF",
-    task: "classification",
-    dataset: "unit-test",
-    algorithm: "registered-classification-DrCIF",
-    fallbackAlgorithm: "summary-random-forest",
-    params: { n_estimators: 3, n_intervals: 3, min_interval: 4, random_state: 42 },
-  },
-  {
-    id: "lec6-summary",
-    group: "Lec 6 · Classification",
-    label: "Lec 6 · SummaryClassifier (RF)",
-    task: "classification",
-    dataset: "unit-test",
-    algorithm: "summary-random-forest",
-    params: { n_estimators: 25, random_state: 42 },
-  },
-  // Lecture 7: Forecasting (Statistical & Deep Learning)
-  {
-    id: "lec7-forecasting",
-    group: "Lec 7 · Forecasting",
-    label: "Lec 7 · Polynomial Trend",
-    quick: true,
-    task: "forecasting",
-    dataset: "airline",
-    algorithm: "registered-forecasting-PolynomialTrendForecaster",
-    fallbackAlgorithm: "naive-seasonal-last",
-    params: { horizon: 12, degree: 2 },
-  },
-  {
-    id: "lec7-stl",
-    group: "Lec 7 · Forecasting",
-    label: "Lec 7 · STL Forecaster",
-    task: "forecasting",
-    dataset: "airline",
-    algorithm: "registered-forecasting-STLForecaster",
-    fallbackAlgorithm: "naive-seasonal-last",
-    params: { horizon: 12, sp: 12 },
-  },
-  {
-    id: "lec7-arima",
-    group: "Lec 7 · Forecasting",
-    label: "Lec 7 · StatsModels ARIMA",
-    task: "forecasting",
-    dataset: "airline",
-    algorithm: "registered-forecasting-StatsModelsARIMA",
-    fallbackAlgorithm: "naive-seasonal-last",
-    params: { horizon: 12 },
-  },
-  {
-    id: "lec7-ets",
-    group: "Lec 7 · Forecasting",
-    label: "Lec 7 · Exponential Smoothing",
-    task: "forecasting",
-    dataset: "airline",
-    algorithm: "registered-forecasting-ExponentialSmoothing",
-    fallbackAlgorithm: "naive-seasonal-last",
-    params: { horizon: 12, sp: 12, trend: "add", seasonal: "mul" },
-  },
-  {
-    id: "lec7-theta",
-    group: "Lec 7 · Forecasting",
-    label: "Lec 7 · Theta Forecaster",
-    task: "forecasting",
-    dataset: "airline",
-    algorithm: "registered-forecasting-ThetaForecaster",
-    fallbackAlgorithm: "naive-seasonal-last",
-    params: { horizon: 12, sp: 12 },
-  },
-  {
-    id: "lec7-ltsf-linear",
-    group: "Lec 7 · Forecasting",
-    label: "Lec 7 · LTSF-Linear (PyTorch)",
-    task: "forecasting",
-    dataset: "airline",
-    algorithm: "registered-forecasting-LTSFLinearForecaster",
-    fallbackAlgorithm: "naive-seasonal-last",
-    params: { horizon: 12, seq_len: 24, pred_len: 12, num_epochs: 15, batch_size: 8 },
-  },
-  {
-    id: "lec7-ltsf-dlinear",
-    group: "Lec 7 · Forecasting",
-    label: "Lec 7 · LTSF-DLinear (PyTorch)",
-    task: "forecasting",
-    dataset: "airline",
-    algorithm: "registered-forecasting-LTSFDLinearForecaster",
-    fallbackAlgorithm: "naive-seasonal-last",
-    params: { horizon: 12, seq_len: 24, pred_len: 12, num_epochs: 15, batch_size: 8 },
-  },
-  {
-    id: "lec7-ltsf-transformer",
-    group: "Lec 7 · Forecasting",
-    label: "Lec 7 · LTSF-Transformer (PyTorch)",
-    task: "forecasting",
-    dataset: "airline",
-    algorithm: "registered-forecasting-LTSFTransformerForecaster",
-    fallbackAlgorithm: "naive-seasonal-last",
-    params: {
-      horizon: 12,
-      seq_len: 24,
-      context_len: 12,
-      pred_len: 12,
-      d_model: 64,
-      n_heads: 4,
-      d_ff: 128,
-      e_layers: 2,
-      d_layers: 1,
-      num_epochs: 10,
-      batch_size: 8,
-    },
-  },
-  {
-    id: "lec7-dlinear",
-    group: "Lec 7 · Forecasting",
-    label: "Lec 7 · TSLib DLinear (PyTorch)",
-    task: "forecasting",
-    dataset: "airline",
-    algorithm: "registered-forecasting-DLinearForecaster",
-    fallbackAlgorithm: "naive-seasonal-last",
-    params: { horizon: 12, seq_len: 36, pred_len: 12, num_epochs: 5, batch_size: 16 },
-  },
-  // Lecture 8: Anomaly Detection
-  {
-    id: "lec8-anomaly",
-    group: "Lec 8 · Anomaly Detection",
-    label: "Lec 8 · ThresholdDetector",
-    quick: true,
-    task: "anomaly_detection",
-    dataset: "yahoo",
-    algorithm: "threshold-detector",
-    params: { threshold: 2.5, window: 24 },
-  },
-  {
-    id: "lec8-subpca",
-    group: "Lec 8 · Anomaly Detection",
-    label: "Lec 8 · SubPCA (Subspace)",
-    task: "anomaly_detection",
-    dataset: "yahoo",
-    algorithm: "registered-anomaly_detection-SubPCA",
-    fallbackAlgorithm: "threshold-detector",
-    params: { win_len: 16, seed: 42 },
-  },
-  {
-    id: "lec8-iforest",
-    group: "Lec 8 · Anomaly Detection",
-    label: "Lec 8 · IForest (Windowed)",
-    task: "anomaly_detection",
-    dataset: "yahoo",
-    algorithm: "registered-anomaly_detection-IForest",
-    fallbackAlgorithm: "threshold-detector",
-    params: { win_len: 16, n_estimators: 50, contamination: 0.1, seed: 42 },
-  },
-  {
-    id: "lec8-fits",
-    group: "Lec 8 · Anomaly Detection",
-    label: "Lec 8 · FITS (PyTorch AD)",
-    task: "anomaly_detection",
-    dataset: "yahoo",
-    algorithm: "registered-anomaly_detection-FITS",
-    fallbackAlgorithm: "threshold-detector",
-    params: { win_len: 32, downsample_rate: 2, cut_freq: 8, epochs: 5, batch_size: 64, seed: 42 },
-  },
-  {
-    id: "lec8-ecod",
-    group: "Lec 8 · Anomaly Detection",
-    label: "Lec 8 · ECOD (PyOD)",
-    task: "anomaly_detection",
-    dataset: "yahoo",
-    algorithm: "registered-anomaly_detection-ECOD",
-    fallbackAlgorithm: "threshold-detector",
-    params: { contamination: 0.05 },
-  },
-  // Lecture 9: Causal Discovery
-  {
-    id: "lec9-causal",
-    group: "Lec 9 · Causal Discovery",
-    label: "Lec 9 · NOTEARS (Sachs)",
-    quick: true,
-    task: "causal",
-    dataset: "causal-sachs",
-    algorithm: "causal-notears",
-    params: { max_samples: 1000 },
-  },
-  {
-    id: "lec9-pc",
-    group: "Lec 9 · Causal Discovery",
-    label: "Lec 9 · PC Algorithm",
-    task: "causal",
-    dataset: "causal-sachs",
-    algorithm: "causal-pc",
-    fallbackAlgorithm: "causal-notears",
-    params: { max_samples: 1000 },
-  },
-  {
-    id: "lec9-ges",
-    group: "Lec 9 · Causal Discovery",
-    label: "Lec 9 · GES Algorithm",
-    task: "causal",
-    dataset: "causal-sachs",
-    algorithm: "causal-ges",
-    fallbackAlgorithm: "causal-notears",
-    params: { max_samples: 1000 },
-  },
-  {
-    id: "lec9-pcmci",
-    group: "Lec 9 · Causal Discovery",
-    label: "Lec 9 · PCMCI (Lagged)",
-    task: "causal",
-    dataset: "causal-sachs",
-    algorithm: "causal-pcmci",
-    fallbackAlgorithm: "causal-notears",
-    params: { max_samples: 500 },
-  },
-];
-
 const COMPARE_PALETTE = [
   "#ff6f00",
   "#1565c0",
@@ -369,7 +28,7 @@ const state = {
   lastRunId: null,
   view: { start: 0, length: 0 },
   viewKey: null,
-  activePreset: null,
+  extraParamOverrides: {},
   currentCode: "",
   previousCode: null,
   previewTimer: null,
@@ -393,22 +52,17 @@ async function init() {
   }
   state.catalog = await response.json();
   updateCatalogPill();
-  renderPresets();
   renderCatalog();
   renderTools();
   await refreshModels();
   window.scrollTo(0, 0);
   setTimeout(() => window.scrollTo(0, 0), 0);
   bindEvents();
-  const { shouldAutorun, activePresetObj } = applyUrlParams();
+  const { shouldAutorun } = applyUrlParams();
   updateCompareControls();
   await fetchCodePreview({ highlightDiff: false });
   if (shouldAutorun) {
-    if (activePresetObj?.tool === "dist") {
-      await runDistancePreset(activePresetObj);
-    } else {
-      await runExperiment();
-    }
+    await runExperiment();
   } else {
     setStatus("Ready");
   }
@@ -521,8 +175,8 @@ function bindEvents() {
   });
   ["taskSelect", "sourceSelect", "datasetSelect", "preprocessorSelect", "algorithmSelect"].forEach((id) => {
     el(id).addEventListener("change", () => {
-      if (id !== "preprocessorSelect") {
-        setActivePreset(null);
+      if (id === "taskSelect" || id === "algorithmSelect") {
+        state.extraParamOverrides = {};
       }
       if (id === "taskSelect") el("algoSearch").value = "";
       if (id === "taskSelect" || id === "sourceSelect" || id === "algorithmSelect") {
@@ -589,19 +243,6 @@ function bindEvents() {
     scheduleCodePreview();
   });
 
-  el("presetChips").addEventListener("click", (event) => {
-    const button = event.target.closest("[data-preset]");
-    if (!button) return;
-    applyPreset(button.dataset.preset, { preview: true, run: true });
-  });
-
-  if (el("presetSelect")) {
-    el("presetSelect").addEventListener("change", () => {
-      const id = el("presetSelect").value;
-      if (id) applyPreset(id, { preview: true, run: true });
-    });
-  }
-
   el("copyCodeButton").addEventListener("click", copyCurrentCode);
   el("downloadIpynbButton").addEventListener("click", downloadNotebook);
 
@@ -640,72 +281,6 @@ function bindEvents() {
   });
 }
 
-function renderPresets() {
-  const select = el("presetSelect");
-  if (select) {
-    const groups = new Map();
-    COURSE_PRESETS.forEach((preset) => {
-      const group = preset.group || "Presets";
-      if (!groups.has(group)) groups.set(group, []);
-      groups.get(group).push(preset);
-    });
-    select.innerHTML =
-      `<option value="">— Select any lecture algorithm preset (auto-runs) —</option>` +
-      [...groups.entries()]
-        .map(
-          ([group, items]) =>
-            `<optgroup label="${escapeHtml(group)}">${items
-              .map((p) => `<option value="${escapeHtml(p.id)}">${escapeHtml(p.label)}</option>`)
-              .join("")}</optgroup>`
-        )
-        .join("");
-  }
-  const wrap = el("presetChips");
-  if (!wrap) return;
-  wrap.innerHTML = COURSE_PRESETS.filter((preset) => preset.quick)
-    .map(
-      (preset) =>
-        `<button type="button" class="preset-chip" data-preset="${escapeHtml(preset.id)}">${escapeHtml(preset.label)}</button>`
-    )
-    .join("");
-}
-
-function setActivePreset(presetId) {
-  state.activePreset = presetId || null;
-  document.querySelectorAll(".preset-chip").forEach((chip) => {
-    chip.classList.toggle("active", chip.dataset.preset === state.activePreset);
-  });
-  if (el("presetSelect")) {
-    el("presetSelect").value = state.activePreset || "";
-  }
-}
-
-async function runDistancePreset(preset) {
-  const select = el("distanceSelect");
-  if (select && Array.isArray(preset.distanceMetrics)) {
-    const wanted = new Set(preset.distanceMetrics);
-    [...select.options].forEach((opt) => {
-      opt.selected = wanted.has(opt.value);
-    });
-  }
-  if (el("distMaxInstances") && preset.maxInstances) {
-    el("distMaxInstances").value = String(preset.maxInstances);
-  }
-  if (el("toolsPanel")) el("toolsPanel").open = true;
-  await computeDistances();
-}
-
-function resolveEnabledAlgorithm(primaryId, fallbackId = null) {
-  const algos = state.catalog?.algorithms || [];
-  const primary = algos.find((a) => a.id === primaryId && a.enabled);
-  if (primary) return primary;
-  if (fallbackId) {
-    const fallback = algos.find((a) => a.id === fallbackId && a.enabled);
-    if (fallback) return fallback;
-  }
-  return null;
-}
-
 function escapeSelectorValue(value) {
   if (typeof CSS !== "undefined" && typeof CSS.escape === "function") {
     return CSS.escape(value);
@@ -715,102 +290,52 @@ function escapeSelectorValue(value) {
 
 function applyParamValues(paramMap) {
   if (!paramMap || typeof paramMap !== "object") return;
+  const unmatched = {};
   Object.entries(paramMap).forEach(([key, value]) => {
     const escaped = escapeSelectorValue(key);
     const target =
       document.querySelector(`[data-param="${escaped}"]`) ||
       document.querySelector(`[data-extra="${escaped}"]`) ||
       document.querySelector(`[data-eval="${escaped}"]`);
-    if (!target) return;
-    target.value = value === null || value === undefined ? "" : String(value);
+    if (!target) {
+      unmatched[key] = value;
+      return;
+    }
+    const strVal =
+      Array.isArray(value)
+        ? value.join(",")
+        : value === null || value === undefined
+        ? ""
+        : String(value);
+    target.value = strVal;
   });
+  state.extraParamOverrides = { ...state.extraParamOverrides, ...unmatched };
 }
 
-function applyPreset(presetId, { preview = true, run = false } = {}) {
-  const preset = COURSE_PRESETS.find((item) => item.id === presetId);
-  if (!preset) return null;
-
-  setActivePreset(preset.id);
-  el("algoSearch").value = "";
-  if (el("detectorSubtypeSelect")) el("detectorSubtypeSelect").value = "all";
-  el("sourceSelect").value = "all";
-
-  if ([...el("taskSelect").options].some((opt) => opt.value === preset.task)) {
-    el("taskSelect").value = preset.task;
+function parseJsonQueryParam(raw) {
+  if (!raw) return null;
+  try {
+    return JSON.parse(raw);
+  } catch (_err) {
+    return null;
   }
-
-  renderPreprocessorOptions();
-  renderModelOptions();
-
-  const resolvedAlgo = resolveEnabledAlgorithm(preset.algorithm, preset.fallbackAlgorithm);
-  if (resolvedAlgo?.legacy && el("showLegacyToggle")) {
-    el("showLegacyToggle").checked = true;
-  }
-
-  refreshOptions();
-  if (resolvedAlgo && [...el("algorithmSelect").options].some((opt) => opt.value === resolvedAlgo.id && !opt.disabled)) {
-    el("algorithmSelect").value = resolvedAlgo.id;
-    refreshOptions();
-  }
-
-  const datasetTarget = preset.dataset;
-  if (datasetTarget && [...el("datasetSelect").options].some((opt) => opt.value === datasetTarget)) {
-    el("datasetSelect").value = datasetTarget;
-  } else if (
-    preset.fallbackDataset &&
-    [...el("datasetSelect").options].some((opt) => opt.value === preset.fallbackDataset)
-  ) {
-    el("datasetSelect").value = preset.fallbackDataset;
-  }
-
-  state.chain = [];
-  if (Array.isArray(preset.preprocessors)) {
-    preset.preprocessors.forEach((pid) => {
-      const entry = chainEntry(pid);
-      if (entry && entry.enabled) {
-        state.chain.push({ id: entry.id, params: { ...(entry.params || {}) } });
-      }
-    });
-  }
-  renderChain();
-  renderParams();
-  if (preset.params) {
-    applyParamValues(preset.params);
-  }
-  renderPipeline();
-  checkCompareContextWarning();
-  if (preview) {
-    scheduleCodePreview(true);
-  }
-  if (run) {
-    if (preset.tool === "dist") {
-      runDistancePreset(preset);
-    } else {
-      runExperiment();
-    }
-  }
-  return preset;
 }
 
 function applyUrlParams() {
   const qs = new URLSearchParams(window.location.search);
-  const presetId = qs.get("preset");
   const task = qs.get("task");
   const dataset = qs.get("dataset");
   const algorithm = qs.get("algorithm");
   const pre = qs.get("pre");
+  const preprocessorsRaw = qs.get("preprocessors");
+  const paramsRaw = qs.get("params");
+  const evalParamsRaw = qs.get("eval_params");
   const autorun = qs.get("autorun");
 
-  let activePresetObj = null;
-  if (presetId) {
-    activePresetObj = applyPreset(presetId, { preview: false, run: false });
-  } else if (!task && !dataset && !algorithm) {
-    // Default initial experience: load Lec 7 Forecasting preset so Studio is never blank.
-    activePresetObj = applyPreset("lec7-forecasting", { preview: false, run: false });
-  }
-
+  state.extraParamOverrides = {};
   let algorithmOrTaskChanged = false;
   let customOverride = false;
+
   if (task && [...el("taskSelect").options].some((opt) => opt.value === task)) {
     el("taskSelect").value = task;
     el("algoSearch").value = "";
@@ -855,7 +380,20 @@ function applyUrlParams() {
     }
   }
 
-  if (pre !== null) {
+  const parsedPre = parseJsonQueryParam(preprocessorsRaw);
+  if (Array.isArray(parsedPre)) {
+    state.chain = [];
+    parsedPre.forEach((step) => {
+      const pid = typeof step === "string" ? step : step?.id;
+      const pparams = typeof step === "object" && step?.params ? step.params : {};
+      const entry = chainEntry(pid);
+      if (entry && entry.enabled) {
+        state.chain.push({ id: entry.id, params: { ...(entry.params || {}), ...pparams } });
+      }
+    });
+    renderChain();
+    customOverride = true;
+  } else if (pre !== null) {
     const ids = pre
       .split(",")
       .map((s) => s.trim())
@@ -871,16 +409,28 @@ function applyUrlParams() {
     customOverride = true;
   }
 
+  if (algorithmOrTaskChanged || customOverride) {
+    renderParams();
+  }
+
+  const parsedParams = parseJsonQueryParam(paramsRaw);
+  if (parsedParams && typeof parsedParams === "object") {
+    applyParamValues(parsedParams);
+    customOverride = true;
+  }
+  const parsedEval = parseJsonQueryParam(evalParamsRaw);
+  if (parsedEval && typeof parsedEval === "object") {
+    applyParamValues(parsedEval);
+    customOverride = true;
+  }
+
   if (customOverride) {
-    if (!presetId) setActivePreset(null);
-    if (algorithmOrTaskChanged) renderParams();
     renderPipeline();
   }
 
-  // Auto-run by default so students immediately see a live chart and Python code
-  // unless explicitly disabled with ?autorun=0.
+  // Always auto-run on deep links or default open unless explicitly ?autorun=0
   const shouldAutorun = autorun !== "0" && autorun !== "false";
-  return { shouldAutorun, activePresetObj };
+  return { shouldAutorun };
 }
 
 function renderCatalog() {
@@ -1084,17 +634,26 @@ function collectEvalParams() {
 }
 
 function collectParams() {
-  const params = {};
+  const params = { ...(state.extraParamOverrides || {}) };
   document.querySelectorAll("[data-param]").forEach((input) => {
     if (input.value === "") return;
     const num = Number(input.value);
     if (!Number.isNaN(num)) params[input.dataset.param] = num;
   });
   document.querySelectorAll("[data-extra]").forEach((input) => {
-    if (input.value === input.dataset.default) return;
     if (input.dataset.type === "bool") {
-      params[input.dataset.extra] = input.value === "true";
+      if (input.value !== input.dataset.default) {
+        params[input.dataset.extra] = input.value === "true";
+      }
+    } else if (input.dataset.type === "str") {
+      const trimmed = input.value.trim();
+      if (trimmed !== "") {
+        params[input.dataset.extra] = trimmed;
+      } else if (input.dataset.default !== "") {
+        params[input.dataset.extra] = null;
+      }
     } else {
+      if (input.value === input.dataset.default) return;
       const parsed = parseLoose(input.value);
       if (parsed !== undefined) params[input.dataset.extra] = parsed;
     }
@@ -1377,7 +936,6 @@ function registerDatasetInCatalog(dataset) {
     });
 
   const taskChanged = el("taskSelect").value !== dataset.task;
-  setActivePreset(null);
   el("taskSelect").value = dataset.task;
   el("sourceSelect").value = "all";
   if (taskChanged) {
@@ -2098,6 +1656,71 @@ function renderChart() {
     drawCausalGraph(ctx, series, w, h);
     return;
   }
+  if (series.kind === "changepoint") {
+    toggleChartControls(false);
+    drawChangePointChart(ctx, series, w, h);
+    return;
+  }
+  if (series.kind === "transform_compare") {
+    toggleChartControls(false);
+    drawTransformCompare(ctx, series, w, h);
+    return;
+  }
+  if (series.kind === "transform_overlay") {
+    toggleChartControls(false);
+    drawTransformOverlay(ctx, series, w, h);
+    return;
+  }
+  if (series.kind === "decomposition") {
+    toggleChartControls(false);
+    drawDecomposition(ctx, series, w, h);
+    return;
+  }
+  if (series.kind === "fitting") {
+    toggleChartControls(false);
+    drawFitting(ctx, series, w, h);
+    return;
+  }
+  if (series.kind === "spectrum") {
+    toggleChartControls(false);
+    drawSpectrum(ctx, series, w, h);
+    return;
+  }
+  if (series.kind === "acf") {
+    toggleChartControls(false);
+    drawAcfChart(ctx, series, w, h);
+    return;
+  }
+  if (series.kind === "dtw_alignment") {
+    toggleChartControls(false);
+    drawDtwAlignment(ctx, series, w, h);
+    return;
+  }
+  if (series.kind === "sbd_ncc") {
+    toggleChartControls(false);
+    drawSbdNcc(ctx, series, w, h);
+    return;
+  }
+  if (series.kind === "sax_segments") {
+    toggleChartControls(false);
+    drawSaxSegments(ctx, series, w, h);
+    return;
+  }
+  if (series.kind === "pair_series") {
+    toggleChartControls(false);
+    drawPairSeries(ctx, series, w, h);
+    return;
+  }
+  if (series.kind === "pair_smoothing") {
+    toggleChartControls(false);
+    drawPairSmoothing(ctx, series, w, h);
+    return;
+  }
+  if (series.kind === "smets_breakdown") {
+    toggleChartControls(false);
+    drawSmetsBreakdown(ctx, series, w, h);
+    return;
+  }
   if (!series.points || series.points.length === 0) {
     drawLabel(ctx, "Run an experiment to render a chart.", 30, 50);
     toggleChartControls(false);
@@ -2110,7 +1733,7 @@ function renderChart() {
   }
   if (series.kind === "clustering") {
     toggleChartControls(false);
-    drawClustering(ctx, series.points, w, h);
+    drawClustering(ctx, series, w, h);
     return;
   }
   toggleChartControls(true);
@@ -2143,11 +1766,17 @@ function ensureView(series) {
   let start = 0;
   let length = total;
   if (series.kind === "forecast") {
-    const cw = Number(state.result.spec?.params?.context_window) || meta.context_window || 36;
-    const hz = meta.horizon || 1;
-    length = Math.min(total, cw + hz);
-    const testStart = meta.test_start ?? total;
-    start = Math.max(0, Math.min(testStart - cw, total - length));
+    const rawCw = state.result.spec?.params?.context_window ?? meta.context_window;
+    const cw = rawCw === undefined || rawCw === null || rawCw === "" ? 0 : Number(rawCw);
+    if (cw <= 0) {
+      start = 0;
+      length = total;
+    } else {
+      const hz = meta.horizon || 1;
+      length = Math.min(total, cw + hz);
+      const testStart = meta.test_start ?? total;
+      start = Math.max(0, Math.min(testStart - cw, total - length));
+    }
   } else {
     length = Math.min(total, 600);
     const firstHit = series.points.findIndex((p) => p.predicted_anomaly);
@@ -2335,6 +1964,7 @@ function drawAnomalyOverlay(ctx, baseSlice, runs, startIdx, w, h) {
 function drawCausalGraph(ctx, series, w, h) {
   const nodes = series.nodes || [];
   const edges = series.edges || [];
+  const missed = series.missed_edges || [];
   if (nodes.length === 0) {
     drawLabel(ctx, "No causal graph nodes available.", 30, 50);
     return;
@@ -2342,55 +1972,74 @@ function drawCausalGraph(ctx, series, w, h) {
   const legendH = drawLegend(
     ctx,
     [
-      ["in true graph", "#2e7d32"],
-      ["discovered edge", "#ff6f00"],
-      ["undirected", "#1565c0"],
+      ["correct", "#2e7d32"],
+      ["ambiguous / undirected", "#ff8f00"],
+      ["discovered / FP", "#c62828"],
+      ["missed true edge", "#8c8c8c"],
     ],
     w
   );
-  const cx = w / 2;
-  const cy = legendH + (h - legendH) / 2;
-  const radius = Math.max(54, Math.min(w, h - legendH) * 0.36);
-  const nodeR = nodes.length > 12 ? 14 : 18;
   const pos = new Map();
+  const isLagged = series.layout === "lagged";
+  const boxW = isLagged ? 96 : 0;
+  const boxH = 26;
+  const nodeR = nodes.length > 12 ? 14 : 20;
 
-  nodes.forEach((name, idx) => {
-    const angle = -Math.PI / 2 + (idx / nodes.length) * Math.PI * 2;
-    pos.set(String(name), {
-      x: cx + Math.cos(angle) * radius,
-      y: cy + Math.sin(angle) * radius,
+  if (isLagged) {
+    const leftNodes = nodes.filter((n) => String(n).includes("[t-"));
+    const rightNodes = nodes.filter((n) => !String(n).includes("[t-"));
+    const lx = w * 0.24;
+    const rx = w * 0.76;
+    const topY = legendH + 26;
+    const availH = Math.max(80, h - topY - 24);
+    leftNodes.forEach((name, idx) => {
+      const y = topY + ((idx + 0.5) / Math.max(leftNodes.length, 1)) * availH;
+      pos.set(String(name), { x: lx, y });
     });
-  });
+    rightNodes.forEach((name, idx) => {
+      const y = topY + ((idx + 0.5) / Math.max(rightNodes.length, 1)) * availH;
+      pos.set(String(name), { x: rx, y });
+    });
+  } else {
+    const cx = w / 2;
+    const cy = legendH + (h - legendH) / 2;
+    const radius = Math.max(58, Math.min(w, h - legendH) * 0.36);
+    nodes.forEach((name, idx) => {
+      const angle = -Math.PI / 2 + (idx / nodes.length) * Math.PI * 2;
+      pos.set(String(name), {
+        x: cx + Math.cos(angle) * radius,
+        y: cy + Math.sin(angle) * radius,
+      });
+    });
+  }
 
-  edges.forEach((edge) => {
+  const drawArrowEdge = (edge, color, dashed = false) => {
     const p1 = pos.get(String(edge.source));
     const p2 = pos.get(String(edge.target));
     if (!p1 || !p2) return;
     const dx = p2.x - p1.x;
     const dy = p2.y - p1.y;
     const dist = Math.hypot(dx, dy) || 1;
-    const sx = p1.x + (dx / dist) * nodeR;
-    const sy = p1.y + (dy / dist) * nodeR;
-    const ex = p2.x - (dx / dist) * (nodeR + 4);
-    const ey = p2.y - (dy / dist) * (nodeR + 4);
+    const offStart = isLagged ? boxW / 2 + 2 : nodeR;
+    const offEnd = isLagged ? boxW / 2 + 6 : nodeR + 5;
+    const sx = p1.x + (dx / dist) * offStart;
+    const sy = p1.y + (dy / dist) * (isLagged ? 0 : offStart);
+    const ex = p2.x - (dx / dist) * offEnd;
+    const ey = p2.y - (dy / dist) * (isLagged ? 0 : offEnd);
 
-    const color =
-      edge.type === "undirected"
-        ? "#1565c0"
-        : edge.in_true_graph
-        ? "#2e7d32"
-        : "#ff6f00";
+    ctx.save();
     ctx.strokeStyle = color;
     ctx.fillStyle = color;
-    ctx.lineWidth = edge.in_true_graph ? 2.2 : 1.6;
+    ctx.lineWidth = dashed ? 1.8 : edge.in_true_graph ? 2.4 : 1.8;
+    if (dashed) ctx.setLineDash([6, 4]);
     ctx.beginPath();
     ctx.moveTo(sx, sy);
     ctx.lineTo(ex, ey);
     ctx.stroke();
-
+    ctx.setLineDash([]);
     if (edge.type !== "undirected") {
       const ang = Math.atan2(ey - sy, ex - sx);
-      const head = 7;
+      const head = 8;
       ctx.beginPath();
       ctx.moveTo(ex, ey);
       ctx.lineTo(ex - head * Math.cos(ang - Math.PI / 6), ey - head * Math.sin(ang - Math.PI / 6));
@@ -2398,23 +2047,41 @@ function drawCausalGraph(ctx, series, w, h) {
       ctx.closePath();
       ctx.fill();
     }
+    ctx.restore();
+  };
+
+  missed.forEach((edge) => drawArrowEdge(edge, "#8c8c8c", true));
+  edges.forEach((edge) => {
+    const st = edge.status;
+    const color =
+      st === "correct" || (!st && edge.in_true_graph && edge.type !== "undirected")
+        ? "#2e7d32"
+        : st === "ambiguous" || edge.type === "undirected"
+        ? "#ff8f00"
+        : "#c62828";
+    drawArrowEdge(edge, color, false);
   });
 
   nodes.forEach((name) => {
     const p = pos.get(String(name));
+    if (!p) return;
     ctx.fillStyle = "#ffffff";
     ctx.strokeStyle = "#b84700";
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.arc(p.x, p.y, nodeR, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
-
+    ctx.lineWidth = 1.8;
+    if (isLagged) {
+      ctx.fillRect(p.x - boxW / 2, p.y - boxH / 2, boxW, boxH);
+      ctx.strokeRect(p.x - boxW / 2, p.y - boxH / 2, boxW, boxH);
+    } else {
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, nodeR, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    }
     ctx.fillStyle = "#2b1f17";
     ctx.font = "600 11px system-ui";
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
-    ctx.fillText(truncateLabel(String(name), 7), p.x, p.y);
+    ctx.fillText(truncateLabel(String(name), isLagged ? 13 : 8), p.x, p.y);
   });
   ctx.textAlign = "left";
   ctx.textBaseline = "alphabetic";
@@ -2526,8 +2193,63 @@ function drawAnomalies(ctx, points, min, max, width, height, pad) {
   });
 }
 
-function drawClustering(ctx, points, w, h) {
+function drawClustering(ctx, series, w, h) {
+  const points = series.points || [];
+  const waveforms = series.waveforms || [];
   const clusters = [...new Set(points.map((p) => p.cluster))].sort((a, b) => a - b);
+
+  if (waveforms.length > 0 && clusters.length > 0) {
+    const cols = Math.min(clusters.length, 4);
+    const padX = 16;
+    const topPad = 34;
+    const bottomPad = 24;
+    const gap = 12;
+    const cellW = (w - padX * 2 - gap * (cols - 1)) / cols;
+    const cellH = h - topPad - bottomPad;
+
+    drawLabel(ctx, `Waveforms grouped by predicted cluster (${waveforms.length} series across ${clusters.length} clusters)`, padX, 20);
+    clusters.slice(0, cols).forEach((cid, colIdx) => {
+      const members = waveforms.filter((item) => item.cluster === cid);
+      const color = CLUSTER_PALETTE[colIdx % CLUSTER_PALETTE.length];
+      const x0 = padX + colIdx * (cellW + gap);
+      const y0 = topPad;
+      ctx.fillStyle = "#fffaf5";
+      ctx.strokeStyle = "#ead8c8";
+      ctx.lineWidth = 1;
+      ctx.fillRect(x0, y0, cellW, cellH);
+      ctx.strokeRect(x0, y0, cellW, cellH);
+
+      ctx.fillStyle = color;
+      ctx.font = "600 12px system-ui";
+      ctx.fillText(`Cluster ${cid} (n=${members.length})`, x0 + 8, y0 + 18);
+
+      const allVals = members.flatMap((m) => m.values).filter((v) => typeof v === "number");
+      if (allVals.length === 0) return;
+      const mn = Math.min(...allVals);
+      const mx = Math.max(...allVals);
+      const span = mx - mn || 1;
+      const innerTop = y0 + 26;
+      const innerH = Math.max(20, cellH - 36);
+      const innerW = Math.max(20, cellW - 16);
+
+      members.slice(0, 12).forEach((m) => {
+        ctx.beginPath();
+        ctx.strokeStyle = color;
+        ctx.globalAlpha = members.length > 5 ? 0.45 : 0.85;
+        ctx.lineWidth = 1.6;
+        m.values.forEach((v, idx) => {
+          const px = x0 + 8 + (idx / Math.max(m.values.length - 1, 1)) * innerW;
+          const py = innerTop + innerH - ((v - mn) / span) * innerH;
+          if (idx === 0) ctx.moveTo(px, py);
+          else ctx.lineTo(px, py);
+        });
+        ctx.stroke();
+      });
+      ctx.globalAlpha = 1.0;
+    });
+    return;
+  }
+
   const pad = 38;
   drawAxes(ctx, w, h, pad);
   const barW = Math.max(2, (w - pad * 2) / Math.max(points.length, 1));
@@ -2542,6 +2264,546 @@ function drawClustering(ctx, points, w, h) {
     w
   );
   drawLabel(ctx, "Each bar is a test instance colored by predicted cluster.", pad, h - 12);
+}
+
+// ---------------------------------------------------------------------------
+// 1:1 Course-Matched Renderers (Change-Point, Transform/Decompose, Pairwise)
+// ---------------------------------------------------------------------------
+
+function _plotSubSeries(ctx, xs, ys, x0, y0, pw, ph, color, { dash = false, markers = false, zeroLine = false, fixedMin = null, fixedMax = null } = {}) {
+  const valid = ys.filter((v) => typeof v === "number" && Number.isFinite(v));
+  if (valid.length === 0) return;
+  const mn = fixedMin !== null ? fixedMin : Math.min(...valid);
+  const mx = fixedMax !== null ? fixedMax : Math.max(...valid);
+  const span = mx - mn || 1;
+  ctx.strokeStyle = "#ead8c8";
+  ctx.lineWidth = 1;
+  ctx.strokeRect(x0, y0, pw, ph);
+  if (zeroLine && mn < 0 && mx > 0) {
+    const zy = y0 + ph - ((0 - mn) / span) * ph;
+    ctx.save();
+    ctx.strokeStyle = "#b8a394";
+    ctx.setLineDash([4, 3]);
+    ctx.beginPath();
+    ctx.moveTo(x0, zy);
+    ctx.lineTo(x0 + pw, zy);
+    ctx.stroke();
+    ctx.restore();
+  }
+  ctx.save();
+  ctx.strokeStyle = color;
+  ctx.lineWidth = 1.9;
+  if (dash) ctx.setLineDash([5, 4]);
+  ctx.beginPath();
+  let started = false;
+  ys.forEach((v, idx) => {
+    if (typeof v !== "number" || !Number.isFinite(v)) {
+      started = false;
+      return;
+    }
+    const px = x0 + (idx / Math.max(ys.length - 1, 1)) * pw;
+    const py = y0 + ph - ((v - mn) / span) * ph;
+    if (!started) {
+      ctx.moveTo(px, py);
+      started = true;
+    } else {
+      ctx.lineTo(px, py);
+    }
+  });
+  ctx.stroke();
+  ctx.setLineDash([]);
+  if (markers && ys.length <= 120) {
+    ctx.fillStyle = color;
+    ys.forEach((v, idx) => {
+      if (typeof v !== "number" || !Number.isFinite(v)) return;
+      const px = x0 + (idx / Math.max(ys.length - 1, 1)) * pw;
+      const py = y0 + ph - ((v - mn) / span) * ph;
+      ctx.beginPath();
+      ctx.arc(px, py, 2.7, 0, Math.PI * 2);
+      ctx.fill();
+    });
+  }
+  ctx.restore();
+}
+
+function drawChangePointChart(ctx, series, w, h) {
+  const points = series.points || [];
+  const cps = (series.change_points || []).slice().sort((a, b) => a - b);
+  const trueCps = (series.true_change_points || []).slice().sort((a, b) => a - b);
+  const profile = series.profile || [];
+  const total = series.meta?.total || points.length || 1;
+  const hasProfile = profile.length > 1;
+
+  const legendItems = [
+    ["segments", "#1565c0"],
+    ["detected change point", "#d32f2f"],
+    ...(trueCps.length ? [["true change point", "#2e7d32"]] : []),
+    ...(hasProfile ? [["ClaSP score profile", "#ff6f00"]] : []),
+  ];
+  const legendH = drawLegend(ctx, legendItems, w);
+  const padL = 38;
+  const padR = 18;
+  const pw = w - padL - padR;
+  const topY = legendH + 10;
+  const mainH = hasProfile ? Math.floor((h - topY - 28) * 0.62) : h - topY - 24;
+
+  const vals = points.map((p) => p.value).filter((v) => typeof v === "number");
+  const mn = vals.length ? Math.min(...vals) : 0;
+  const mx = vals.length ? Math.max(...vals) : 1;
+  const span = mx - mn || 1;
+  const toX = (xVal) => padL + (xVal / Math.max(total - 1, 1)) * pw;
+  const toY = (v) => topY + mainH - ((v - mn) / span) * mainH;
+
+  ctx.strokeStyle = "#ead8c8";
+  ctx.lineWidth = 1;
+  ctx.strokeRect(padL, topY, pw, mainH);
+
+  // Colored segments between detected change points
+  const bounds = [0, ...cps, total];
+  for (let s = 0; s < bounds.length - 1; s++) {
+    const lo = bounds[s];
+    const hi = bounds[s + 1];
+    ctx.beginPath();
+    ctx.strokeStyle = COMPARE_PALETTE[s % COMPARE_PALETTE.length];
+    ctx.lineWidth = 1.9;
+    let started = false;
+    for (let i = 0; i < points.length; i++) {
+      const p = points[i];
+      if (p.x < lo || p.x > hi || typeof p.value !== "number") continue;
+      const px = toX(p.x);
+      const py = toY(p.value);
+      if (!started) {
+        ctx.moveTo(px, py);
+        started = true;
+      } else {
+        ctx.lineTo(px, py);
+      }
+    }
+    ctx.stroke();
+  }
+
+  // True change points (green solid subtle line)
+  trueCps.forEach((cp) => {
+    const px = toX(cp);
+    ctx.save();
+    ctx.strokeStyle = "rgba(46, 125, 50, 0.55)";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(px, topY);
+    ctx.lineTo(px, topY + mainH);
+    ctx.stroke();
+    ctx.restore();
+  });
+
+  // Detected change points (red dashed line matching Lec 5 plots)
+  cps.forEach((cp) => {
+    const px = toX(cp);
+    ctx.save();
+    ctx.strokeStyle = "#d32f2f";
+    ctx.lineWidth = 1.8;
+    ctx.setLineDash([6, 4]);
+    ctx.beginPath();
+    ctx.moveTo(px, topY);
+    ctx.lineTo(px, topY + mainH);
+    ctx.stroke();
+    ctx.restore();
+  });
+
+  if (hasProfile) {
+    const pTop = topY + mainH + 16;
+    const pH = Math.max(48, h - pTop - 16);
+    const pVals = profile.map((p) => p.score).filter((v) => typeof v === "number");
+    const pMin = pVals.length ? Math.min(...pVals) : 0;
+    const pMax = pVals.length ? Math.max(...pVals) : 1;
+    const pSpan = pMax - pMin || 1;
+    ctx.strokeStyle = "#ead8c8";
+    ctx.strokeRect(padL, pTop, pw, pH);
+    ctx.beginPath();
+    ctx.strokeStyle = "#ff6f00";
+    ctx.lineWidth = 1.8;
+    let started = false;
+    profile.forEach((pt) => {
+      if (typeof pt.score !== "number") {
+        started = false;
+        return;
+      }
+      const px = toX(pt.x);
+      const py = pTop + pH - ((pt.score - pMin) / pSpan) * pH;
+      if (!started) {
+        ctx.moveTo(px, py);
+        started = true;
+      } else {
+        ctx.lineTo(px, py);
+      }
+    });
+    ctx.stroke();
+    cps.forEach((cp) => {
+      const px = toX(cp);
+      ctx.save();
+      ctx.strokeStyle = "#d32f2f";
+      ctx.setLineDash([5, 4]);
+      ctx.beginPath();
+      ctx.moveTo(px, pTop);
+      ctx.lineTo(px, pTop + pH);
+      ctx.stroke();
+      ctx.restore();
+    });
+    drawLabel(ctx, "ClaSP Profile", padL + 6, pTop + 14);
+  }
+}
+
+function drawTransformCompare(ctx, series, w, h) {
+  const pts = series.points || [];
+  const padL = 40;
+  const padR = 16;
+  const pw = w - padL - padR;
+  const panelH = Math.floor((h - 68) / 2);
+  drawLabel(ctx, "Original Series", padL, 18);
+  _plotSubSeries(ctx, pts.map((p) => p.x), pts.map((p) => p.original), padL, 24, pw, panelH, "#1565c0");
+  const y2 = 24 + panelH + 26;
+  drawLabel(ctx, series.label || "Transformed Series", padL, y2 - 6);
+  _plotSubSeries(ctx, pts.map((p) => p.x), pts.map((p) => p.transformed), padL, y2, pw, panelH, "#ff6f00", { zeroLine: true });
+}
+
+function drawTransformOverlay(ctx, series, w, h) {
+  const pts = series.points || [];
+  const curves = series.curves || [];
+  const legendH = drawLegend(ctx, curves.map((c) => [c.label, c.color]), w);
+  const padL = 40;
+  const padR = 16;
+  const topY = legendH + 12;
+  const pw = w - padL - padR;
+  const ph = h - topY - 20;
+  const allVals = curves.flatMap((c) => pts.map((p) => p[c.key])).filter((v) => typeof v === "number");
+  const mn = Math.min(...allVals);
+  const mx = Math.max(...allVals);
+  curves.forEach((c) => {
+    _plotSubSeries(ctx, pts.map((p) => p.x), pts.map((p) => p[c.key]), padL, topY, pw, ph, c.color, {
+      dash: Boolean(c.dash),
+      fixedMin: mn,
+      fixedMax: mx,
+    });
+  });
+}
+
+function drawDecomposition(ctx, series, w, h) {
+  const pts = series.points || [];
+  const panels = [
+    ["Original", "original", "#1565c0", false],
+    ["Trend", "trend", "#ff6f00", false],
+    ["Seasonal", "seasonal", "#2e7d32", true],
+    ["Residual", "resid", "#7b1fa2", true],
+  ];
+  const padL = 72;
+  const padR = 16;
+  const gap = 10;
+  const topY = 12;
+  const pw = w - padL - padR;
+  const ph = Math.floor((h - topY - 12 - gap * 3) / 4);
+  panels.forEach(([title, key, color, zeroLine], idx) => {
+    const y0 = topY + idx * (ph + gap);
+    drawLabel(ctx, title, 8, y0 + ph / 2 + 4);
+    _plotSubSeries(ctx, pts.map((p) => p.x), pts.map((p) => p[key]), padL, y0, pw, ph, color, { zeroLine });
+  });
+}
+
+function drawFitting(ctx, series, w, h) {
+  const pts = series.points || [];
+  const legendH = drawLegend(ctx, [["Data", "#d32f2f"], ["Fitted", "#1565c0"]], w);
+  const padL = 40;
+  const padR = 16;
+  const topY = legendH + 12;
+  const pw = w - padL - padR;
+  const ph = h - topY - 22;
+  const vals = pts.flatMap((p) => [p.actual, p.fitted]).filter((v) => typeof v === "number");
+  const mn = Math.min(...vals);
+  const mx = Math.max(...vals);
+  _plotSubSeries(ctx, pts.map((p) => p.x), pts.map((p) => p.actual), padL, topY, pw, ph, "#d32f2f", {
+    dash: true,
+    markers: true,
+    fixedMin: mn,
+    fixedMax: mx,
+  });
+  _plotSubSeries(ctx, pts.map((p) => p.x), pts.map((p) => p.fitted), padL, topY, pw, ph, "#1565c0", {
+    fixedMin: mn,
+    fixedMax: mx,
+  });
+}
+
+function drawSpectrum(ctx, series, w, h) {
+  const tPts = series.time_points || [];
+  const fPts = series.freq_points || [];
+  const pad = 28;
+  const gap = 24;
+  const pw = (w - pad * 2 - gap) / 2;
+  const ph = h - 52;
+  drawLabel(ctx, "Time Domain", pad, 20);
+  _plotSubSeries(ctx, tPts.map((p) => p.x), tPts.map((p) => p.value), pad, 28, pw, ph, "#1565c0");
+
+  const x2 = pad + pw + gap;
+  drawLabel(ctx, "Frequency Spectrum (FFT Amplitude)", x2, 20);
+  ctx.strokeStyle = "#ead8c8";
+  ctx.strokeRect(x2, 28, pw, ph);
+  const amps = fPts.map((p) => p.amplitude).filter((v) => typeof v === "number");
+  const mx = Math.max(...amps, 1e-9);
+  ctx.strokeStyle = "#ff6f00";
+  ctx.fillStyle = "#ff6f00";
+  ctx.lineWidth = 1.5;
+  fPts.forEach((pt, idx) => {
+    const px = x2 + (idx / Math.max(fPts.length - 1, 1)) * pw;
+    const py = 28 + ph - ((pt.amplitude || 0) / mx) * (ph - 8);
+    ctx.beginPath();
+    ctx.moveTo(px, 28 + ph);
+    ctx.lineTo(px, py);
+    ctx.stroke();
+    if (fPts.length <= 90) {
+      ctx.beginPath();
+      ctx.arc(px, py, 2.4, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  });
+}
+
+function drawAcfChart(ctx, series, w, h) {
+  const tPts = series.time_points || [];
+  const lags = series.lags || [];
+  const ci = Number(series.ci) || 0.2;
+  const pad = 28;
+  const gap = 24;
+  const pw = (w - pad * 2 - gap) / 2;
+  const ph = h - 52;
+  drawLabel(ctx, "Time Series", pad, 20);
+  _plotSubSeries(ctx, tPts.map((p) => p.x), tPts.map((p) => p.value), pad, 28, pw, ph, "#1565c0");
+
+  const x2 = pad + pw + gap;
+  drawLabel(ctx, "Autocorrelation (ACF ± 95% CI)", x2, 20);
+  ctx.strokeStyle = "#ead8c8";
+  ctx.strokeRect(x2, 28, pw, ph);
+  const toY = (v) => 28 + ph - ((v + 1) / 2) * ph;
+  const y0 = toY(0);
+  ctx.fillStyle = "rgba(21, 101, 192, 0.08)";
+  ctx.fillRect(x2, toY(ci), pw, toY(-ci) - toY(ci));
+  ctx.strokeStyle = "#b8a394";
+  ctx.beginPath();
+  ctx.moveTo(x2, y0);
+  ctx.lineTo(x2 + pw, y0);
+  ctx.stroke();
+  ctx.strokeStyle = "#ff6f00";
+  ctx.fillStyle = "#ff6f00";
+  ctx.lineWidth = 2;
+  lags.forEach((pt, idx) => {
+    const px = x2 + 6 + (idx / Math.max(lags.length - 1, 1)) * (pw - 12);
+    const py = toY(pt.acf || 0);
+    ctx.beginPath();
+    ctx.moveTo(px, y0);
+    ctx.lineTo(px, py);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(px, py, 2.5, 0, Math.PI * 2);
+    ctx.fill();
+  });
+}
+
+function drawDtwAlignment(ctx, series, w, h) {
+  const x1 = series.x1 || [];
+  const x2 = series.x2 || [];
+  const path = series.path || [];
+  const legendH = drawLegend(ctx, [[series.name1 || "x1", "#1565c0"], [series.name2 || "x2 (offset)", "#ff6f00"], ["DTW alignment path", "#9e9e9e"]], w);
+  const padL = 32;
+  const padR = 18;
+  const pw = w - padL - padR;
+  const topY = legendH + 14;
+  const bandH = (h - topY - 26) * 0.38;
+  const y2Top = topY + (h - topY - 26) * 0.60;
+
+  const mn1 = Math.min(...x1), mx1 = Math.max(...x1), sp1 = mx1 - mn1 || 1;
+  const mn2 = Math.min(...x2), mx2 = Math.max(...x2), sp2 = mx2 - mn2 || 1;
+  const p1 = (i) => ({ x: padL + (i / Math.max(x1.length - 1, 1)) * pw, y: topY + bandH - ((x1[i] - mn1) / sp1) * bandH });
+  const p2 = (j) => ({ x: padL + (j / Math.max(x2.length - 1, 1)) * pw, y: y2Top + bandH - ((x2[j] - mn2) / sp2) * bandH });
+
+  // Draw warping lines
+  ctx.strokeStyle = "rgba(93, 64, 55, 0.28)";
+  ctx.lineWidth = 1.2;
+  path.forEach(([i, j]) => {
+    const a = p1(i);
+    const b = p2(j);
+    ctx.beginPath();
+    ctx.moveTo(a.x, a.y);
+    ctx.lineTo(b.x, b.y);
+    ctx.stroke();
+  });
+
+  // Draw curves + markers
+  [
+    [x1, p1, "#1565c0"],
+    [x2, p2, "#ff6f00"],
+  ].forEach(([arr, fn, color]) => {
+    ctx.strokeStyle = color;
+    ctx.fillStyle = color;
+    ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    arr.forEach((_, idx) => {
+      const pt = fn(idx);
+      if (idx === 0) ctx.moveTo(pt.x, pt.y);
+      else ctx.lineTo(pt.x, pt.y);
+    });
+    ctx.stroke();
+    if (arr.length <= 80) {
+      arr.forEach((_, idx) => {
+        const pt = fn(idx);
+        ctx.beginPath();
+        ctx.arc(pt.x, pt.y, 2.8, 0, Math.PI * 2);
+        ctx.fill();
+      });
+    }
+  });
+}
+
+function drawSbdNcc(ctx, series, w, h) {
+  const pts = series.points || [];
+  const ncc = series.ncc || [];
+  const legendH = drawLegend(ctx, [[series.name1 || "y1", "#1565c0"], [series.name2 || "y2", "#ff6f00"], ["NCC profile", "#2e7d32"]], w);
+  const padL = 38;
+  const padR = 16;
+  const pw = w - padL - padR;
+  const panelH = Math.floor((h - legendH - 46) / 2);
+  const vals = pts.flatMap((p) => [p.x1, p.x2]).filter((v) => typeof v === "number");
+  const mn = Math.min(...vals), mx = Math.max(...vals);
+  _plotSubSeries(ctx, pts.map((p) => p.x), pts.map((p) => p.x1), padL, legendH + 8, pw, panelH, "#1565c0", { fixedMin: mn, fixedMax: mx });
+  _plotSubSeries(ctx, pts.map((p) => p.x), pts.map((p) => p.x2), padL, legendH + 8, pw, panelH, "#ff6f00", { fixedMin: mn, fixedMax: mx });
+
+  const y2 = legendH + 8 + panelH + 22;
+  drawLabel(ctx, "Normalized Cross-Correlation (NCC) Profile", padL, y2 - 5);
+  _plotSubSeries(ctx, ncc.map((p) => p.x), ncc.map((p) => p.value), padL, y2, pw, panelH, "#2e7d32", { zeroLine: true });
+}
+
+function drawSaxSegments(ctx, series, w, h) {
+  const z1 = series.z1 || [], z2 = series.z2 || [];
+  const paa1 = series.paa1 || [], paa2 = series.paa2 || [];
+  const pad = 28;
+  const gap = 22;
+  const pw = (w - pad * 2 - gap) / 2;
+  const ph = h - 54;
+  const all = [...z1, ...z2].filter((v) => typeof v === "number");
+  const mn = Math.min(...all), mx = Math.max(...all), span = mx - mn || 1;
+
+  const drawOne = (z, paa, x0, title, curveColor, stepColor) => {
+    drawLabel(ctx, title, x0, 20);
+    _plotSubSeries(ctx, z.map((_, i) => i), z, x0, 28, pw, ph, curveColor, { fixedMin: mn, fixedMax: mx });
+    if (!paa.length) return;
+    ctx.strokeStyle = stepColor;
+    ctx.lineWidth = 2.4;
+    const segW = pw / paa.length;
+    ctx.beginPath();
+    paa.forEach((v, idx) => {
+      const sx = x0 + idx * segW;
+      const sy = 28 + ph - ((v - mn) / span) * ph;
+      if (idx === 0) ctx.moveTo(sx, sy);
+      else ctx.lineTo(sx, sy);
+      ctx.lineTo(sx + segW, sy);
+    });
+    ctx.stroke();
+  };
+  drawOne(z1, paa1, pad, `${series.name1 || "x1"} (Normalized + PAA)`, "#1565c0", "#d32f2f");
+  drawOne(z2, paa2, pad + pw + gap, `${series.name2 || "x2"} (Normalized + PAA)`, "#2e7d32", "#ff6f00");
+}
+
+function drawPairSeries(ctx, series, w, h) {
+  const pts = series.points || [];
+  const padL = 40;
+  const padR = 16;
+  const pw = w - padL - padR;
+  if (series.layout === "overlay") {
+    const legendH = drawLegend(ctx, [[series.name1 || "x1", "#1565c0"], [series.name2 || "x2", "#ff6f00"]], w);
+    const vals = pts.flatMap((p) => [p.x1, p.x2]).filter((v) => typeof v === "number");
+    const mn = Math.min(...vals), mx = Math.max(...vals);
+    const topY = legendH + 10;
+    const ph = h - topY - 20;
+    _plotSubSeries(ctx, pts.map((p) => p.x), pts.map((p) => p.x1), padL, topY, pw, ph, "#1565c0", { markers: true, fixedMin: mn, fixedMax: mx });
+    _plotSubSeries(ctx, pts.map((p) => p.x), pts.map((p) => p.x2), padL, topY, pw, ph, "#ff6f00", { markers: true, fixedMin: mn, fixedMax: mx });
+    return;
+  }
+  const panelH = Math.floor((h - 64) / 2);
+  drawLabel(ctx, series.name1 || "Series 1", padL, 18);
+  _plotSubSeries(ctx, pts.map((p) => p.x), pts.map((p) => p.x1), padL, 24, pw, panelH, "#1565c0", { markers: pts.length <= 60 });
+  const y2 = 24 + panelH + 24;
+  drawLabel(ctx, series.name2 || "Series 2", padL, y2 - 6);
+  _plotSubSeries(ctx, pts.map((p) => p.x), pts.map((p) => p.x2), padL, y2, pw, panelH, "#d32f2f", { markers: pts.length <= 60 });
+}
+
+function drawPairSmoothing(ctx, series, w, h) {
+  const orig = series.original || [];
+  const sm = series.smoothed || [];
+  const pad = 28;
+  const gap = 22;
+  const pw = (w - pad * 2 - gap) / 2;
+  const ph = h - 56;
+  const vals = [...orig, ...sm].flatMap((p) => [p.x1, p.x2]).filter((v) => typeof v === "number");
+  const mn = Math.min(...vals), mx = Math.max(...vals);
+
+  drawLabel(ctx, "Original Pair", pad, 20);
+  _plotSubSeries(ctx, orig.map((p) => p.x), orig.map((p) => p.x1), pad, 28, pw, ph, "#1565c0", { fixedMin: mn, fixedMax: mx });
+  _plotSubSeries(ctx, orig.map((p) => p.x), orig.map((p) => p.x2), pad, 28, pw, ph, "#d32f2f", { fixedMin: mn, fixedMax: mx });
+
+  const x2 = pad + pw + gap;
+  drawLabel(ctx, `Smoothed Pair (${series.window_length || 7}-MA)`, x2, 20);
+  _plotSubSeries(ctx, sm.map((p) => p.x), sm.map((p) => p.x1), x2, 28, pw, ph, "#1565c0", { fixedMin: mn, fixedMax: mx });
+  _plotSubSeries(ctx, sm.map((p) => p.x), sm.map((p) => p.x2), x2, 28, pw, ph, "#d32f2f", { fixedMin: mn, fixedMax: mx });
+}
+
+function drawSmetsBreakdown(ctx, series, w, h) {
+  const mat = series.dist_matrix || [];
+  const comps = series.components || [];
+  const pad = 32;
+  const gap = 28;
+  const leftW = Math.floor((w - pad * 2 - gap) * 0.48);
+  const rightW = w - pad * 2 - gap - leftW;
+  const topY = 30;
+  const ph = h - 62;
+
+  // Left: Pairwise dimension UTS distance heatmap
+  drawLabel(ctx, `Pairwise Dim Distance (${series.name1} vs ${series.name2})`, pad, 20);
+  const rows = mat.length || 1;
+  const cols = (mat[0] || []).length || 1;
+  const flat = mat.flat().filter((v) => typeof v === "number");
+  const mx = Math.max(...flat, 1e-9);
+  const cw = leftW / cols;
+  const ch = ph / rows;
+  for (let i = 0; i < rows; i++) {
+    for (let j = 0; j < cols; j++) {
+      const v = mat[i][j] || 0;
+      const t = v / mx;
+      ctx.fillStyle = `rgb(${Math.round(255 - t * 140)}, ${Math.round(240 - t * 145)}, ${Math.round(220 - t * 160)})`;
+      ctx.fillRect(pad + j * cw, topY + i * ch, cw - 2, ch - 2);
+      ctx.fillStyle = t > 0.55 ? "#ffffff" : "#2b1f17";
+      ctx.font = "600 12px system-ui";
+      ctx.textAlign = "center";
+      ctx.fillText(v.toFixed(1), pad + j * cw + cw / 2, topY + i * ch + ch / 2 + 4);
+    }
+  }
+  ctx.textAlign = "left";
+
+  // Right: Component bar chart (||d||_p, EP, P, d_SMETS)
+  const rx = pad + leftW + gap;
+  drawLabel(ctx, "SMETS Distance Components", rx, 20);
+  ctx.strokeStyle = "#ead8c8";
+  ctx.strokeRect(rx, topY, rightW, ph);
+  const maxC = Math.max(...comps.map((c) => c.value || 0), 1e-9);
+  const barSlot = rightW / Math.max(comps.length, 1);
+  comps.forEach((c, idx) => {
+    const bw = Math.max(24, barSlot * 0.56);
+    const bx = rx + idx * barSlot + (barSlot - bw) / 2;
+    const bh = ((c.value || 0) / maxC) * (ph - 34);
+    const by = topY + ph - bh;
+    ctx.fillStyle = idx === comps.length - 1 ? "#ff6f00" : "#1565c0";
+    ctx.fillRect(bx, by, bw, bh);
+    ctx.fillStyle = "#2b1f17";
+    ctx.font = "600 11px system-ui";
+    ctx.textAlign = "center";
+    ctx.fillText((c.value || 0).toFixed(2), bx + bw / 2, Math.max(topY + 14, by - 5));
+    ctx.fillText(c.label, bx + bw / 2, topY + ph + 16);
+  });
+  ctx.textAlign = "left";
 }
 
 function drawClassification(ctx, points, width, height) {

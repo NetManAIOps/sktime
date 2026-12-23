@@ -46,15 +46,17 @@ EVAL_PARAMS = {
     "clustering": {"fit_on"},
     "anomaly_detection": {"threshold", "window"},
     "causal": {"max_samples", "seed"},
+    "transformation": set(),
+    "pairwise_distance": set(),
 }
 
 # Typed descriptions of EVAL_PARAMS for UIs (the web form renders these).
 EVAL_PARAM_SPECS = {
     "forecasting": [
         {"name": "horizon", "type": "int", "default": 12, "help": "forecast steps scored on the holdout"},
-        {"name": "context_window", "type": "int", "default": 36, "help": "history length shown / used for windows"},
-        {"name": "eval_mode", "type": "choice", "choices": ["single", "rolling"], "default": "single",
-         "help": "rolling = slide a (context, horizon) window over the test region without refitting"},
+        {"name": "context_window", "type": "int", "default": 0, "help": "history steps shown (0 = full series)"},
+        {"name": "eval_mode", "type": "choice", "choices": ["single", "walk_forward", "rolling"], "default": "single",
+         "help": "single = direct multi-step; walk_forward = 1-step rolling update (no refit); rolling = LTSF sliding windows"},
         {"name": "train_fraction", "type": "float", "default": None, "help": "fraction of rows used for training"},
         {"name": "test_fraction", "type": "float", "default": None, "help": "fraction of rows used for testing (default 0.2)"},
         {"name": "test_start_fraction", "type": "float", "default": None, "help": "start of the test region (fraction of rows)"},
@@ -74,6 +76,8 @@ EVAL_PARAM_SPECS = {
     ],
     "classification": [],
     "regression": [],
+    "transformation": [],
+    "pairwise_distance": [],
 }
 
 _ESTIMATOR_TYPES = {
@@ -263,7 +267,11 @@ def curated_param_error(algorithm: dict, params: dict) -> str | None:
     """
     if not algorithm.get("curated"):
         return None
-    allowed = set(algorithm.get("params") or {}) | EVAL_PARAMS.get(algorithm.get("task"), set())
+    allowed = (
+        set(algorithm.get("params") or {})
+        | set(algorithm.get("extra_params") or {})
+        | EVAL_PARAMS.get(algorithm.get("task"), set())
+    )
     unknown = sorted(k for k in (params or {}) if k not in allowed)
     if not unknown:
         return None
@@ -384,6 +392,16 @@ TASKS = [
         "description": "Discover a causal graph from tabular/time-series data and "
         "score it against a ground-truth graph (SHD, edge precision/recall/F1).",
     },
+    {
+        "id": "transformation",
+        "label": "Transform & Decompose",
+        "description": "Inspect scaling, smoothing, differencing, decomposition, curve fitting, FFT, and ACF.",
+    },
+    {
+        "id": "pairwise_distance",
+        "label": "Pairwise Distance",
+        "description": "Compare two time series with DTW alignment, SBD/NCC, SAX, CORT, dCOR, Granger, Kendall, or SMETS.",
+    },
 ]
 
 ENABLED_ALGORITHMS = [
@@ -394,7 +412,16 @@ ENABLED_ALGORITHMS = [
         "module": "sktime.forecasting.naive.NaiveForecaster",
         "enabled": True,
         "template": "NaiveForecaster(strategy='last', sp=seasonal_period)",
-        "params": {"horizon": 12, "seasonal_period": 12, "context_window": 36},
+        "params": {"horizon": 12, "seasonal_period": 12, "context_window": 0},
+    },
+    {
+        "id": "recursive-sma",
+        "name": "RecursiveSMA",
+        "task": "forecasting",
+        "module": "sktime.transformations.series.summarize.WindowSummarizer",
+        "enabled": True,
+        "template": "RecursiveSMA(window=window)",
+        "params": {"horizon": 24, "window": 5, "context_window": 0},
     },
     {
         "id": "summary-random-forest",
@@ -443,7 +470,7 @@ _CAUSAL_ALGORITHMS = [
         "module": "sktime.causal_discovery.notears.NOTEARS",
         "enabled": True,
         "template": "NOTEARS(lambda1=lambda1, w_threshold=w_threshold)",
-        "params": {"lambda1": 0.01, "w_threshold": 0.3, "max_samples": 2000},
+        "params": {"lambda1": 0.05, "max_iter": 20, "w_threshold": 0.2, "max_samples": 10000},
     },
     {
         "id": "causal-pc",
@@ -453,7 +480,7 @@ _CAUSAL_ALGORITHMS = [
         "enabled": True,
         "python_dependencies": ["causal-learn"],
         "template": "PC(alpha=alpha)",
-        "params": {"alpha": 0.05, "max_samples": 2000},
+        "params": {"alpha": 0.01, "max_samples": 10000},
     },
     {
         "id": "causal-ges",
@@ -463,7 +490,8 @@ _CAUSAL_ALGORITHMS = [
         "enabled": True,
         "python_dependencies": ["causal-learn"],
         "template": "GES(score_func=score_func)",
-        "params": {"max_samples": 2000},
+        "params": {"max_samples": 10000},
+        "extra_params": {"score_func": {"type": "str", "default": "local_score_BIC"}},
     },
     {
         "id": "causal-pcmci",
@@ -472,8 +500,192 @@ _CAUSAL_ALGORITHMS = [
         "module": "sktime.causal_discovery.pcmci.PCMCI",
         "enabled": True,
         "python_dependencies": ["tigramite"],
-        "template": "PCMCI(max_lag=max_lag, alpha_level=alpha_level)",
-        "params": {"max_lag": 1, "alpha_level": 0.05, "max_samples": 2000},
+        "template": "PCMCI(max_lag=max_lag, alpha_level=alpha_level, pc_alpha=pc_alpha)",
+        "params": {"max_lag": 3, "alpha_level": 0.01, "pc_alpha": 0.01, "max_samples": 2000},
+    },
+]
+
+_COURSE_SPECIAL_ALGORITHMS = [
+    # --- Lecture 2: Transform & Decompose ---
+    {
+        "id": "tx-minmax",
+        "name": "MinMaxScaler",
+        "task": "transformation",
+        "module": "sktime.transformations.series.scale.MinMaxScaler",
+        "enabled": True,
+        "params": {},
+    },
+    {
+        "id": "tx-standard",
+        "name": "StandardScaler",
+        "task": "transformation",
+        "module": "sktime.transformations.series.scale.StandardScaler",
+        "enabled": True,
+        "params": {},
+    },
+    {
+        "id": "tx-l2",
+        "name": "L2 Normalizer",
+        "task": "transformation",
+        "module": "numpy.linalg.norm",
+        "enabled": True,
+        "params": {},
+    },
+    {
+        "id": "tx-moving-average",
+        "name": "MovingAverage (Backward/Forward/Centered)",
+        "task": "transformation",
+        "module": "sktime.transformations.series.moving_average.MovingAverageTransformer",
+        "enabled": True,
+        "params": {"window_length": 5},
+    },
+    {
+        "id": "tx-differencer",
+        "name": "Differencer",
+        "task": "transformation",
+        "module": "sktime.transformations.series.difference.Differencer",
+        "enabled": True,
+        "params": {"lags": 1},
+    },
+    {
+        "id": "tx-log",
+        "name": "LogTransformer",
+        "task": "transformation",
+        "module": "sktime.transformations.series.boxcox.LogTransformer",
+        "enabled": True,
+        "params": {"offset": 0.0},
+    },
+    {
+        "id": "tx-classical-decomp",
+        "name": "Classical Decomposition (Moving Average)",
+        "task": "transformation",
+        "module": "numpy.convolve",
+        "enabled": True,
+        "params": {"window_size": 8},
+    },
+    {
+        "id": "tx-stl-decomp",
+        "name": "STLTransformer (Decomposition)",
+        "task": "transformation",
+        "module": "sktime.transformations.series.detrend.STLTransformer",
+        "enabled": True,
+        "python_dependencies": ["statsmodels"],
+        "params": {"sp": 12},
+    },
+    {
+        "id": "tx-poly-fit",
+        "name": "Polynomial Curve Fitting",
+        "task": "transformation",
+        "module": "numpy.polyfit",
+        "enabled": True,
+        "params": {"degree": 1},
+    },
+    {
+        "id": "tx-power-fit",
+        "name": "Power Curve Fitting (Log-Log)",
+        "task": "transformation",
+        "module": "numpy.polyfit",
+        "enabled": True,
+        "params": {"start_idx": 3},
+    },
+    {
+        "id": "tx-fft",
+        "name": "FFT Spectrum & Frequency Features",
+        "task": "transformation",
+        "module": "numpy.fft.rfft",
+        "enabled": True,
+        "params": {"sampling_rate": 1.0},
+    },
+    {
+        "id": "tx-acf",
+        "name": "Autocorrelation (ACF) & Stationarity",
+        "task": "transformation",
+        "module": "numpy.correlate",
+        "enabled": True,
+        "params": {"nlags": 36},
+    },
+    # --- Lecture 3: Pairwise Distance & Alignment ---
+    {
+        "id": "pw-dtw",
+        "name": "DTW Alignment Path",
+        "task": "pairwise_distance",
+        "module": "sktime.distances.dtw_alignment_path",
+        "enabled": True,
+        "params": {},
+    },
+    {
+        "id": "pw-sbd",
+        "name": "SBD & NCC Profile",
+        "task": "pairwise_distance",
+        "module": "sktime.distances.sbd_distance",
+        "enabled": True,
+        "params": {},
+    },
+    {
+        "id": "pw-sax",
+        "name": "SAX Symbolic Distance",
+        "task": "pairwise_distance",
+        "module": "sktime.distances.sax_distance",
+        "enabled": True,
+        "params": {"word_size": 10, "alphabet_size": 5},
+    },
+    {
+        "id": "pw-cort",
+        "name": "CORT vs Pearson Correlation",
+        "task": "pairwise_distance",
+        "module": "sktime.distances.cort_coefficient",
+        "enabled": True,
+        "params": {},
+    },
+    {
+        "id": "pw-dcor",
+        "name": "Distance Correlation (dCOR1 / dCOR2)",
+        "task": "pairwise_distance",
+        "module": "sktime.distances.dcor1_distance",
+        "enabled": True,
+        "params": {"beta": 1.0},
+    },
+    {
+        "id": "pw-granger",
+        "name": "Granger Causality Test",
+        "task": "pairwise_distance",
+        "module": "sktime.distances.granger_distance",
+        "enabled": True,
+        "python_dependencies": ["statsmodels"],
+        "params": {"maxlag": 4},
+    },
+    {
+        "id": "pw-kendall",
+        "name": "Kendall's Tau vs Pearson",
+        "task": "pairwise_distance",
+        "module": "sktime.dists_kernels.ScipyKernel",
+        "enabled": True,
+        "params": {},
+    },
+    {
+        "id": "pw-smoothing",
+        "name": "Smoothing Before/After Euclidean",
+        "task": "pairwise_distance",
+        "module": "sktime.transformations.series.moving_average.MovingAverageTransformer",
+        "enabled": True,
+        "params": {"window_length": 7},
+    },
+    {
+        "id": "pw-vector",
+        "name": "Dot Product & Cosine Similarity",
+        "task": "pairwise_distance",
+        "module": "sktime.distances.dot_distance",
+        "enabled": True,
+        "params": {},
+    },
+    {
+        "id": "pw-smets",
+        "name": "SMETS Unequal-Dimension MTS Distance",
+        "task": "pairwise_distance",
+        "module": "sktime.distances.smets_distance",
+        "enabled": True,
+        "params": {"p_norm": 2},
+        "extra_params": {"uts_metric": {"type": "str", "default": "linear"}},
     },
 ]
 
@@ -491,7 +703,7 @@ _DEP_IMPORT_ALIASES = {
     "pykan": "kan",
 }
 
-for _entry in _CAUSAL_ALGORITHMS:
+for _entry in [*_CAUSAL_ALGORITHMS, *_COURSE_SPECIAL_ALGORITHMS]:
     _deps = _entry.get("python_dependencies") or []
     _missing = next(
         (
@@ -509,6 +721,7 @@ for _entry in _CAUSAL_ALGORITHMS:
         _entry["disabled_reason"] = f"Missing dependency `{_missing}`"
 
 ENABLED_ALGORITHMS.extend(_CAUSAL_ALGORITHMS)
+ENABLED_ALGORITHMS.extend(_COURSE_SPECIAL_ALGORITHMS)
 
 for _entry in ENABLED_ALGORITHMS:
     _entry.setdefault("curated", True)
@@ -628,6 +841,15 @@ DATASETS = [
         "enabled": True,
     },
     {
+        "id": "lec4-kshape-shapes",
+        "name": "k-Shape 3-Cluster Shapes (12×32)",
+        "task": "clustering",
+        "source": "local",
+        "loader": "sktime.datasets.load_kshape_shapes",
+        "single_split": True,
+        "enabled": True,
+    },
+    {
         "id": "yahoo",
         "name": "Yahoo Anomaly",
         "task": "anomaly_detection",
@@ -642,6 +864,22 @@ DATASETS = [
         "task": "anomaly_detection",
         "source": "local",
         "path": "sktime/datasets/data/mitdb/mitdb.csv",
+        "enabled": True,
+    },
+    {
+        "id": "electric-devices-seg",
+        "name": "Electric Devices Segmentation (11,532 pts)",
+        "task": "anomaly_detection",
+        "source": "local",
+        "segmentation_loader": "sktime.datasets.load_electric_devices_segmentation",
+        "enabled": True,
+    },
+    {
+        "id": "lec5-square-trend",
+        "name": "Square Wave + Trend Segmentation (336 pts)",
+        "task": "anomaly_detection",
+        "source": "local",
+        "segmentation_loader": "sktime.datasets.load_square_trend_segmentation",
         "enabled": True,
     },
     {
@@ -735,6 +973,183 @@ DATASETS = [
         "source": "local",
         "loader": "sktime.datasets.load_asia",
         "true_graph": True,
+        "enabled": True,
+    },
+    {
+        "id": "causal-macroeconomic",
+        "name": "US Macroeconomic 5-Var (standardized)",
+        "task": "causal",
+        "source": "local",
+        "loader": "course_runners.load_macroeconomic_causal",
+        "true_graph": False,
+        "enabled": importlib.util.find_spec("statsmodels") is not None,
+    },
+    {
+        "id": "lec9-pc-collider",
+        "name": "PC Collider (AdSpend -> Demand <- Weather)",
+        "task": "causal",
+        "source": "local",
+        "loader": "sktime.datasets.load_pc_collider",
+        "true_graph": True,
+        "enabled": True,
+    },
+    {
+        "id": "lec9-ges-5node",
+        "name": "GES 5-Node Small Sample (n=80)",
+        "task": "causal",
+        "source": "local",
+        "loader": "sktime.datasets.load_ges_demo",
+        "true_graph": True,
+        "enabled": True,
+    },
+    {
+        "id": "lec9-pcmci-chain",
+        "name": "PCMCI Lagged Propagation Chain (n=210)",
+        "task": "causal",
+        "source": "local",
+        "loader": "sktime.datasets.load_pcmci_chain",
+        "true_graph": True,
+        "lagged": True,
+        "enabled": True,
+    },
+    # --- Lecture 2: Transform & Decompose built-in datasets ---
+    {
+        "id": "tx-airline-60",
+        "name": "Airline (first 60 months)",
+        "task": "transformation",
+        "source": "local",
+        "loader": "sktime.datasets.load_airline",
+        "enabled": True,
+        "default": True,
+    },
+    {
+        "id": "tx-airline-80",
+        "name": "Airline (first 80 months)",
+        "task": "transformation",
+        "source": "local",
+        "loader": "sktime.datasets.load_airline",
+        "enabled": True,
+    },
+    {
+        "id": "tx-airline",
+        "name": "Airline (full 144 months)",
+        "task": "transformation",
+        "source": "local",
+        "loader": "sktime.datasets.load_airline",
+        "enabled": True,
+    },
+    {
+        "id": "tx-etth-display",
+        "name": "ETTh Display Subsequence (112 pts)",
+        "task": "transformation",
+        "source": "local",
+        "loader": "sktime.datasets.load_etth_display",
+        "enabled": True,
+    },
+    {
+        "id": "tx-oil-display",
+        "name": "Oil Price Segment (oil[810:850], 40 pts)",
+        "task": "transformation",
+        "source": "local",
+        "loader": "sktime.datasets.load_oil_display",
+        "enabled": True,
+    },
+    {
+        "id": "tx-co2-monthly",
+        "name": "Mauna Loa CO2 Monthly",
+        "task": "transformation",
+        "source": "local",
+        "loader": "sktime.datasets.load_co2_monthly",
+        "enabled": importlib.util.find_spec("statsmodels") is not None,
+    },
+    # --- Lecture 3: Pairwise Distance built-in datasets ---
+    {
+        "id": "pw-dtw-shift",
+        "name": "Shifted Sine Pulse Pair (DTW, len=40)",
+        "task": "pairwise_distance",
+        "source": "local",
+        "loader": "sktime.datasets.load_dtw_shift_pair",
+        "enabled": True,
+        "default": True,
+    },
+    {
+        "id": "pw-sbd-shift",
+        "name": "Scaled & Shifted Shape Pair (y1 vs y2, len=1024)",
+        "task": "pairwise_distance",
+        "source": "local",
+        "loader": "sktime.datasets.load_sbd_shift_pair",
+        "enabled": True,
+    },
+    {
+        "id": "pw-sbd-flip",
+        "name": "Inverted Shape Pair (y2 vs y3, len=1024)",
+        "task": "pairwise_distance",
+        "source": "local",
+        "loader": "sktime.datasets.load_sbd_shift_pair",
+        "enabled": True,
+    },
+    {
+        "id": "pw-sax-sincos",
+        "name": "Noisy Sine vs Cosine Pair (SAX, len=100)",
+        "task": "pairwise_distance",
+        "source": "local",
+        "loader": "sktime.datasets.load_sax_sincos_pair",
+        "enabled": True,
+    },
+    {
+        "id": "pw-cort-step",
+        "name": "Opposing Step Pair (CORT vs Pearson, len=50)",
+        "task": "pairwise_distance",
+        "source": "local",
+        "loader": "sktime.datasets.load_cort_step_pair",
+        "enabled": True,
+    },
+    {
+        "id": "pw-dcor-linear",
+        "name": "Linearly Correlated Pair (dCOR, len=50)",
+        "task": "pairwise_distance",
+        "source": "local",
+        "loader": "sktime.datasets.load_dcor_linear_pair",
+        "enabled": True,
+    },
+    {
+        "id": "pw-chicken-egg",
+        "name": "Chicken & Egg First-Diff (Granger, len=39)",
+        "task": "pairwise_distance",
+        "source": "local",
+        "loader": "sktime.datasets.load_chicken_egg",
+        "enabled": True,
+    },
+    {
+        "id": "pw-delhi-climate",
+        "name": "Daily Delhi Climate Temp vs Pressure (len=114)",
+        "task": "pairwise_distance",
+        "source": "local",
+        "loader": "sktime.datasets.load_daily_delhi_climate",
+        "enabled": True,
+    },
+    {
+        "id": "pw-smoothing-noise",
+        "name": "Impulsive Noise Pair (7-MA Smoothing, len=128)",
+        "task": "pairwise_distance",
+        "source": "local",
+        "loader": "sktime.datasets.load_smoothing_noise_pair",
+        "enabled": True,
+    },
+    {
+        "id": "pw-vector-5pt",
+        "name": "5-Point Vector Pair (Dot / Cosine)",
+        "task": "pairwise_distance",
+        "source": "local",
+        "loader": "sktime.datasets.load_vector_similarity_pair",
+        "enabled": True,
+    },
+    {
+        "id": "pw-smets-mts",
+        "name": "Unequal-Dim MTS Pair (3D vs 4D, len=200)",
+        "task": "pairwise_distance",
+        "source": "local",
+        "loader": "sktime.datasets.load_smets_mts_pair",
         "enabled": True,
     },
 ]
@@ -1281,7 +1696,7 @@ FAST_REGISTERED_ALGORITHMS: list[dict] = [
         "class_name": "STLForecaster",
         "curated": False,
         "python_dependencies": ["statsmodels"],
-        "params": {"horizon": 12, "context_window": 36, "sp": 12},
+        "params": {"horizon": 29, "context_window": 0, "sp": 12, "seasonal": 13},
         "extra_params": {"robust": {"type": "bool", "default": False}},
     },
     {
@@ -1292,8 +1707,11 @@ FAST_REGISTERED_ALGORITHMS: list[dict] = [
         "class_name": "StatsModelsARIMA",
         "curated": False,
         "python_dependencies": ["statsmodels"],
-        "params": {"horizon": 12, "context_window": 36},
-        "extra_params": {},
+        "params": {"horizon": 36, "context_window": 0},
+        "extra_params": {
+            "order": {"type": "str", "default": "1,1,1"},
+            "seasonal_order": {"type": "str", "default": "0,0,0,0"},
+        },
     },
     {
         "id": "registered-forecasting-ExponentialSmoothing",
@@ -1303,10 +1721,12 @@ FAST_REGISTERED_ALGORITHMS: list[dict] = [
         "class_name": "ExponentialSmoothing",
         "curated": False,
         "python_dependencies": ["statsmodels"],
-        "params": {"horizon": 12, "context_window": 36, "sp": 12},
+        "params": {"horizon": 24, "context_window": 0, "sp": 12},
         "extra_params": {
-            "trend": {"type": "optional", "default": None},
-            "seasonal": {"type": "optional", "default": None},
+            "trend": {"type": "str", "default": "add"},
+            "seasonal": {"type": "str", "default": "add"},
+            "smoothing_level": {"type": "str", "default": ""},
+            "smoothing_trend": {"type": "str", "default": ""},
             "damped_trend": {"type": "bool", "default": False},
         },
     },
@@ -1614,6 +2034,29 @@ FAST_REGISTERED_ALGORITHMS: list[dict] = [
         "extra_params": {},
     },
     {
+        "id": "registered-classification-ContinuousIntervalTree",
+        "name": "ContinuousIntervalTree",
+        "task": "classification",
+        "module": "sktime.classification.sklearn.ContinuousIntervalTree",
+        "class_name": "ContinuousIntervalTree",
+        "curated": False,
+        "python_dependencies": ["numba", "scikit-learn"],
+        "params": {"max_depth": 10, "random_state": 42},
+        "extra_params": {},
+    },
+    {
+        "id": "registered-classification-RotationForest",
+        "name": "RotationForest",
+        "task": "classification",
+        "module": "sktime.classification.sklearn.RotationForest",
+        "class_name": "RotationForest",
+        "curated": False,
+        "flatten_panel": True,
+        "python_dependencies": ["scikit-learn", "joblib"],
+        "params": {"n_estimators": 50, "random_state": 42},
+        "extra_params": {},
+    },
+    {
         "id": "registered-classification-RocketClassifier",
         "name": "RocketClassifier",
         "task": "classification",
@@ -1872,7 +2315,29 @@ def build_catalog(include_registered: bool = True, fast: bool = False) -> dict:
         # answers GET /api/catalog?fast=1 in <50 ms.
         algorithms.extend(fast_registered_algorithms())
     elif include_registered:
-        algorithms.extend(discover_registered_algorithms())
+        discovered_algos = discover_registered_algorithms()
+        fast_by_id = {fa["id"]: fa for fa in fast_registered_algorithms()}
+        merged = []
+        seen_algos = set()
+        for item in discovered_algos:
+            # Preserve curated extra_params (e.g., StatsModelsARIMA order/seasonal_order,
+            # ExponentialSmoothing trend/seasonal) from fast course metadata.
+            override = fast_by_id.get(item["id"])
+            if override is not None:
+                item = {
+                    **item,
+                    "params": {**(item.get("params") or {}), **(override.get("params") or {})},
+                    "extra_params": {
+                        **(item.get("extra_params") or {}),
+                        **(override.get("extra_params") or {}),
+                    },
+                }
+            merged.append(item)
+            seen_algos.add(item["id"])
+        for fa in fast_registered_algorithms():
+            if fa["id"] not in seen_algos and fa.get("enabled"):
+                merged.append(fa)
+        algorithms.extend(merged)
         from user_algos import discover_user_algorithms
 
         algorithms.extend(discover_user_algorithms())
@@ -1954,12 +2419,18 @@ def get_enabled_algorithm(algorithm_id: str) -> dict | None:
     for item in ENABLED_ALGORITHMS:
         if item["id"] == algorithm_id:
             return item
-    # Fast-path course/core registered estimators without paying the ~50s cold
-    # registry walk when discovery is not yet warm.
-    if _DISCOVERED_CACHE is None:
-        for item in fast_registered_algorithms():
-            if item["id"] == algorithm_id and item.get("enabled"):
-                return item
+    # Fast-path course/core registered estimators (also covers sklearn vector
+    # classifiers such as ContinuousIntervalTree / RotationForest).
+    fast_match = next(
+        (
+            item
+            for item in fast_registered_algorithms()
+            if item["id"] == algorithm_id and item.get("enabled")
+        ),
+        None,
+    )
+    if fast_match is not None:
+        return fast_match
     for item in discover_registered_algorithms():
         if item["id"] == algorithm_id and item.get("enabled"):
             return item
