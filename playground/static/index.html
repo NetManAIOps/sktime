@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>LibraryTS | Playground GUI</title>
-  <link rel="stylesheet" href="/styles.css?v=20261016">
+  <title>LibraryTS | Playground Studio</title>
+  <link rel="stylesheet" href="styles.css?v=20261223">
 </head>
 <body>
   <div id="progressBar" class="progress-bar" hidden><div class="progress-bar-inner"></div></div>
@@ -12,8 +12,11 @@
     <aside class="panel controls">
       <div>
         <p class="eyebrow">LibraryTS</p>
-        <h1>Playground GUI</h1>
-        <p style="margin-top:8px;font-size:13px;"><a href="/benchmark" style="color:inherit;">Benchmark leaderboard →</a></p>
+        <h1>Playground Studio</h1>
+        <p class="nav-links">
+          <a href="course">Course Hub →</a>
+          <a href="benchmark">Benchmark leaderboard →</a>
+        </p>
       </div>
 
       <label>Task
@@ -24,6 +27,8 @@
         <select id="sourceSelect">
           <option value="all">All sources</option>
           <option value="local">Local built-in</option>
+          <option value="synthetic">Synthetic Lab</option>
+          <option value="custom">Uploaded CSV</option>
           <option value="huggingface">Hugging Face</option>
           <option value="ucr_uea">UCR/UEA Archive</option>
         </select>
@@ -32,6 +37,67 @@
       <label>Dataset
         <select id="datasetSelect"></select>
       </label>
+
+      <details id="customDataPanel" class="fold">
+        <summary>Synthetic Signal &amp; CSV Upload</summary>
+        <div class="subpanel-block">
+          <p class="subpanel-title">Synthetic Signal Generator</p>
+          <label>Task
+            <select id="synTask">
+              <option value="forecasting">Forecasting</option>
+              <option value="anomaly_detection">Anomaly Detection</option>
+            </select>
+          </label>
+          <label>Dataset name
+            <input id="synName" type="text" value="Synthetic Signal" placeholder="Synthetic Signal" autocomplete="off">
+          </label>
+          <div class="mini-grid">
+            <label>Length
+              <input id="synLength" type="number" min="20" max="10000" step="1" value="200">
+            </label>
+            <label>Seed
+              <input id="synSeed" type="number" step="1" value="42">
+            </label>
+            <label>Trend
+              <input id="synTrend" type="number" step="0.01" value="0.05">
+            </label>
+            <label>Seasonal amp
+              <input id="synSeasonalAmp" type="number" step="0.1" value="2.0">
+            </label>
+            <label>Period
+              <input id="synSeasonalPeriod" type="number" min="2" step="1" value="24">
+            </label>
+            <label>Noise
+              <input id="synNoise" type="number" min="0" step="0.05" value="0.3">
+            </label>
+            <label>Anomalies
+              <input id="synAnomalyCount" type="number" min="0" step="1" value="5">
+            </label>
+            <label>Level shift
+              <input id="synLevelShift" type="number" step="0.5" value="0.0">
+            </label>
+          </div>
+          <button id="generateSyntheticButton" type="button">Generate &amp; Select</button>
+        </div>
+
+        <hr class="fold-sep">
+
+        <div class="subpanel-block">
+          <p class="subpanel-title">Custom CSV Upload</p>
+          <label>Task
+            <select id="csvTask">
+              <option value="forecasting">Forecasting</option>
+              <option value="anomaly_detection">Anomaly Detection</option>
+            </select>
+          </label>
+          <label>CSV file <small>(value or timestamp,value[,label])</small>
+            <input id="csvUploadInput" type="file" accept=".csv">
+          </label>
+          <button id="uploadCsvButton" type="button" class="secondary">Upload &amp; Select</button>
+        </div>
+
+        <p class="hint" id="customDataHint">Create a synthetic series or upload a CSV to experiment right away.</p>
+      </details>
 
       <label>Preprocessor chain <small>(applied in order)</small>
         <select id="preprocessorSelect"></select>
@@ -52,6 +118,11 @@
       <label>Algorithm
         <input id="algoSearch" type="search" placeholder="filter algorithms by name…" autocomplete="off">
         <select id="algorithmSelect"></select>
+      </label>
+
+      <label class="checkbox-row">
+        <input id="showLegacyToggle" type="checkbox">
+        <span id="legacyToggleText">Show legacy DevAD wrappers</span>
       </label>
 
       <div class="param-grid" id="params"></div>
@@ -105,10 +176,15 @@
       <div class="hero-band">
         <div>
           <p class="eyebrow">LibraryTS</p>
-          <h2>Playground GUI</h2>
+          <h2>Playground Studio</h2>
         </div>
         <div class="status-pill" id="statusPill">Ready</div>
       </div>
+
+      <section class="panel preset-bar" aria-label="Course Presets">
+        <span class="preset-label">Time Series Intelligence</span>
+        <div class="preset-chips" id="presetChips"></div>
+      </section>
 
       <section class="panel pipeline-panel">
         <div class="section-head">
@@ -119,10 +195,18 @@
       </section>
 
       <section class="panel chart-panel">
-        <div class="section-head">
-          <h3>Evaluation View</h3>
-          <div id="runMeta"></div>
+        <div class="section-head eval-head">
+          <div class="eval-title-row">
+            <h3>Evaluation View</h3>
+            <span id="compareBadge" class="compare-badge" hidden>0 pinned</span>
+          </div>
+          <div class="eval-actions">
+            <div id="runMeta"></div>
+            <button id="pinCompareButton" type="button" class="secondary small-btn" disabled>+ Pin to Compare</button>
+            <button id="clearCompareButton" type="button" class="secondary small-btn" hidden>Clear Compare</button>
+          </div>
         </div>
+        <p class="compare-notice" id="compareNotice" hidden></p>
         <canvas id="chart" width="960" height="360"></canvas>
         <div class="chart-controls" id="chartControls" hidden>
           <input id="viewStart" class="view-range" type="range" min="0" max="0" value="0" aria-label="Window start">
@@ -133,11 +217,19 @@
 
       <section class="metrics" id="metrics"></section>
 
+      <section class="panel compare-panel" id="comparePanel" hidden>
+        <div class="section-head">
+          <h3 id="compareTitle">Multi-Model Comparison</h3>
+          <span class="compare-legend-hint">Highlighted cells mark the best value per metric</span>
+        </div>
+        <div class="table-scroll" id="compareTableWrap"></div>
+      </section>
+
       <section class="panel table-panel">
         <div class="section-head">
           <h3>Result Table</h3>
         </div>
-        <div id="tableWrap"></div>
+        <div class="table-scroll" id="tableWrap"></div>
       </section>
     </section>
 
@@ -146,6 +238,13 @@
         <button class="tab active" data-tab="code">Code</button>
         <button class="tab" data-tab="report">Report</button>
         <button class="tab" data-tab="log">Log</button>
+      </div>
+      <div class="code-toolbar" id="codeToolbar">
+        <span class="code-badge" id="codePreviewBadge">Live preview</span>
+        <div class="code-toolbar-actions">
+          <button id="copyCodeButton" type="button" class="secondary small-btn">Copy Code</button>
+          <button id="downloadIpynbButton" type="button" class="secondary small-btn">Download .ipynb</button>
+        </div>
       </div>
       <pre id="codeBlock"></pre>
       <pre id="reportBlock" hidden></pre>
@@ -156,6 +255,6 @@
       </div>
     </aside>
   </main>
-  <script src="/app.js?v=20261016"></script>
+  <script src="app.js?v=20261223"></script>
 </body>
 </html>

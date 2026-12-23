@@ -3,11 +3,21 @@ name: libraryts-api
 description: LibraryTS API — CLI version of the LibraryTS Playground (NetManAIOps/sktime Time Series Sandbox) for autoresearch harnesses and automated pipelines. Use when an external harness/agent needs to discover available tasks/algorithms/datasets, run time-series experiments (forecasting, classification, regression, clustering, anomaly detection, causal discovery), re-score runs with registry metrics, estimate series parameters, compute distance matrices, or export reproduction scripts and reports programmatically — one CLI command per call, stable JSON envelope, no HTTP server.
 ---
 
-# LibraryTS API — Playground CLI
+# LibraryTS API — Unified 6-Task CLI (`libraryts`)
 
-`playground/libraryts.py` is the **headless CLI equivalent of the Playground web
-UI**. Every web capability has a CLI counterpart, backed by the same
-catalog/runner code with identical results:
+Installing the package exposes **`libraryts`** (`playground.libraryts:main`,
+also runnable directly as `python playground/libraryts.py`) — the **unified
+6-task headless CLI** with zero extra dependencies beyond core `sktime` and full
+parity with the Playground web UI.
+
+> **CLI entry points:**
+> - `libraryts` (`playground.libraryts:main`): unified 6-task JSON-envelope CLI
+>   documented in this skill.
+> - `libraryts-ad` / `python -m playground.cli` (`playground.cli.app:app`):
+>   dedicated Typer anomaly-detection service CLI (see the `libraryts-cli` skill).
+
+Every web capability has a CLI counterpart, backed by the same catalog/runner
+code with identical results:
 
 | Playground web endpoint     | CLI command                                                   |
 |-----------------------------|---------------------------------------------------------------|
@@ -145,6 +155,7 @@ eyeball than the full catalog:
 - `--task X`: keep entries usable for task X (matches `task` or
   `compatible_tasks`)
 - `--all`: include disabled algorithms/preprocessors (default: enabled only)
+- `--no-legacy`: hide legacy `DevAD*Detector` wrappers from `ls algorithms`
 
 ## `run --spec` / `run --flags`
 
@@ -437,8 +448,9 @@ libraryts dist --dataset gunpoint --metric dtw --max-instances 30
   --compact` once, keep it, then issue `run` calls.
 - Budget ~30 s per registered-algorithm run; online datasets (HF/UCR) add
   download time on first use.
-- Full catalog includes a live Hugging Face metadata request (8 s timeout,
-  falls back to a default config list offline).
+- Full catalog caches Hugging Face THU-ANM config metadata on disk for 7 days
+  (`~/.cache/libraryts/hf-metadata.json`, 8 s timeout on refresh, falls back to
+  stale cache or a default config list offline).
 
 ## Gotchas
 
@@ -467,6 +479,8 @@ libraryts dist --dataset gunpoint --metric dtw --max-instances 30
 
 ## Related
 
+- Dedicated Typer AD service CLI: `libraryts-ad` / `python -m playground.cli`
+  (`playground.cli.app:app`), see skill `libraryts-cli`.
 - Playground HTTP UI (interactive, browser): `python playground/server.py` —
   same backends, see skill `time-series-sandbox`.
 - Repo-native usage without the playground layer: `sktime/...` APIs directly,

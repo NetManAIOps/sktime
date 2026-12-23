@@ -178,8 +178,15 @@ registry entry looks wrong, rerun the command above rather than trusting it.
 ### Layout
 
 - `playground/server.py`: stdlib `ThreadingHTTPServer`. Endpoints: `/`,
-  `/api/catalog`, `/api/run`, `/api/export/script`, `/api/export/report`.
-  Static assets live in `playground/static/`.
+  `/course`, `/benchmark`, `/api/health`, `/api/catalog`, `/api/run`,
+  `/api/preview/code`, `/api/datasets/synthetic`, `/api/datasets/upload`,
+  `/api/export/script`, `/api/export/report`. Static assets live in
+  `playground/static/`, and the static Course Hub lives at
+  `playground/course/index.html` (published to
+  `https://netmanaiops.github.io/sktime/course/`).
+- `playground/colab.py`: free Google Colab integration (`launch_studio`,
+  `forecasting_arena`, `anomaly_arena`, `make_synthetic_series`) for running the
+  Playground Studio and `ipywidgets` mini-labs directly inside a Colab VM.
 - `playground/catalog.py`: builds the task/algorithm/dataset catalog consumed
   by the front end, and discovers sktime estimators. Also registers the
   `causal` task (NOTEARS/PC/GES/PCMCI + bnlearn datasets with ground-truth
@@ -201,11 +208,13 @@ registry entry looks wrong, rerun the command above rather than trusting it.
   (seasonality, stationarity, AR lag order).
 - `playground/hf_data.py`: Hugging Face loader for online forecasting series.
 - `playground/test_playground.py`: unittest suite.
-- `playground/libraryts.py`: LibraryTS API — headless CLI version of this Playground
-  for autoresearch harnesses and automated pipelines. Full parity with the web
-  endpoints: `catalog` ↔ `/api/catalog`, `run` ↔ `/api/run`,
-  `script` ↔ `/api/export/script`, `report` ↔ `/api/export/report`, with a
-  unified JSON envelope and pipeline flow (`run --out` → `script/report
+- `playground/libraryts.py`: LibraryTS API — unified 6-task headless CLI
+  exposed as the `libraryts` console script (`playground.libraryts:main`, zero
+  extra dependencies beyond core `sktime`; the separate Typer AD service CLI is
+  `libraryts-ad` / `python -m playground.cli`, see the `libraryts-cli` skill).
+  Full parity with the web endpoints: `catalog` ↔ `/api/catalog`, `run` ↔
+  `/api/run`, `script` ↔ `/api/export/script`, `report` ↔ `/api/export/report`,
+  with a unified JSON envelope and pipeline flow (`run --out` → `script/report
   --from`). Adds stateful model lifecycle commands for EVERY catalog
   algorithm/task: `train` (persist under `playground/models/`) and
   `run --model-id` (reload + score the holdout, no refit; `predict`/`detect`
@@ -334,11 +343,16 @@ Two entry points consume the zoo:
 
 - `sktime/detection/adapters/devad.py` — one default-constructible detector
   per family (`DevADFITSDetector`, ...), discoverable as
-  `registered-anomaly_detection-<ClassName>`. `_predict` thresholds the
-  DevAD anomaly scores at `threshold_quantile` (default 0.99) and returns
-  point ilocs; `win_len`/`epochs`/`batch_size` are first-class constructor
-  params, every other HP goes through the `params` dict (a JSON string is
-  accepted, e.g. `--param params='{"h_dim": 64}'`).
+  `registered-anomaly_detection-<ClassName>`. Each entry is tagged
+  `legacy: true` (and `superseding_algorithm` when a native counterpart exists
+  under `sktime/detection/`) while staying enabled for backward compatibility
+  with tests and benchmarks. In the Playground Studio UI, legacy DevAD wrappers
+  are hidden by default unless the **"Show legacy DevAD wrappers"** toggle is
+  checked (and `libraryts ls algorithms --no-legacy` filters them out on the
+  CLI). `_predict` thresholds the DevAD anomaly scores at `threshold_quantile`
+  (default 0.99) and returns point ilocs; `win_len`/`epochs`/`batch_size` are
+  first-class constructor params, every other HP goes through the `params` dict
+  (a JSON string is accepted, e.g. `--param params='{"h_dim": 64}'`).
 - `playground/trainer.py` — backs `libraryts.py train` / `libraryts.py detect` /
   `libraryts.py ls models` on top of DevAD's `services.model_service`: training
   persists `model.pt` + `manifest.json` + `training.log` under
@@ -390,8 +404,14 @@ fit/predict signatures per task; sktime estimators are also valid plugins).
 - `static/app.js` `refreshOptions()` preserves the current algorithm selection
   across rebuilds; without that, changing the algorithm snaps back to the first
   (curated) option.
-- `/api/catalog` makes a live Hugging Face metadata request on every call (no
-  cache); the first page load depends on that round-trip.
+- `/api/catalog` caches Hugging Face THU-ANM config metadata on disk for 7 days
+  (`~/.cache/libraryts/hf-metadata.json`, honoring `$XDG_CACHE_HOME` /
+  `LIBRARYTS_CACHE_DIR` and disabled via `LIBRARYTS_NO_CACHE=1`), falling back
+  to the stale cache or built-in config list offline so repeated page loads do
+  not block on Hugging Face network round-trips.
+- Legacy `DevAD*Detector` wrappers stay enabled in `/api/catalog` with
+  `legacy: true` for test/benchmark compatibility, but are hidden in the Studio
+  UI unless the user enables the "Show legacy DevAD wrappers" toggle.
 - The curated anomaly `ThresholdDetector` detrends with a rolling median and
   thresholds the z-score of the residual, not the raw series; a raw-value
   threshold is meaningless on strongly trending data.
@@ -435,11 +455,24 @@ truth. For lagged causality, visualize edges as `source[t-k] -> target[t]`.
 
 ## Notebooks and Reference Cases
 
-When the user asks for examples or lectures:
+When the user asks for examples, teaching labs, or lectures:
 
-1. Search notebooks under `examples/` and `lectures/`.
-2. Return relevant `.ipynb` paths.
-3. Build Colab links by appending the notebook path to:
+1. Start with the interactive **Free Google Colab Studio & Course Arena**
+   notebooks under `examples/course/` (and the static Course Hub at
+   `https://netmanaiops.github.io/sktime/course/`):
+   - `examples/course/00_LibraryTS_Studio_Colab.ipynb`: universal Colab launcher
+     running the live Playground Studio inside a free Colab VM (~10 s wheel
+     install).
+   - `examples/course/01_Forecasting_Arena_Colab.ipynb`: interactive
+     forecasting & preprocessing arena.
+   - `examples/course/02_Anomaly_Detection_Arena_Colab.ipynb`: interactive
+     anomaly detection & change-point arena.
+   - `examples/course/03_Distances_Clustering_Classification_Causal_Colab.ipynb`:
+     distances, clustering, classification, and causal discovery lab.
+2. Search additional notebooks under `examples/` and the preserved legacy
+   course notebooks under `lectures/`.
+3. Return relevant `.ipynb` paths and build Colab links by appending the
+   notebook path to:
    `https://colab.research.google.com/github/NetManAIOps/sktime/blob/main/`
 
 Current causal discovery lecture notebooks include:

@@ -1,0 +1,2112 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Time Series Intelligence · LibraryTS Course Hub | 时间序列智能课程中心</title>
+  <meta name="description" content="Bilingual Time Series Intelligence Course Hub for NetManAIOps/sktime LibraryTS: free 10-second Google Colab Studio, 3 interactive arenas, unified 6-task recipes across Lectures 1-9, and CLI homework reference.">
+  <style>
+    :root {
+      color-scheme: light;
+      --bg: #f7f3ef;
+      --panel: #ffffff;
+      --surface-warm: #fffaf5;
+      --surface-tint: #fff1e3;
+      --ink: #2b1f17;
+      --muted: #6e5647;
+      --subtle: #8a6f5d;
+      --line: #ead8c8;
+      --line-strong: #dfc3aa;
+      --accent: #ff6f00;
+      --accent-2: #ff9e40;
+      --accent-dark: #b84700;
+      --ok: #2e7d32;
+      --ok-bg: #eef7ef;
+      --shadow: 0 12px 30px rgba(120, 64, 16, 0.09);
+      --shadow-sm: 0 4px 14px rgba(120, 64, 16, 0.07);
+      --radius: 14px;
+      --radius-sm: 8px;
+      --sans: "Inter", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont,
+        "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      --mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+      -webkit-font-smoothing: antialiased;
+      text-rendering: optimizeLegibility;
+    }
+
+    body {
+      margin: 0;
+      min-width: 320px;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--sans);
+      font-size: 15px;
+      line-height: 1.6;
+    }
+
+    a {
+      color: var(--accent-dark);
+      text-decoration: none;
+    }
+
+    a:hover {
+      text-decoration: underline;
+    }
+
+    h1, h2, h3, h4, p {
+      margin: 0;
+    }
+
+    .wrap {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 0 24px;
+    }
+
+    /* ---------- Top Navigation ---------- */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background: rgba(247, 243, 239, 0.9);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--line);
+    }
+
+    .topbar-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      min-height: 60px;
+      padding: 8px 0;
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      color: var(--ink);
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      text-decoration: none;
+    }
+
+    .brand:hover {
+      text-decoration: none;
+    }
+
+    .brand-mark {
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      background: linear-gradient(135deg, var(--accent) 0%, var(--accent-dark) 100%);
+      color: #fff;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 13px;
+      font-weight: 900;
+      box-shadow: 0 4px 12px rgba(255, 111, 0, 0.28);
+    }
+
+    .brand-sub {
+      color: var(--muted);
+      font-weight: 600;
+      font-size: 13px;
+    }
+
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .nav-links a {
+      padding: 6px 11px;
+      border-radius: 999px;
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 650;
+      transition: background 0.14s ease, color 0.14s ease;
+    }
+
+    .nav-links a:hover {
+      background: var(--surface-tint);
+      color: var(--accent-dark);
+      text-decoration: none;
+    }
+
+    .nav-links a.nav-pill {
+      border: 1px solid var(--line-strong);
+      background: var(--panel);
+      color: var(--ink);
+    }
+
+    .nav-links a.nav-pill:hover {
+      border-color: var(--accent);
+      color: var(--accent-dark);
+    }
+
+    /* ---------- Hero ---------- */
+    .hero-section {
+      padding: 34px 0 24px;
+    }
+
+    .hero-card {
+      position: relative;
+      overflow: hidden;
+      padding: 40px 38px 34px;
+      border-radius: 20px;
+      border: 1px solid #f0cba8;
+      background:
+        radial-gradient(circle at 92% 14%, rgba(255, 158, 64, 0.24) 0%, rgba(255, 158, 64, 0) 46%),
+        linear-gradient(135deg, #fffaf5 0%, #ffe6cf 100%);
+      box-shadow: var(--shadow);
+    }
+
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 5px 12px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.85);
+      border: 1px solid #f0cba8;
+      color: var(--accent-dark);
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+    }
+
+    .eyebrow-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--accent);
+    }
+
+    .hero-title {
+      margin-top: 16px;
+      font-size: clamp(28px, 4.2vw, 44px);
+      font-weight: 850;
+      letter-spacing: -0.03em;
+      line-height: 1.12;
+      color: var(--ink);
+    }
+
+    .hero-zh-title {
+      margin-top: 8px;
+      font-size: clamp(16px, 2vw, 20px);
+      font-weight: 700;
+      color: var(--accent-dark);
+    }
+
+    .hero-desc {
+      margin-top: 14px;
+      max-width: 820px;
+      color: #4f3b2e;
+      font-size: 15.5px;
+    }
+
+    .hero-desc-zh {
+      margin-top: 6px;
+      max-width: 820px;
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    .cta-primary-row {
+      margin-top: 24px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 10px 16px;
+      border-radius: 10px;
+      border: 1px solid transparent;
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 750;
+      line-height: 1.25;
+      cursor: pointer;
+      text-decoration: none;
+      transition: transform 0.14s ease, box-shadow 0.14s ease, background 0.14s ease, border-color 0.14s ease;
+    }
+
+    .btn:hover {
+      text-decoration: none;
+      transform: translateY(-1px);
+    }
+
+    .btn-primary {
+      padding: 14px 24px;
+      font-size: 15.5px;
+      background: linear-gradient(135deg, var(--accent) 0%, #e55f00 100%);
+      color: #ffffff;
+      box-shadow: 0 10px 24px rgba(255, 111, 0, 0.32);
+    }
+
+    .btn-primary:hover {
+      background: linear-gradient(135deg, #f56800 0%, var(--accent-dark) 100%);
+      box-shadow: 0 14px 28px rgba(184, 71, 0, 0.34);
+    }
+
+    .btn-secondary {
+      background: rgba(255, 255, 255, 0.92);
+      border-color: var(--line-strong);
+      color: var(--ink);
+      box-shadow: var(--shadow-sm);
+    }
+
+    .btn-secondary:hover {
+      border-color: var(--accent);
+      color: var(--accent-dark);
+      background: #ffffff;
+    }
+
+    .btn-ghost {
+      background: transparent;
+      border-color: var(--line-strong);
+      color: var(--accent-dark);
+    }
+
+    .btn-ghost:hover {
+      background: rgba(255, 255, 255, 0.72);
+      border-color: var(--accent);
+    }
+
+    .cta-secondary-row {
+      margin-top: 12px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .cta-secondary-row .btn {
+      padding: 9px 14px;
+      font-size: 13px;
+    }
+
+    .hero-stats {
+      margin-top: 26px;
+      padding-top: 20px;
+      border-top: 1px solid rgba(184, 71, 0, 0.16);
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    .hero-stat {
+      background: rgba(255, 255, 255, 0.72);
+      border: 1px solid rgba(234, 216, 200, 0.9);
+      border-radius: 12px;
+      padding: 12px 14px;
+    }
+
+    .hero-stat strong {
+      display: block;
+      font-size: 17px;
+      font-weight: 800;
+      color: var(--ink);
+    }
+
+    .hero-stat span {
+      display: block;
+      margin-top: 2px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    /* ---------- Sections ---------- */
+    section.block {
+      padding: 28px 0;
+    }
+
+    .section-head {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 18px;
+      flex-wrap: wrap;
+    }
+
+    .section-kicker {
+      color: var(--accent-dark);
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    .section-head h2 {
+      margin-top: 4px;
+      font-size: clamp(21px, 2.5vw, 27px);
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      line-height: 1.2;
+    }
+
+    .section-sub {
+      margin-top: 4px;
+      color: var(--muted);
+      font-size: 14px;
+      max-width: 760px;
+    }
+
+    /* ---------- 4 Colab Labs Cards ---------- */
+    .labs-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    .lab-card {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      padding: 18px;
+      border-radius: var(--radius);
+      border: 1px solid var(--line);
+      background: var(--panel);
+      box-shadow: var(--shadow-sm);
+      transition: transform 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease;
+    }
+
+    .lab-card:hover {
+      transform: translateY(-2px);
+      border-color: var(--accent-2);
+      box-shadow: var(--shadow);
+    }
+
+    .lab-card.featured {
+      background: linear-gradient(180deg, #fffaf5 0%, #ffffff 100%);
+      border-color: #f0be93;
+    }
+
+    .lab-num {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--accent-dark);
+    }
+
+    .lab-card h3 {
+      font-size: 16px;
+      font-weight: 800;
+      line-height: 1.3;
+    }
+
+    .lab-card p {
+      font-size: 13px;
+      color: var(--muted);
+      flex: 1 1 auto;
+    }
+
+    .lab-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 13px;
+      font-weight: 750;
+      color: var(--accent-dark);
+    }
+
+    /* ---------- Unified Mental Model Strip ---------- */
+    .panel {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow-sm);
+      padding: 22px;
+    }
+
+    .pipeline {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 16px;
+      align-items: stretch;
+    }
+
+    .pipeline-step {
+      position: relative;
+      padding: 18px 16px;
+      border-radius: 12px;
+      border: 1px solid var(--line);
+      background: linear-gradient(180deg, #fffaf5 0%, #ffffff 100%);
+      box-shadow: 0 6px 18px rgba(120, 64, 16, 0.06);
+    }
+
+    .pipeline-step::after {
+      content: "→";
+      position: absolute;
+      right: -14px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--accent);
+      font-size: 20px;
+      font-weight: 900;
+      z-index: 2;
+    }
+
+    .pipeline-step:last-child::after {
+      content: "";
+    }
+
+    .stage-badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: var(--surface-tint);
+      color: var(--accent-dark);
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+    }
+
+    .pipeline-step h3 {
+      margin-top: 10px;
+      font-size: 16px;
+      font-weight: 800;
+      line-height: 1.25;
+    }
+
+    .pipeline-step .zh-sub {
+      margin-top: 2px;
+      font-size: 12.5px;
+      font-weight: 650;
+      color: var(--accent-dark);
+    }
+
+    .pipeline-step p {
+      margin-top: 8px;
+      font-size: 12.5px;
+      color: var(--muted);
+      line-height: 1.5;
+    }
+
+    .pipeline-step code {
+      font-family: var(--mono);
+      font-size: 11.5px;
+      background: #f5ebe1;
+      padding: 1px 5px;
+      border-radius: 4px;
+      color: var(--ink);
+    }
+
+    .task-matrix-wrap {
+      margin-top: 18px;
+      overflow-x: auto;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+    }
+
+    .task-matrix {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+      background: var(--panel);
+    }
+
+    .task-matrix th,
+    .task-matrix td {
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--line);
+      text-align: left;
+      vertical-align: middle;
+    }
+
+    .task-matrix tr:last-child td {
+      border-bottom: 0;
+    }
+
+    .task-matrix th {
+      background: var(--surface-warm);
+      color: var(--muted);
+      font-size: 11.5px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .task-matrix code {
+      font-family: var(--mono);
+      font-size: 12px;
+      background: #f6ede4;
+      padding: 2px 6px;
+      border-radius: 4px;
+      color: var(--ink);
+    }
+
+    /* ---------- Recipe Filter Bar & Gallery ---------- */
+    .filter-toolbar {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      margin-bottom: 18px;
+      padding: 16px;
+      border-radius: var(--radius);
+      border: 1px solid var(--line);
+      background: var(--panel);
+      box-shadow: var(--shadow-sm);
+    }
+
+    .filter-top {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .search-wrap {
+      position: relative;
+      flex: 1 1 280px;
+      min-width: 220px;
+    }
+
+    .search-icon {
+      position: absolute;
+      left: 12px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--subtle);
+      pointer-events: none;
+    }
+
+    #recipeSearch {
+      width: 100%;
+      min-height: 40px;
+      padding: 8px 12px 8px 36px;
+      border-radius: 9px;
+      border: 1px solid var(--line-strong);
+      background: var(--surface-warm);
+      color: var(--ink);
+      font: inherit;
+      font-size: 14px;
+    }
+
+    #recipeSearch:focus {
+      outline: 2px solid rgba(255, 111, 0, 0.28);
+      border-color: var(--accent);
+      background: #ffffff;
+    }
+
+    .result-meta {
+      font-size: 13px;
+      font-weight: 650;
+      color: var(--muted);
+      white-space: nowrap;
+    }
+
+    .filter-pills {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .filter-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 7px 13px;
+      border-radius: 999px;
+      border: 1px solid var(--line-strong);
+      background: var(--surface-warm);
+      color: var(--ink);
+      font: inherit;
+      font-size: 13px;
+      font-weight: 650;
+      cursor: pointer;
+      transition: background 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+    }
+
+    .filter-btn:hover {
+      border-color: var(--accent);
+      color: var(--accent-dark);
+    }
+
+    .filter-btn.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #ffffff;
+      box-shadow: 0 6px 14px rgba(255, 111, 0, 0.25);
+    }
+
+    .filter-btn .pill-count {
+      font-size: 11px;
+      opacity: 0.85;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .recipe-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+    }
+
+    .recipe-card {
+      display: flex;
+      flex-direction: column;
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow-sm);
+      overflow: hidden;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .recipe-card:hover {
+      border-color: var(--accent-2);
+      box-shadow: var(--shadow);
+    }
+
+    .recipe-card[hidden] {
+      display: none;
+    }
+
+    .recipe-body {
+      padding: 18px 18px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      flex: 1 1 auto;
+    }
+
+    .badge-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 750;
+      letter-spacing: 0.02em;
+    }
+
+    .badge-lec {
+      background: var(--ink);
+      color: #fffaf5;
+    }
+
+    .badge-task {
+      background: var(--surface-tint);
+      color: var(--accent-dark);
+      border: 1px solid #f5cba6;
+    }
+
+    .recipe-title {
+      font-size: 17px;
+      font-weight: 800;
+      letter-spacing: -0.015em;
+      line-height: 1.3;
+    }
+
+    .recipe-intuition {
+      font-size: 13.5px;
+      color: #4a382c;
+    }
+
+    .recipe-intuition-zh {
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .code-box {
+      margin-top: 2px;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      background: var(--surface-warm);
+      overflow: hidden;
+    }
+
+    .code-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 6px 10px;
+      border-bottom: 1px solid var(--line);
+      background: #f5ebe1;
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--muted);
+    }
+
+    .copy-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 10px;
+      border-radius: 6px;
+      border: 1px solid var(--line-strong);
+      background: #ffffff;
+      color: var(--ink);
+      font: inherit;
+      font-size: 11.5px;
+      font-weight: 750;
+      cursor: pointer;
+      transition: background 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+    }
+
+    .copy-btn:hover {
+      border-color: var(--accent);
+      color: var(--accent-dark);
+    }
+
+    .copy-btn.copied {
+      border-color: var(--ok);
+      background: var(--ok-bg);
+      color: var(--ok);
+    }
+
+    .code-box pre {
+      margin: 0;
+      padding: 12px 13px;
+      overflow-x: auto;
+      font-family: var(--mono);
+      font-size: 12px;
+      line-height: 1.52;
+      color: var(--ink);
+      tab-size: 4;
+    }
+
+    .recipe-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      padding: 12px 18px 16px;
+      border-top: 1px solid var(--line);
+      background: #fdfaf7;
+    }
+
+    .action-lab {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 7px 12px;
+      border-radius: 8px;
+      background: var(--accent);
+      color: #ffffff;
+      font-size: 12.5px;
+      font-weight: 750;
+      text-decoration: none;
+      transition: background 0.14s ease;
+    }
+
+    .action-lab:hover {
+      background: var(--accent-dark);
+      text-decoration: none;
+    }
+
+    .action-lec {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 7px 11px;
+      border-radius: 8px;
+      border: 1px solid var(--line-strong);
+      background: #ffffff;
+      color: var(--ink);
+      font-size: 12.5px;
+      font-weight: 650;
+      text-decoration: none;
+      transition: border-color 0.14s ease, color 0.14s ease;
+    }
+
+    .action-lec:hover {
+      border-color: var(--accent);
+      color: var(--accent-dark);
+      text-decoration: none;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 36px 20px;
+      border: 1px dashed var(--line-strong);
+      border-radius: var(--radius);
+      background: var(--panel);
+      color: var(--muted);
+    }
+
+    .empty-state[hidden] {
+      display: none;
+    }
+
+    .empty-state button {
+      margin-top: 12px;
+    }
+
+    /* ---------- Preserved Lectures Drawer ---------- */
+    details.archive-fold {
+      margin-top: 18px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: var(--panel);
+      box-shadow: var(--shadow-sm);
+      overflow: hidden;
+    }
+
+    details.archive-fold > summary {
+      cursor: pointer;
+      padding: 16px 20px;
+      font-weight: 750;
+      font-size: 14.5px;
+      color: var(--ink);
+      background: var(--surface-warm);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      list-style: none;
+    }
+
+    details.archive-fold > summary::-webkit-details-marker {
+      display: none;
+    }
+
+    details.archive-fold > summary .fold-hint {
+      font-size: 12.5px;
+      font-weight: 650;
+      color: var(--accent-dark);
+    }
+
+    .archive-grid {
+      padding: 16px 20px 20px;
+      border-top: 1px solid var(--line);
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    .archive-lec {
+      padding: 12px 14px;
+      border-radius: 10px;
+      border: 1px solid var(--line);
+      background: #fdfbf9;
+    }
+
+    .archive-lec h4 {
+      font-size: 13px;
+      font-weight: 800;
+      color: var(--accent-dark);
+      margin-bottom: 8px;
+    }
+
+    .archive-lec ul {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .archive-lec li a {
+      font-size: 12.5px;
+      font-family: var(--mono);
+      color: var(--ink);
+      word-break: break-word;
+    }
+
+    .archive-lec li a:hover {
+      color: var(--accent-dark);
+    }
+
+    /* ---------- CLI & Homework Quick Reference ---------- */
+    .cli-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    .cli-card {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      padding: 18px;
+      border-radius: var(--radius);
+      border: 1px solid var(--line);
+      background: var(--panel);
+      box-shadow: var(--shadow-sm);
+    }
+
+    .cli-card.cli-wide {
+      grid-column: 1 / -1;
+    }
+
+    .cli-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .cli-cmd-tag {
+      font-family: var(--mono);
+      font-size: 15px;
+      font-weight: 800;
+      color: var(--accent-dark);
+    }
+
+    .cli-role {
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--muted);
+    }
+
+    .cli-desc {
+      font-size: 13.5px;
+      color: var(--muted);
+    }
+
+    .hw-flow {
+      margin-top: 16px;
+      padding: 18px 20px;
+      border-radius: var(--radius);
+      border: 1px solid #f0cba8;
+      background: linear-gradient(135deg, #fffaf5 0%, #ffeedd 100%);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    .hw-steps {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .hw-chip {
+      padding: 5px 10px;
+      border-radius: 8px;
+      background: #ffffff;
+      border: 1px solid #ecc6a3;
+      color: var(--ink);
+      font-family: var(--mono);
+      font-size: 12px;
+    }
+
+    .hw-arrow {
+      color: var(--accent);
+      font-weight: 900;
+    }
+
+    /* ---------- Footer ---------- */
+    footer {
+      margin-top: 28px;
+      padding: 26px 0 42px;
+      border-top: 1px solid var(--line);
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .footer-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    .footer-links {
+      display: flex;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    /* ---------- Responsive ---------- */
+    @media (max-width: 1020px) {
+      .labs-grid,
+      .pipeline,
+      .hero-stats,
+      .archive-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      .pipeline-step::after {
+        display: none;
+      }
+    }
+
+    @media (max-width: 760px) {
+      .wrap {
+        padding: 0 16px;
+      }
+
+      .hero-card {
+        padding: 26px 20px 22px;
+      }
+
+      .labs-grid,
+      .pipeline,
+      .recipe-grid,
+      .cli-grid,
+      .hero-stats,
+      .archive-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .btn-primary {
+        width: 100%;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="wrap topbar-inner">
+      <a class="brand" href="#top">
+        <span class="brand-mark" aria-hidden="true">TS</span>
+        <span>LibraryTS <span class="brand-sub">· Course Hub 课程中心</span></span>
+      </a>
+      <nav class="nav-links" aria-label="Primary navigation">
+        <a href="#labs">Colab Labs 实验</a>
+        <a href="#mental-model">Mental Model 统一范式</a>
+        <a href="#recipes">Recipes 代码配方</a>
+        <a href="#cli-reference">CLI &amp; Homework 作业工具</a>
+        <a class="nav-pill" href="../benchmark/">Benchmark Leaderboard →</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="top" class="wrap">
+    <!-- ==================== HERO SECTION ==================== -->
+    <section class="hero-section" aria-label="Course Hub Hero">
+      <div class="hero-card">
+        <div class="eyebrow">
+          <span class="eyebrow-dot" aria-hidden="true"></span>
+          <span>NetManAIOps / sktime · Time Series Intelligence · 时间序列智能</span>
+        </div>
+        <h1 class="hero-title">Time Series Intelligence · LibraryTS Course Hub</h1>
+        <p class="hero-zh-title">时间序列智能课程中心 — 免费 Google Colab 云端互动工坊 &amp; 统一六大任务范式</p>
+        <p class="hero-desc">
+          Skip local dependency headaches. Launch the full interactive <strong>LibraryTS Playground Studio</strong> in free Google Colab in ~10 seconds (free CPU &amp; GPU, zero local install), experiment live with synthetic signals or your own CSV, and master one unified Python &amp; CLI API across all 6 time-series tasks.
+        </p>
+        <p class="hero-desc-zh">
+          无需本地配环境：10 秒在免费 Google Colab（含免费 CPU/GPU）启动完整的 LibraryTS Playground 交互工坊，一键对比多模型、生成可复现代码，用一套统一 API 贯通预测、异常检测、分类、回归、聚类与因果发现。
+        </p>
+
+        <div class="cta-primary-row">
+          <a class="btn btn-primary"
+             href="https://colab.research.google.com/github/NetManAIOps/sktime/blob/main/examples/course/00_LibraryTS_Studio_Colab.ipynb"
+             target="_blank" rel="noopener noreferrer">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="6 4 20 12 6 20 6 4"></polygon></svg>
+            <span>Launch Free Colab Studio →</span>
+          </a>
+          <a class="btn btn-secondary" href="../benchmark/">
+            <span>Benchmark Leaderboard →</span>
+          </a>
+        </div>
+
+        <div class="cta-secondary-row" aria-label="Interactive Colab Arena Labs">
+          <a class="btn btn-secondary"
+             href="https://colab.research.google.com/github/NetManAIOps/sktime/blob/main/examples/course/01_Forecasting_Arena_Colab.ipynb"
+             target="_blank" rel="noopener noreferrer">
+            <span>01 · Forecasting Arena (Colab)</span>
+          </a>
+          <a class="btn btn-secondary"
+             href="https://colab.research.google.com/github/NetManAIOps/sktime/blob/main/examples/course/02_Anomaly_Detection_Arena_Colab.ipynb"
+             target="_blank" rel="noopener noreferrer">
+            <span>02 · Anomaly Detection Arena (Colab)</span>
+          </a>
+          <a class="btn btn-secondary"
+             href="https://colab.research.google.com/github/NetManAIOps/sktime/blob/main/examples/course/03_Distances_Clustering_Classification_Causal_Colab.ipynb"
+             target="_blank" rel="noopener noreferrer">
+            <span>03 · Distances · Clustering · Classification · Causal (Colab)</span>
+          </a>
+        </div>
+
+        <div class="hero-stats">
+          <div class="hero-stat">
+            <strong>~10s Free Colab</strong>
+            <span>预编译 Wheel 秒装 · 零本地配置 · 免费 CPU/GPU</span>
+          </div>
+          <div class="hero-stat">
+            <strong>6 Unified Tasks</strong>
+            <span>预测 · 异常检测 · 分类 · 回归 · 聚类 · 因果发现</span>
+          </div>
+          <div class="hero-stat">
+            <strong>Lectures 1–9</strong>
+            <span>12 精选可运行配方 + 35 份原版课堂 Notebook</span>
+          </div>
+          <div class="hero-stat">
+            <strong>GUI + Python + CLI</strong>
+            <span>交互面板实时预览代码 · 一键导出 .ipynb 与 CLI 作业流</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 4 INTERACTIVE COLAB LABS ==================== -->
+    <section id="labs" class="block">
+      <div class="section-head">
+        <div>
+          <div class="section-kicker">Interactive Colab Labs · 云端互动实验台</div>
+          <h2>4 Notebooks Replace 35 Static Files / 四个核心云端互动实验</h2>
+          <p class="section-sub">Every notebook installs LibraryTS cleanly in ~10 seconds without touching Colab's preinstalled PyTorch/SciPy stack. Start with Lab 00 for the full GUI Studio, or jump directly into a topic arena.</p>
+        </div>
+      </div>
+
+      <div class="labs-grid">
+        <article class="lab-card featured">
+          <span class="lab-num">Lab 00 · Flagship Studio</span>
+          <h3>LibraryTS Playground Studio (All Lectures)</h3>
+          <p>一键在 Colab 内启动完整交互式 Web 工坊：课程预设、合成信号实验室、自定义 CSV 上传、多模型 Pin 对比与代码实时高亮。One-click Playground Studio inside your Colab VM.</p>
+          <a class="lab-link"
+             href="https://colab.research.google.com/github/NetManAIOps/sktime/blob/main/examples/course/00_LibraryTS_Studio_Colab.ipynb"
+             target="_blank" rel="noopener noreferrer">Open 00_LibraryTS_Studio_Colab →</a>
+        </article>
+
+        <article class="lab-card">
+          <span class="lab-num">Lab 01 · Lec 1, 2, 7</span>
+          <h3>Forecasting &amp; Preprocessing Arena</h3>
+          <p>交互式预测实验台：Raw → Log → Detrend → Deseasonalize 流水线 X 光透视，同屏对比统计与深度预测模型。Pipeline X-ray &amp; multi-model forecasting arena.</p>
+          <a class="lab-link"
+             href="https://colab.research.google.com/github/NetManAIOps/sktime/blob/main/examples/course/01_Forecasting_Arena_Colab.ipynb"
+             target="_blank" rel="noopener noreferrer">Open 01_Forecasting_Arena_Colab →</a>
+        </article>
+
+        <article class="lab-card">
+          <span class="lab-num">Lab 02 · Lec 5, 8</span>
+          <h3>Anomaly Detection &amp; Change-Point Arena</h3>
+          <p>向合成序列注入尖峰与阶跃突变，直观对比 ThresholdDetector、ClaSP 变点分割与原生 PyTorch FITS 检测器及 PA-F1 / VUS-ROC。Signal injection &amp; detector arena.</p>
+          <a class="lab-link"
+             href="https://colab.research.google.com/github/NetManAIOps/sktime/blob/main/examples/course/02_Anomaly_Detection_Arena_Colab.ipynb"
+             target="_blank" rel="noopener noreferrer">Open 02_Anomaly_Detection_Arena_Colab →</a>
+        </article>
+
+        <article class="lab-card">
+          <span class="lab-num">Lab 03 · Lec 3, 4, 6, 9</span>
+          <h3>Distances · Clustering · Classification · Causal</h3>
+          <p>一站打通 DTW/SBD 距离矩阵热力图、TimeSeriesKMeans 聚类、SummaryClassifier 分类与 NOTEARS/PC 因果图发现。Four core tasks in one unified Colab lab.</p>
+          <a class="lab-link"
+             href="https://colab.research.google.com/github/NetManAIOps/sktime/blob/main/examples/course/03_Distances_Clustering_Classification_Causal_Colab.ipynb"
+             target="_blank" rel="noopener noreferrer">Open 03_Distances_..._Causal_Colab →</a>
+        </article>
+      </div>
+    </section>
+
+    <!-- ==================== UNIFIED MENTAL MODEL STRIP ==================== -->
+    <section id="mental-model" class="block">
+      <div class="section-head">
+        <div>
+          <div class="section-kicker">Unified Mental Model · 统一四步范式</div>
+          <h2>One Consistent Pipeline Across All 6 Tasks / 六大任务，同一套四步心智模型</h2>
+          <p class="section-sub">Whether you forecast passenger counts, segment change-points, classify ECG waveforms, or discover causal DAGs, LibraryTS follows the exact same four-stage contract.</p>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="pipeline" role="list" aria-label="4-step LibraryTS pipeline">
+          <div class="pipeline-step" role="listitem">
+            <span class="stage-badge">Step 01</span>
+            <h3>Load / Synthesize</h3>
+            <div class="zh-sub">数据加载 / 信号合成</div>
+            <p>Load built-in benchmarks (<code>load_airline</code>, <code>load_unit_test</code>, <code>load_sachs</code>), call <code>make_synthetic_series()</code>, or upload CSV.</p>
+          </div>
+          <div class="pipeline-step" role="listitem">
+            <span class="stage-badge">Step 02</span>
+            <h3>Preprocess Chain</h3>
+            <div class="zh-sub">可组合预处理链</div>
+            <p>Chain length-preserving transforms with <code>*</code>: <code>Imputer() * LogTransformer() * Detrender() * Deseasonalizer()</code>.</p>
+          </div>
+          <div class="pipeline-step" role="listitem">
+            <span class="stage-badge">Step 03</span>
+            <h3>Estimator (fit / predict)</h3>
+            <div class="zh-sub">统一估计器接口</div>
+            <p>Drop in any statistical or PyTorch estimator with one clean API: <code>est.fit(...)</code> → <code>predict</code> / <code>transform_scores</code> / <code>get_adjacency_matrix</code>.</p>
+          </div>
+          <div class="pipeline-step" role="listitem">
+            <span class="stage-badge">Step 04</span>
+            <h3>Evaluate &amp; Compare</h3>
+            <div class="zh-sub">统一评估与横向对比</div>
+            <p>Score &amp; overlay models with task-native metrics (MAE/MAPE, PA-F1/VUS-ROC, Accuracy/F1, ARI/NMI, SHD/Edge-F1) or export scripts.</p>
+          </div>
+        </div>
+
+        <div class="task-matrix-wrap">
+          <table class="task-matrix">
+            <thead>
+              <tr>
+                <th>Task 任务</th>
+                <th>Lectures 对应课程</th>
+                <th>Core Estimator Examples 代表算法</th>
+                <th>Key Evaluation Metrics 核心指标</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>Forecasting</strong> 预测</td>
+                <td>Lec 1, 2, 7</td>
+                <td><code>NaiveForecaster</code> · <code>PolynomialTrendForecaster</code> · <code>ThetaForecaster</code> · <code>DLinearForecaster</code> · <code>TimesNetForecaster</code></td>
+                <td>MAE · RMSE · MAPE · MASE</td>
+              </tr>
+              <tr>
+                <td><strong>Anomaly &amp; Change-Point</strong> 异常与变点</td>
+                <td>Lec 5, 8</td>
+                <td><code>ThresholdDetector</code> · <code>ClaSPSegmentation</code> · <code>FITS</code> · <code>SubPCA</code> · <code>TimesNet</code></td>
+                <td>AUC-ROC · PA-F1 · VUS-ROC · F1</td>
+              </tr>
+              <tr>
+                <td><strong>Distances &amp; Clustering</strong> 距离与聚类</td>
+                <td>Lec 3, 4</td>
+                <td><code>pairwise_distance("dtw")</code> · <code>sbd_distance</code> · <code>TimeSeriesKMeans</code> · <code>TimeSeriesKShapes</code></td>
+                <td>ARI · NMI · Silhouette</td>
+              </tr>
+              <tr>
+                <td><strong>Classification</strong> 分类</td>
+                <td>Lec 6</td>
+                <td><code>SummaryClassifier</code> · <code>KNeighborsTimeSeriesClassifier</code> · <code>RocketClassifier</code></td>
+                <td>Accuracy · Macro-F1</td>
+              </tr>
+              <tr>
+                <td><strong>Regression</strong> 回归</td>
+                <td>Lec 2, 6</td>
+                <td><code>SklearnRegressorPipeline(RF, [SummaryTransformer()])</code> · <code>KNeighborsTimeSeriesRegressor</code></td>
+                <td>MAE · RMSE · R²</td>
+              </tr>
+              <tr>
+                <td><strong>Causal Discovery</strong> 因果发现</td>
+                <td>Lec 9</td>
+                <td><code>NOTEARS</code> · <code>PC</code> · <code>GES</code> · <code>PCMCI</code></td>
+                <td>SHD · Edge Precision / Recall / F1</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== INTERACTIVE FILTERABLE RECIPE GALLERY ==================== -->
+    <section id="recipes" class="block">
+      <div class="section-head">
+        <div>
+          <div class="section-kicker">Interactive Recipe Gallery · 交互式代码配方库</div>
+          <h2>12 Minimal Runnable Recipes Across Lectures 1–9 / 覆盖 1–9 讲的精简可运行配方</h2>
+          <p class="section-sub">Filter by task or search by algorithm, concept, or lecture number. Every snippet is 6–12 lines of verified <code>sktime</code> / <code>libraryts</code> code with 1-click copy, interactive Colab Lab link, and original lecture notebook link.</p>
+        </div>
+      </div>
+
+      <div class="filter-toolbar" role="region" aria-label="Recipe filters">
+        <div class="filter-top">
+          <div class="search-wrap">
+            <svg class="search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+            <input id="recipeSearch" type="search" placeholder="Search recipes, algorithms, lectures (e.g. STL, DTW, ClaSP, DLinear, FITS, NOTEARS, 预测, 因果)..." autocomplete="off" aria-label="Search recipes">
+          </div>
+          <span class="result-meta" id="recipeCount" aria-live="polite">Showing 12 of 12 recipes</span>
+        </div>
+
+        <div class="filter-pills" id="filterPills" role="tablist" aria-label="Filter recipes by task">
+          <button type="button" class="filter-btn active" data-filter="all" role="tab" aria-selected="true">All <span class="pill-count">(12)</span></button>
+          <button type="button" class="filter-btn" data-filter="preprocessing" role="tab" aria-selected="false">Preprocessing &amp; Features <span class="pill-count">(3)</span></button>
+          <button type="button" class="filter-btn" data-filter="distances" role="tab" aria-selected="false">Distances &amp; Clustering <span class="pill-count">(2)</span></button>
+          <button type="button" class="filter-btn" data-filter="forecasting" role="tab" aria-selected="false">Forecasting <span class="pill-count">(2)</span></button>
+          <button type="button" class="filter-btn" data-filter="anomaly" role="tab" aria-selected="false">Anomaly &amp; Change-Point <span class="pill-count">(2)</span></button>
+          <button type="button" class="filter-btn" data-filter="classification" role="tab" aria-selected="false">Classification <span class="pill-count">(1)</span></button>
+          <button type="button" class="filter-btn" data-filter="regression" role="tab" aria-selected="false">Regression <span class="pill-count">(1)</span></button>
+          <button type="button" class="filter-btn" data-filter="causal" role="tab" aria-selected="false">Causal Discovery <span class="pill-count">(1)</span></button>
+        </div>
+      </div>
+
+      <div class="recipe-grid" id="recipeGrid">
+        <!-- Recipe 1 -->
+        <article class="recipe-card" data-category="preprocessing" data-keywords="lec1 lecture 1 simulation synthetic signal trend seasonal noise anomaly make_synthetic_series 仿真 合成信号 预处理">
+          <div class="recipe-body">
+            <div class="badge-row">
+              <span class="badge badge-lec">Lec 1</span>
+              <span class="badge badge-task">Preprocessing &amp; Features</span>
+            </div>
+            <h3 class="recipe-title">Signal Simulation &amp; Synthetic Benchmarks</h3>
+            <p class="recipe-intuition">Build deterministic trend + seasonality + noise + spike testbeds to probe model behavior before touching noisy real data.</p>
+            <p class="recipe-intuition-zh">用可控的趋势、周期、噪声与异常注入构造可复现合成序列，直观验证模型假设与鲁棒性。</p>
+            <div class="code-box">
+              <div class="code-head">
+                <span>Python · playground.colab</span>
+                <button type="button" class="copy-btn" data-copy>Copy</button>
+              </div>
+              <pre><code>from playground.colab import make_synthetic_series
+
+y, labels = make_synthetic_series(
+    length=200, trend=0.05, seasonal_amp=2.0,
+    seasonal_period=24, noise=0.3,
+    anomaly_count=5, level_shift=0.0, seed=42,
+)
+print(f"Length={len(y)}, anomalies={int(labels.sum())}")</code></pre>
+            </div>
+          </div>
+          <div class="recipe-actions">
+            <a class="action-lab" href="https://colab.research.google.com/github/NetManAIOps/sktime/blob/main/examples/course/01_Forecasting_Arena_Colab.ipynb" target="_blank" rel="noopener noreferrer">Open Interactive Lab (Colab)</a>
+            <a class="action-lec" href="https://colab.research.google.com/github/NetManAIOps/sktime/blob/main/lectures/lec1/simulation.ipynb" target="_blank" rel="noopener noreferrer">Original Lecture Notebook</a>
+          </div>
+        </article>
+
+        <!-- Recipe 2 -->
+        <article class="recipe-card" data-category="preprocessing" data-keywords="lec2 lecture 2 stl decomposition trend seasonal residual stltransformer load_airline 分解 趋势 季节 残差">
+          <div class="recipe-body">
+            <div class="badge-row">
+              <span class="badge badge-lec">Lec 2</span>
+              <span class="badge badge-task">Preprocessing &amp; Features</span>
+            </div>
+            <h3 class="recipe-title">STL Decomposition: Trend, Seasonal &amp; Residual</h3>
+            <p class="recipe-intuition">Separate a non-stationary series into smooth trend, repeating seasonal cycles, and irregular residuals with LOESS.</p>
+            <p class="recipe-intuition-zh">利用 LOESS 局部加权回归将非平稳时间序列拆解为长期趋势、周期波动与随机残差三部分。</p>
+            <div class="code-box">
+              <div class="code-head">
+                <span>Python · sktime.transformations</span>
+                <button type="button" class="copy-btn" data-copy>Copy</button>
+              </div>
+              <pre><code>from sktime.datasets import load_airline
+from sktime.transformations.series.detrend import STLTransformer
+
+y = load_airline()
+stl = STLTransformer(sp=12, return_components=True)
+components = stl.fit_transform(y)
+print(components.head(3))  # columns: transformed, seasonal, trend, resid</code></pre>
+            </div>
+          </div>
+          <div class="recipe-actions">
+            <a class="action-lab" href="https://colab.research.google.com/github/NetManAIOps/sktime/blob/main/examples/course/01_Forecasting_Arena_Colab.ipynb" target="_blank" rel="noopener noreferrer">Open Interactive Lab (Colab)</a>
+            <a class="action-lec" href="https://colab.research.google.com/github/NetManAIOps/sktime/blob/main/lectures/lec2/decomposition.ipynb" target="_blank" rel="noopener noreferrer">Original Lecture Notebook</a>
+          </div>
+        </article>
+
+        <!-- Recipe 3 -->
+        <article class="recipe-card" data-category="preprocessing" data-keywords="lec2 lecture 2 preprocessing pipeline chain imputer logtransformer detrender differencer summarytransformer 预处理 流水线 差分 对数">
+          <div class="recipe-body">
+            <div class="badge-row">
+              <span class="badge badge-lec">Lec 2</span>
+              <span class="badge badge-task">Preprocessing &amp; Features</span>
+            </div>
+            <h3 class="recipe-title">Composable Preprocessing Pipeline Chain</h3>
+            <p class="recipe-intuition">Stack imputation, variance stabilization, detrending, and differencing via the <code>*</code> pipeline operator, plus summary features.</p>
+            <p class="recipe-intuition-zh">用 <code>*</code> 运算符串联缺失填补、对数稳方差、去趋势与差分变换，形成可逆、可复用的预处理链。</p>
+            <div class="code-box">
+              <div class="code-head">
+                <span>Python · sktime.transformations</span>
+                <button type="button" class="copy-btn" data-copy>Copy</button>
+              </div>
+              <pre><code>from sktime.datasets import load_airline
+from sktime.transformations.series.impute import Imputer
+from sktime.transformations.series.boxcox import LogTransformer
+from sktime.transformations.series.detrend import Detrender
+from sktime.transformations.series.difference import Differencer
+
+y = load_airline()
+pipe = Imputer(method="linear") * LogTransformer() * Detrender() * Differencer(lag=1)
+y_stationary = pipe.fit_transform(y)
+print(y_stationary.tail(4))</code></pre>
+            </div>
+          </div>
+          <div class="recipe-actions">
+            <a class="action-lab" href="https://colab.research.google.com/github/NetManAIOps/sktime/blob/main/examples/course/01_Forecasting_Arena_Colab.ipynb" target="_blank" rel="noopener noreferrer">Open Interactive Lab (Colab)</a>
+            <a class="action-lec" href="https://colab.research.google.com/github/NetManAIOps/sktime/blob/main/lectures/lec2/Preprocessing_Techniques.ipynb" target="_blank" rel="noopener noreferrer">Original Lecture Notebook</a>
+          </div>
+        </article>
+
+        <!-- Recipe 4 -->
+        <article class="recipe-card" data-category="distances" data-keywords="lec3 lecture 3 dtw sbd pairwise distance dynamic time warping shape based distance elastic 距离 动态时间规整 形状距离">
+          <div class="recipe-body">
+            <div class="badge-row">
+              <span class="badge badge-lec">Lec 3</span>
+              <span class="badge badge-task">Distances &amp; Clustering</span>
+            </div>
+            <h3 class="recipe-title">DTW &amp; SBD Pairwise Time-Series Distances</h3>
+            <p class="recipe-intuition">Align phase-shifted or stretched patterns with Dynamic Time Warping (DTW) and cross-correlation Shape-Based Distance (SBD).</p>
+            <p class="recipe-intuition-zh">克服欧氏距离对时间偏移和拉伸敏感的缺陷，用 DTW 弹性对齐与 SBD 形状相关度量计算序列相似度。</p>
+            <div class="code-box">
+              <div class="code-head">
+                <span>Python · sktime.distances</span>
+                <button type="button" class="copy-btn" data-copy>Copy</button>
+              </div>
+              <pre><code>from sktime.datasets import load_unit_test
+from sktime.distances import pairwise_distance, sbd_distance
+
+X_train, _ = load_unit_test(split="train", return_type="numpy3D")
+D_dtw = pairwise_distance(X_train[:8], metric="dtw")
+d_sbd = sbd_distance(X_train[0, 0], X_train[1, 0])
+print("DTW matrix shape:", D_dtw.shape, "| SBD(0, 1):", round(float(d_sbd), 4))</code></pre>
+            </div>
+          </div>
+          <div class="recipe-actions">
+            <a class="action-lab" href="https://colab.research.google.com/github/NetManAIOps/sktime/blob/main/examples/course/03_Distances_Clustering_Classification_Causal_Colab.ipynb" target="_blank" rel="noopener noreferrer">Open Interactive Lab (Colab)</a>
+            <a class="action-lec" href="https://colab.research.google.com/github/NetManAIOps/sktime/blob/main/lectures/lec3/distance_dtw.ipynb" target="_blank" rel="noopener noreferrer">Original Lecture (DTW)</a>
+            <a class="action-lec" href="https://colab.research.google.com/github/NetManAIOps/sktime/blob/main/lectures/lec3/sbd.ipynb" target="_blank" rel="noopener noreferrer">Lecture (SBD)</a>
+          </div>
+        </article>
+
+        <!-- Recipe 5 -->
+        <article class="recipe-card" data-category="distances" data-keywords="lec4 lecture 4 clustering kmeans kshape timeserieskmeans timeserieskshapes ari unsupervised 聚类 质心 无监督">
+          <div class="recipe-body">
+            <div class="badge-row">
+              <span class="badge badge-lec">Lec 4</span>
+              <span class="badge badge-task">Distances &amp; Clustering</span>
+            </div>
+            <h3 class="recipe-title">TimeSeriesKMeans &amp; k-Shape Clustering</h3>
+            <p class="recipe-intuition">Partition unlabeled curves by elastic DTW distance or shift-invariant SBD shape centroids, then evaluate clusters via ARI.</p>
+            <p class="recipe-intuition-zh">基于 DTW 或平移不变的 k-Shape 形状质心对无标签时间序列聚类，并用调整兰德指数 (ARI) 衡量聚类一致性。</p>
+            <div class="code-box">
+              <div class="code-head">
+                <span>Python · sktime.clustering</span>
+                <button type="button" class="copy-btn" data-copy>Copy</button>
+              </div>
+              <pre><code>from sklearn.metrics import adjusted_rand_score
+from sktime.datasets import load_unit_test
+from sktime.clustering.k_means import TimeSeriesKMeans
+from sktime.clustering.k_shapes import TimeSeriesKShapes
+
+X_tr, y_tr = load_unit_test(split="train", return_type="numpy3D")
+pred_km = TimeSeriesKMeans(n_clusters=2, metric="dtw", random_state=42).fit_predict(X_tr)
+pred_ks = TimeSeriesKShapes(n_clusters=2, random_state=42).fit_predict(X_tr)
+print("ARI KMeans:", round(adjusted_rand_score(y_tr, pred_km), 3),
+      "| k-Shape:", round(adjusted_rand_score(y_tr, pred_ks), 3))</code></pre>
+            </div>
+          </div>
+          <div class="recipe-actions">
+            <a class="action-lab" href="https://colab.research.google.com/github/NetManAIOps/sktime/blob/main/examples/course/03_Distances_Clustering_Classification_Causal_Colab.ipynb" target="_blank" rel="noopener noreferrer">Open Interactive Lab (Colab)</a>
+            <a class="action-lec" href="https://colab.research.google.com/github/NetManAIOps/sktime/blob/main/lectures/lec4/k_shape.ipynb" target="_blank" rel="noopener noreferrer">Original Lecture Notebook</a>
+          </div>
+        </article>
+
+        <!-- Recipe 6 -->
+        <article class="recipe-card" data-category="anomaly" data-keywords="lec5 lecture 5 clasp change point segmentation detection electric devices 变点检测 序列分割 状态切换">
+          <div class="recipe-body">
+            <div class="badge-row">
+              <span class="badge badge-lec">Lec 5</span>
+              <span class="badge badge-task">Anomaly &amp; Change-Point</span>
+            </div>
+            <h3 class="recipe-title">ClaSP Change-Point Detection &amp; Segmentation</h3>
+            <p class="recipe-intuition">Detect regime switches without labels by sliding a self-supervised binary classifier along the time axis to score split quality.</p>
+            <p class="recipe-intuition-zh">通过沿时间轴滑动自监督二分类器评估切分可分性，无需标签即可精准定位序列状态切换变点。</p>
+            <div class="code-box">
+              <div class="code-head">
+                <span>Python · sktime.detection.clasp</span>
+                <button type="button" class="copy-btn" data-copy>Copy</button>
+              </div>
+              <pre><code>from sktime.datasets import load_electric_devices_segmentation
+from sktime.detection.clasp import ClaSPSegmentation
+
+ts, period_size, true_cps = load_electric_devices_segmentation()
+clasp = ClaSPSegmentation(period_length=period_size, n_cps=len(true_cps))
+found_cps = clasp.fit_predict(ts)
+print("True CPs:", list(true_cps), "| Found CPs:", found_cps["ilocs"].tolist())</code></pre>
+            </div>
+          </div>
+          <div class="recipe-actions">
+            <a class="action-lab" href="https://colab.research.google.com/github/NetManAIOps/sktime/blob/main/examples/course/02_Anomaly_Detection_Arena_Colab.ipynb" target="_blank" rel="noopener noreferrer">Open Interactive Lab (Colab)</a>
+            <a class="action-lec" href="https://colab.research.google.com/github/NetManAIOps/sktime/blob/main/lectures/lec5/clasp.ipynb" target="_blank" rel="noopener noreferrer">Original Lecture Notebook</a>
+          </div>
+        </article>
+
+        <!-- Recipe 7 -->
+        <article class="recipe-card" data-category="classification" data-keywords="lec6 lecture 6 classification summaryclassifier knn dtw kneighborstimeseriesclassifier random forest 分类 特征分类 近邻分类">
+          <div class="recipe-body">
+            <div class="badge-row">
+              <span class="badge badge-lec">Lec 6</span>
+              <span class="badge badge-task">Classification</span>
+            </div>
+            <h3 class="recipe-title">Classification: SummaryClassifier &amp; 1-NN DTW</h3>
+            <p class="recipe-intuition">Compare feature-based tabular extraction (SummaryClassifier + RandomForest) against elastic distance-based 1-NN DTW on the same split.</p>
+            <p class="recipe-intuition-zh">在同一训练/测试划分上对比基于统计摘要特征的随机森林分类器与基于 DTW 距离的 1-NN 时间序列分类器。</p>
+            <div class="code-box">
+              <div class="code-head">
+                <span>Python · sktime.classification</span>
+                <button type="button" class="copy-btn" data-copy>Copy</button>
+              </div>
+              <pre><code>from sklearn.ensemble import RandomForestClassifier
+from sktime.datasets import load_unit_test
+from sktime.classification.feature_based import SummaryClassifier
+from sktime.classification.distance_based import KNeighborsTimeSeriesClassifier
+
+X_tr, y_tr = load_unit_test(split="train", return_type="numpy3D")
+X_te, y_te = load_unit_test(split="test", return_type="numpy3D")
+clf_feat = SummaryClassifier(estimator=RandomForestClassifier(n_estimators=50, random_state=7)).fit(X_tr, y_tr)
+clf_knn = KNeighborsTimeSeriesClassifier(n_neighbors=1, distance="dtw").fit(X_tr, y_tr)
+print("Summary Acc:", clf_feat.score(X_te, y_te), "| 1-NN DTW Acc:", clf_knn.score(X_te, y_te))</code></pre>
+            </div>
+          </div>
+          <div class="recipe-actions">
+            <a class="action-lab" href="https://colab.research.google.com/github/NetManAIOps/sktime/blob/main/examples/course/03_Distances_Clustering_Classification_Causal_Colab.ipynb" target="_blank" rel="noopener noreferrer">Open Interactive Lab (Colab)</a>
+            <a class="action-lec" href="https://colab.research.google.com/github/NetManAIOps/sktime/blob/main/lectures/lec6/basic_classification.ipynb" target="_blank" rel="noopener noreferrer">Original Lecture Notebook</a>
+          </div>
+        </article>
+
+        <!-- Recipe 8 -->
+        <article class="recipe-card" data-category="regression" data-keywords="lec6 lec2 lecture 6 regression sklearnregressorpipeline summarytransformer covid3month 回归 特征管道">
+          <div class="recipe-body">
+            <div class="badge-row">
+              <span class="badge badge-lec">Lec 6</span>
+              <span class="badge badge-task">Regression</span>
+            </div>
+            <h3 class="recipe-title">Time-Series Regression with SklearnRegressorPipeline</h3>
+            <p class="recipe-intuition">Predict a continuous target from each full time series by combining sktime feature extractors with any scikit-learn regressor.</p>
+            <p class="recipe-intuition-zh">将时间序列统计特征提取器与任意 scikit-learn 回归器无缝拼接，完成整条序列到连续目标值的映射。</p>
+            <div class="code-box">
+              <div class="code-head">
+                <span>Python · sktime.regression</span>
+                <button type="button" class="copy-btn" data-copy>Copy</button>
+              </div>
+              <pre><code>from sklearn.ensemble import RandomForestRegressor
+from sklearn.metrics import mean_absolute_error
+from sktime.datasets import load_covid_3month
+from sktime.transformations.series.summarize import SummaryTransformer
+from sktime.regression.compose import SklearnRegressorPipeline
+
+X_tr, y_tr = load_covid_3month(split="train")
+X_te, y_te = load_covid_3month(split="test")
+reg = SklearnRegressorPipeline(RandomForestRegressor(n_estimators=50, random_state=7), [SummaryTransformer()])
+y_pred = reg.fit(X_tr, y_tr).predict(X_te)
+print("Covid3Month MAE:", round(mean_absolute_error(y_te, y_pred), 4))</code></pre>
+            </div>
+          </div>
+          <div class="recipe-actions">
+            <a class="action-lab" href="https://colab.research.google.com/github/NetManAIOps/sktime/blob/main/examples/course/03_Distances_Clustering_Classification_Causal_Colab.ipynb" target="_blank" rel="noopener noreferrer">Open Interactive Lab (Colab)</a>
+            <a class="action-lec" href="https://colab.research.google.com/github/NetManAIOps/sktime/blob/main/lectures/lec2/Time_Domain_Features.ipynb" target="_blank" rel="noopener noreferrer">Original Lecture Notebook</a>
+          </div>
+        </article>
+
+        <!-- Recipe 9 -->
+        <article class="recipe-card" data-category="forecasting" data-keywords="lec7 lecture 7 forecasting statistical naive polynomial trend theta stl airline mape 预测 统计预测 朴素 多项式">
+          <div class="recipe-body">
+            <div class="badge-row">
+              <span class="badge badge-lec">Lec 7</span>
+              <span class="badge badge-task">Forecasting</span>
+            </div>
+            <h3 class="recipe-title">Statistical Forecasting: Naive, Polynomial &amp; Theta</h3>
+            <p class="recipe-intuition">Establish strong seasonal baselines first, combine target transforms via <code>*</code>, and benchmark classical forecasters on the exact same horizon.</p>
+            <p class="recipe-intuition-zh">先建立季节朴素基线，再通过 <code>*</code> 组合对数/去趋势预处理，在同一预测视界上公平对比多项式趋势与 Theta 模型。</p>
+            <div class="code-box">
+              <div class="code-head">
+                <span>Python · sktime.forecasting</span>
+                <button type="button" class="copy-btn" data-copy>Copy</button>
+              </div>
+              <pre><code>import numpy as np
+from sktime.datasets import load_airline
+from sktime.split import temporal_train_test_split
+from sktime.transformations.series.boxcox import LogTransformer
+from sktime.forecasting.naive import NaiveForecaster
+from sktime.forecasting.trend import PolynomialTrendForecaster
+from sktime.forecasting.theta import ThetaForecaster
+from sktime.performance_metrics.forecasting import mean_absolute_percentage_error
+
+y_tr, y_te = temporal_train_test_split(load_airline(), test_size=12)
+fh = np.arange(1, 13)
+models = {
+    "Log+Naive": LogTransformer() * NaiveForecaster(strategy="last", sp=12),
+    "Poly(2)": PolynomialTrendForecaster(degree=2),
+    "Theta": ThetaForecaster(sp=12),
+}
+for name, m in models.items():
+    print(name, "MAPE:", round(mean_absolute_percentage_error(y_te, m.fit_predict(y_tr, fh=fh)), 4))</code></pre>
+            </div>
+          </div>
+          <div class="recipe-actions">
+            <a class="action-lab" href="https://colab.research.google.com/github/NetManAIOps/sktime/blob/main/examples/course/01_Forecasting_Arena_Colab.ipynb" target="_blank" rel="noopener noreferrer">Open Interactive Lab (Colab)</a>
+            <a class="action-lec" href="https://colab.research.google.com/github/NetManAIOps/sktime/blob/main/lectures/lec7/stl_forecasting.ipynb" target="_blank" rel="noopener noreferrer">Original Lecture (STL)</a>
+            <a class="action-lec" href="https://colab.research.google.com/github/NetManAIOps/sktime/blob/main/lectures/lec7/ARIMA.ipynb" target="_blank" rel="noopener noreferrer">Lecture (ARIMA)</a>
+          </div>
+        </article>
+
+        <!-- Recipe 10 -->
+        <article class="recipe-card" data-category="forecasting" data-keywords="lec7 lecture 7 deep forecasting tslib dlinear timesnet pytorch transformer neural 深度学习 预测 神经网络">
+          <div class="recipe-body">
+            <div class="badge-row">
+              <span class="badge badge-lec">Lec 7</span>
+              <span class="badge badge-task">Forecasting</span>
+            </div>
+            <h3 class="recipe-title">Deep Forecasting with TSLib: DLinear &amp; TimesNet</h3>
+            <p class="recipe-intuition">Train PyTorch TSLib deep forecasters (linear decomposition DLinear &amp; 2D-periodicity TimesNet) using the exact same sktime <code>fit</code>/<code>predict</code> API.</p>
+            <p class="recipe-intuition-zh">无需手写训练循环：直接用与统计模型完全相同的 <code>fit</code>/<code>predict</code> 接口调用 TSLib 深度预测模型（支持 Colab GPU）。</p>
+            <div class="code-box">
+              <div class="code-head">
+                <span>Python · sktime.forecasting.tslib</span>
+                <button type="button" class="copy-btn" data-copy>Copy</button>
+              </div>
+              <pre><code>import numpy as np
+from sktime.datasets import load_airline
+from sktime.split import temporal_train_test_split
+from sktime.forecasting.tslib import DLinearForecaster, TimesNetForecaster
+
+y_tr, y_te = temporal_train_test_split(load_airline(), test_size=12)
+fh = np.arange(1, 13)
+dlinear = DLinearForecaster(seq_len=36, pred_len=12, num_epochs=10)
+timesnet = TimesNetForecaster(seq_len=36, pred_len=12, d_model=32, num_epochs=5)
+y_hat_dl = dlinear.fit(y_tr, fh=fh).predict(fh)
+y_hat_tn = timesnet.fit(y_tr, fh=fh).predict(fh)
+print("DLinear head:", y_hat_dl.values[:3].round(1), "| TimesNet head:", y_hat_tn.values[:3].round(1))</code></pre>
+            </div>
+          </div>
+          <div class="recipe-actions">
+            <a class="action-lab" href="https://colab.research.google.com/github/NetManAIOps/sktime/blob/main/examples/course/01_Forecasting_Arena_Colab.ipynb" target="_blank" rel="noopener noreferrer">Open Interactive Lab (Colab)</a>
+            <a class="action-lec" href="https://colab.research.google.com/github/NetManAIOps/sktime/blob/main/lectures/lec7/transformers.ipynb" target="_blank" rel="noopener noreferrer">Original Lecture Notebook</a>
+          </div>
+        </article>
+
+        <!-- Recipe 11 -->
+        <article class="recipe-card" data-category="anomaly" data-keywords="lec8 lecture 8 anomaly detection native libraryts-ad fits thresholddetector pytorch frequency reconstruction 异常检测 频域重构 阈值">
+          <div class="recipe-body">
+            <div class="badge-row">
+              <span class="badge badge-lec">Lec 8</span>
+              <span class="badge badge-task">Anomaly &amp; Change-Point</span>
+            </div>
+            <h3 class="recipe-title">Native LibraryTS-AD: FITS &amp; ThresholdDetector</h3>
+            <p class="recipe-intuition">Combine fast z-score thresholding (ThresholdDetector) with native PyTorch frequency-interpolation reconstruction (FITS) for continuous anomaly scores.</p>
+            <p class="recipe-intuition-zh">对比轻量滚动阈值检测与原生 PyTorch 频域插值重构模型 FITS，统一输出连续异常得分并计算 AUC/PA-F1。</p>
+            <div class="code-box">
+              <div class="code-head">
+                <span>Python · sktime.detection</span>
+                <button type="button" class="copy-btn" data-copy>Copy</button>
+              </div>
+              <pre><code>from playground.colab import make_synthetic_series
+from sktime.detection.fits import FITS
+from sktime.detection.naive import ThresholdDetector
+
+y, labels = make_synthetic_series(length=300, anomaly_count=6, seed=7)
+z = (y - y.rolling(24, min_periods=1).median()) / (y.std() + 1e-8)
+pts = ThresholdDetector(upper=2.5, mode="points").fit_predict(z)
+
+fits = FITS(win_len=64, cut_freq=16, epochs=5, device="cpu")
+scores = fits.fit(y.iloc[:150].to_frame()).transform_scores(y.to_frame())
+print("Threshold hits:", pts["ilocs"].tolist(), "| FITS top score:", round(float(scores.max()), 4))</code></pre>
+            </div>
+          </div>
+          <div class="recipe-actions">
+            <a class="action-lab" href="https://colab.research.google.com/github/NetManAIOps/sktime/blob/main/examples/course/02_Anomaly_Detection_Arena_Colab.ipynb" target="_blank" rel="noopener noreferrer">Open Interactive Lab (Colab)</a>
+            <a class="action-lec" href="https://colab.research.google.com/github/NetManAIOps/sktime/blob/main/lectures/lec5/SearchMethod.ipynb" target="_blank" rel="noopener noreferrer">Original Lecture Notebook</a>
+          </div>
+        </article>
+
+        <!-- Recipe 12 -->
+        <article class="recipe-card" data-category="causal" data-keywords="lec9 lecture 9 causal discovery notears pc pcmci ges sachs dag graph adjacency 因果发现 因果图 有向无环图">
+          <div class="recipe-body">
+            <div class="badge-row">
+              <span class="badge badge-lec">Lec 9</span>
+              <span class="badge badge-task">Causal Discovery</span>
+            </div>
+            <h3 class="recipe-title">Causal Discovery: NOTEARS, PC &amp; PCMCI</h3>
+            <p class="recipe-intuition">Recover directed causal graphs from observational or multivariate time-series data using continuous acyclicity (NOTEARS) or conditional independence (PC/PCMCI).</p>
+            <p class="recipe-intuition-zh">用统一接口从观测数据或多元时序中恢复有向因果图（连续优化 NOTEARS、条件独立 PC、时滞因果 PCMCI）。</p>
+            <div class="code-box">
+              <div class="code-head">
+                <span>Python · sktime.causal_discovery</span>
+                <button type="button" class="copy-btn" data-copy>Copy</button>
+              </div>
+              <pre><code>from sktime.datasets import load_sachs
+from sktime.causal_discovery import NOTEARS, PC, PCMCI
+
+X, true_graph = load_sachs(return_true_graph=True)
+adj_notears = NOTEARS(lambda1=0.05, w_threshold=0.3).fit(X.iloc[:500]).get_adjacency_matrix()
+print("True edges:", int((true_graph != 0).sum()), "| NOTEARS edges:", int((adj_notears != 0).sum()))
+
+# Optional soft deps: causal-learn (PC) / tigramite (PCMCI)
+# adj_pc = PC(alpha=0.05).fit(X.iloc[:500]).get_adjacency_matrix()
+# adj_pcmci = PCMCI(max_lag=2, alpha_level=0.05).fit(X.iloc[:500]).get_adjacency_matrix()</code></pre>
+            </div>
+          </div>
+          <div class="recipe-actions">
+            <a class="action-lab" href="https://colab.research.google.com/github/NetManAIOps/sktime/blob/main/examples/course/03_Distances_Clustering_Classification_Causal_Colab.ipynb" target="_blank" rel="noopener noreferrer">Open Interactive Lab (Colab)</a>
+            <a class="action-lec" href="https://colab.research.google.com/github/NetManAIOps/sktime/blob/main/lectures/lec9/causal_discovery_benchmark_demo.ipynb" target="_blank" rel="noopener noreferrer">Lecture (Benchmark)</a>
+            <a class="action-lec" href="https://colab.research.google.com/github/NetManAIOps/sktime/blob/main/lectures/lec9/pc.ipynb" target="_blank" rel="noopener noreferrer">PC</a>
+            <a class="action-lec" href="https://colab.research.google.com/github/NetManAIOps/sktime/blob/main/lectures/lec9/pcmci.ipynb" target="_blank" rel="noopener noreferrer">PCMCI</a>
+          </div>
+        </article>
+      </div>
+
+      <div class="empty-state" id="emptyState" hidden>
+        <p><strong>No matching recipes found / 未找到匹配的配方。</strong></p>
+        <p style="margin-top:4px;font-size:13px;">Try clearing the search query or switching back to All tasks.</p>
+        <button type="button" class="btn btn-secondary" id="resetFilterBtn">Reset Filters / 重置筛选</button>
+      </div>
+
+      <!-- Complete Preserved Lectures Archive Drawer (35 verified notebooks) -->
+      <details class="archive-fold">
+        <summary>
+          <span>Full Preserved Lecture Notebook Archive (Lectures 1–9 · 35 Notebooks) / 全部 35 份原版课堂 Notebook 索引</span>
+          <span class="fold-hint">Expand 展开 ▾</span>
+        </summary>
+        <div class="archive-grid">
+          <div class="archive-lec">
+            <h4>Lecture 1 · Intro &amp; Simulation</h4>
+            <ul>
+              <li><a href="https://colab.research.google.com/github/NetManAIOps/sktime/blob/main/lectures/lec1/simulation.ipynb" target="_blank" rel="noopener noreferrer">lec1/simulation.ipynb</a></li>
+            </ul>
+          </div>
+          <div class="archive-lec">
+            <h4>Lecture 2 · Preprocessing &amp; Features</h4>
+            <ul>
+              <li><a href="https://colab.research.google.com/github/NetManAIOps/sktime/blob/main/lectures/lec2/Preprocessing_Techniques.ipynb" target="_blank" rel="noopener noreferrer">lec2/Preprocessing_Techniques.ipynb</a></li>
+              <li><a href="https://colab.research.google.com/github/NetManAIOps/sktime/blob/main/lectures/lec2/Time_Domain_Features.ipynb" target="_blank" rel="noopener noreferrer">lec2/Time_Domain_Features.ipynb</a></li>
+              <li><a href="https://colab.research.google.com/github/NetManAIOps/sktime/blob/main/lectures/lec2/decomposition.ipynb" target="_blank" rel="noopener noreferrer">lec2/decomposition.ipynb</a></li>
+              <li><a href="https://colab.research.google.com/github/NetManAIOps/sktime/blob/main/lectures/lec2/fft.ipynb" target="_blank" rel="noopener noreferrer">lec2/fft.ipynb</a></li>
+              <li><a href="https://colab.research.google.com/github/NetManAIOps/sktime/blob/main/lectures/lec2/frequency_feature.ipynb" target="_blank" rel="noopener noreferrer">lec2/frequency_feature.ipynb</a></li>
+              <li><a href="https://colab.research.google.com/github/NetManAIOps/sktime/blob/main/lectures/lec2/mts_pca_ica.ipynb" target="_blank" rel="noopener noreferrer">lec2/mts_pca_ica.ipynb</a></li>
+              <li><a href="https://colab.research.google.com/github/NetManAIOps/sktime/blob/main/lectures/lec2/DFM.ipynb" target="_blank" rel="noopener noreferrer">lec2/DFM.ipynb</a></li>
+              <li><a href="https://colab.research.google.com/github/NetManAIOps/sktime/blob/main/lectures/lec2/time_series_fitting.ipynb" target="_blank" rel="noopener noreferrer">lec2/time_series_fitting.ipynb</a></li>
+            </ul>
+          </div>
+          <div class="archive-lec">
+            <h4>Lecture 3 · Distances &amp; Similarity</h4>
+            <ul>
+              <li><a href="https://colab.research.google.com/github/NetManAIOps/sktime/blob/main/lectures/lec3/distance_dtw.ipynb" target="_blank" rel="noopener noreferrer">lec3/distance_dtw.ipynb</a></li>
+              <li><a href="https://colab.research.google.com/github/NetManAIOps/sktime/blob/main/lectures/lec3/sbd.ipynb" target="_blank" rel="noopener noreferrer">lec3/sbd.ipynb</a></li>
+              <li><a href="https://colab.research.google.com/github/NetManAIOps/sktime/blob/main/lectures/lec3/classical_coefficient.ipynb" target="_blank" rel="noopener noreferrer">lec3/classical_coefficient.ipynb</a></li>
+              <li><a href="https://colab.research.google.com/github/NetManAIOps/sktime/blob/main/lectures/lec3/distance_cor.ipynb" target="_blank" rel="noopener noreferrer">lec3/distance_cor.ipynb</a></li>
+              <li><a href="https://colab.research.google.com/github/NetManAIOps/sktime/blob/main/lectures/lec3/distance_symbol.ipynb" target="_blank" rel="noopener noreferrer">lec3/distance_symbol.ipynb</a></li>
+              <li><a href="https://colab.research.google.com/github/NetManAIOps/sktime/blob/main/lectures/lec3/granger.ipynb" target="_blank" rel="noopener noreferrer">lec3/granger.ipynb</a></li>
+              <li><a href="https://colab.research.google.com/github/NetManAIOps/sktime/blob/main/lectures/lec3/kendall_tau.ipynb" target="_blank" rel="noopener noreferrer">lec3/kendall_tau.ipynb</a></li>
+              <li><a href="https://colab.research.google.com/github/NetManAIOps/sktime/blob/main/lectures/lec3/smets.ipynb" target="_blank" rel="noopener noreferrer">lec3/smets.ipynb</a></li>
+              <li><a href="https://colab.research.google.com/github/NetManAIOps/sktime/blob/main/lectures/lec3/smoothing.ipynb" target="_blank" rel="noopener noreferrer">lec3/smoothing.ipynb</a></li>
+              <li><a href="https://colab.research.google.com/github/NetManAIOps/sktime/blob/main/lectures/lec3/vector_similarity.ipynb" target="_blank" rel="noopener noreferrer">lec3/vector_similarity.ipynb</a></li>
+            </ul>
+          </div>
+          <div class="archive-lec">
+            <h4>Lecture 4 · Clustering</h4>
+            <ul>
+              <li><a href="https://colab.research.google.com/github/NetManAIOps/sktime/blob/main/lectures/lec4/k_shape.ipynb" target="_blank" rel="noopener noreferrer">lec4/k_shape.ipynb</a></li>
+            </ul>
+            <h4 style="margin-top:14px;">Lecture 5 · Change-Point</h4>
+            <ul>
+              <li><a href="https://colab.research.google.com/github/NetManAIOps/sktime/blob/main/lectures/lec5/clasp.ipynb" target="_blank" rel="noopener noreferrer">lec5/clasp.ipynb</a></li>
+              <li><a href="https://colab.research.google.com/github/NetManAIOps/sktime/blob/main/lectures/lec5/SearchMethod.ipynb" target="_blank" rel="noopener noreferrer">lec5/SearchMethod.ipynb</a></li>
+            </ul>
+            <h4 style="margin-top:14px;">Lecture 6 · Classification</h4>
+            <ul>
+              <li><a href="https://colab.research.google.com/github/NetManAIOps/sktime/blob/main/lectures/lec6/basic_classification.ipynb" target="_blank" rel="noopener noreferrer">lec6/basic_classification.ipynb</a></li>
+            </ul>
+          </div>
+          <div class="archive-lec" style="grid-column: span 2;">
+            <h4>Lecture 7 · Statistical &amp; Deep Forecasting</h4>
+            <ul>
+              <li><a href="https://colab.research.google.com/github/NetManAIOps/sktime/blob/main/lectures/lec7/MA.ipynb" target="_blank" rel="noopener noreferrer">lec7/MA.ipynb</a></li>
+              <li><a href="https://colab.research.google.com/github/NetManAIOps/sktime/blob/main/lectures/lec7/ARIMA.ipynb" target="_blank" rel="noopener noreferrer">lec7/ARIMA.ipynb</a></li>
+              <li><a href="https://colab.research.google.com/github/NetManAIOps/sktime/blob/main/lectures/lec7/airline_ar1_cell1_style.ipynb" target="_blank" rel="noopener noreferrer">lec7/airline_ar1_cell1_style.ipynb</a></li>
+              <li><a href="https://colab.research.google.com/github/NetManAIOps/sktime/blob/main/lectures/lec7/stl_forecasting.ipynb" target="_blank" rel="noopener noreferrer">lec7/stl_forecasting.ipynb</a></li>
+              <li><a href="https://colab.research.google.com/github/NetManAIOps/sktime/blob/main/lectures/lec7/seq2seq.ipynb" target="_blank" rel="noopener noreferrer">lec7/seq2seq.ipynb</a></li>
+              <li><a href="https://colab.research.google.com/github/NetManAIOps/sktime/blob/main/lectures/lec7/deepar_seq2seq_airline.ipynb" target="_blank" rel="noopener noreferrer">lec7/deepar_seq2seq_airline.ipynb</a></li>
+              <li><a href="https://colab.research.google.com/github/NetManAIOps/sktime/blob/main/lectures/lec7/transformers.ipynb" target="_blank" rel="noopener noreferrer">lec7/transformers.ipynb</a></li>
+            </ul>
+          </div>
+          <div class="archive-lec" style="grid-column: span 2;">
+            <h4>Lecture 9 · Causal Discovery &amp; Inference</h4>
+            <ul>
+              <li><a href="https://colab.research.google.com/github/NetManAIOps/sktime/blob/main/lectures/lec9/causal_discovery_benchmark_demo.ipynb" target="_blank" rel="noopener noreferrer">lec9/causal_discovery_benchmark_demo.ipynb</a></li>
+              <li><a href="https://colab.research.google.com/github/NetManAIOps/sktime/blob/main/lectures/lec9/pc.ipynb" target="_blank" rel="noopener noreferrer">lec9/pc.ipynb</a></li>
+              <li><a href="https://colab.research.google.com/github/NetManAIOps/sktime/blob/main/lectures/lec9/ges.ipynb" target="_blank" rel="noopener noreferrer">lec9/ges.ipynb</a></li>
+              <li><a href="https://colab.research.google.com/github/NetManAIOps/sktime/blob/main/lectures/lec9/pcmci.ipynb" target="_blank" rel="noopener noreferrer">lec9/pcmci.ipynb</a></li>
+              <li><a href="https://colab.research.google.com/github/NetManAIOps/sktime/blob/main/lectures/lec9/difference_in_differences.ipynb" target="_blank" rel="noopener noreferrer">lec9/difference_in_differences.ipynb</a></li>
+            </ul>
+          </div>
+        </div>
+      </details>
+    </section>
+
+    <!-- ==================== CLI & HOMEWORK QUICK REFERENCE ==================== -->
+    <section id="cli-reference" class="block">
+      <div class="section-head">
+        <div>
+          <div class="section-kicker">CLI &amp; Homework Quick Reference · 命令行与课程作业速查</div>
+          <h2>Python API + Unified <code>libraryts</code> CLI / 交互实验与命令行作业流</h2>
+          <p class="section-sub">Every Playground Studio experiment maps 1-to-1 to the unified <code>libraryts</code> CLI (zero extra deps; runs directly in Colab with <code>!libraryts ...</code> or locally). Need the dedicated Typer AD service CLI? Use <code>libraryts-ad</code> or <code>python -m playground.cli</code>.</p>
+        </div>
+      </div>
+
+      <div class="cli-grid">
+        <article class="cli-card">
+          <div class="cli-head">
+            <span class="cli-cmd-tag">libraryts ls</span>
+            <span class="cli-role">Discover Catalog · 探索任务/算法/数据集</span>
+          </div>
+          <p class="cli-desc">List available tasks, enabled algorithms (pass <code>--no-legacy</code> to hide DevAD wrappers), datasets, preprocessors, metrics, or saved models.</p>
+          <div class="code-box">
+            <div class="code-head">
+              <span>Shell / Colab (!libraryts ...)</span>
+              <button type="button" class="copy-btn" data-copy>Copy</button>
+            </div>
+            <pre><code>libraryts ls tasks
+libraryts ls algorithms --task forecasting
+libraryts ls algorithms --task anomaly_detection --no-legacy
+libraryts ls datasets --task causal</code></pre>
+          </div>
+        </article>
+
+        <article class="cli-card">
+          <div class="cli-head">
+            <span class="cli-cmd-tag">libraryts run</span>
+            <span class="cli-role">Fit &amp; Evaluate · 一键运行与导出</span>
+          </div>
+          <p class="cli-desc">Run any 6-task experiment from flags or JSON spec, stack preprocessors, save the JSON envelope, and export a standalone Python script or Markdown report.</p>
+          <div class="code-box">
+            <div class="code-head">
+              <span>Shell / Colab</span>
+              <button type="button" class="copy-btn" data-copy>Copy</button>
+            </div>
+            <pre><code>libraryts run --task forecasting --dataset airline \
+  --preprocessor registered-preprocessor-LogTransformer \
+  --algorithm naive-seasonal-last --param horizon=12 \
+  --compact --out run.json
+libraryts script --from run.json &gt; reproduce.py</code></pre>
+          </div>
+        </article>
+
+        <article class="cli-card">
+          <div class="cli-head">
+            <span class="cli-cmd-tag">libraryts train</span>
+            <span class="cli-role">Train Once, Run Many · 持久化训练模型</span>
+          </div>
+          <p class="cli-desc">Fit any catalog model once and save it under <code>playground/models/&lt;model-id&gt;/</code>, then score or re-evaluate repeatedly without refitting.</p>
+          <div class="code-box">
+            <div class="code-head">
+              <span>Shell / Colab</span>
+              <button type="button" class="copy-btn" data-copy>Copy</button>
+            </div>
+            <pre><code>libraryts train --algorithm DLinearForecaster \
+  --dataset airline --model-id hw-dlinear --param horizon=12
+libraryts run --model-id hw-dlinear --metric mase --compact
+libraryts ls models</code></pre>
+          </div>
+        </article>
+
+        <article class="cli-card">
+          <div class="cli-head">
+            <span class="cli-cmd-tag">libraryts fork</span>
+            <span class="cli-role">Single-File Homework Plugin · 克隆算法做魔改</span>
+          </div>
+          <p class="cli-desc">Fork any enabled catalog algorithm into an editable single-file plugin under <code>playground/experiments/</code> so you can customize model architecture or logic for assignments.</p>
+          <div class="code-box">
+            <div class="code-head">
+              <span>Shell / Colab</span>
+              <button type="button" class="copy-btn" data-copy>Copy</button>
+            </div>
+            <pre><code>libraryts fork naive-seasonal-last --name my_forecaster
+# Edit playground/experiments/my_forecaster.py
+# Then run it as --algorithm user-my_forecaster</code></pre>
+          </div>
+        </article>
+
+        <article class="cli-card cli-wide">
+          <div class="cli-head">
+            <span class="cli-cmd-tag">libraryts check</span>
+            <span class="cli-role">Automated Homework Smoke Test · 插件静态检查与冒烟验证</span>
+          </div>
+          <p class="cli-desc">Validate your edited plugin file's contract and run a fast end-to-end smoke experiment before submitting your course assignment or opening a PR.</p>
+          <div class="code-box">
+            <div class="code-head">
+              <span>Shell / Colab</span>
+              <button type="button" class="copy-btn" data-copy>Copy</button>
+            </div>
+            <pre><code>libraryts check playground/experiments/my_forecaster.py
+libraryts run --task forecasting --dataset airline --algorithm user-my_forecaster --out hw_run.json
+libraryts report --from hw_run.json &gt; homework_report.md</code></pre>
+          </div>
+        </article>
+      </div>
+
+      <div class="hw-flow" aria-label="Recommended Homework Workflow">
+        <div>
+          <strong>Homework Workflow / 推荐课程作业流程</strong>
+          <p style="font-size:13px;color:var(--muted);margin-top:2px;">Prototype visually in Colab Studio, then fork, verify, and submit a single reproducible plugin + Markdown report.</p>
+        </div>
+        <div class="hw-steps">
+          <span class="hw-chip">1. libraryts ls</span>
+          <span class="hw-arrow">→</span>
+          <span class="hw-chip">2. libraryts fork</span>
+          <span class="hw-arrow">→</span>
+          <span class="hw-chip">3. Edit .py</span>
+          <span class="hw-arrow">→</span>
+          <span class="hw-chip">4. libraryts check</span>
+          <span class="hw-arrow">→</span>
+          <span class="hw-chip">5. libraryts run &amp; report</span>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="wrap footer-inner">
+      <div>
+        <strong>Time Series Intelligence · LibraryTS</strong> — NetManAIOps/sktime Time Series Sandbox
+      </div>
+      <div class="footer-links">
+        <a href="https://colab.research.google.com/github/NetManAIOps/sktime/blob/main/examples/course/00_LibraryTS_Studio_Colab.ipynb" target="_blank" rel="noopener noreferrer">Colab Studio</a>
+        <a href="../benchmark/">Benchmark Leaderboard</a>
+        <a href="https://github.com/NetManAIOps/sktime/blob/main/examples/course/README.md" target="_blank" rel="noopener noreferrer">Course README</a>
+        <a href="https://github.com/NetManAIOps/sktime" target="_blank" rel="noopener noreferrer">GitHub Repo</a>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    (function () {
+      "use strict";
+
+      var filterButtons = Array.prototype.slice.call(document.querySelectorAll(".filter-btn"));
+      var cards = Array.prototype.slice.call(document.querySelectorAll(".recipe-card"));
+      var searchInput = document.getElementById("recipeSearch");
+      var countEl = document.getElementById("recipeCount");
+      var emptyState = document.getElementById("emptyState");
+      var resetBtn = document.getElementById("resetFilterBtn");
+      var activeFilter = "all";
+
+      function applyFilters() {
+        var query = (searchInput ? searchInput.value : "").trim().toLowerCase();
+        var tokens = query ? query.split(/\s+/).filter(Boolean) : [];
+        var visible = 0;
+
+        cards.forEach(function (card) {
+          var category = card.getAttribute("data-category") || "";
+          var catMatch = activeFilter === "all" || category === activeFilter;
+          var textMatch = true;
+
+          if (catMatch && tokens.length > 0) {
+            var haystack = (
+              (card.getAttribute("data-keywords") || "") + " " +
+              (card.textContent || "")
+            ).toLowerCase();
+            textMatch = tokens.every(function (tok) {
+              return haystack.indexOf(tok) !== -1;
+            });
+          }
+
+          var show = catMatch && textMatch;
+          card.hidden = !show;
+          if (show) {
+            visible += 1;
+          }
+        });
+
+        if (countEl) {
+          countEl.textContent = "Showing " + visible + " of " + cards.length + " recipes";
+        }
+        if (emptyState) {
+          emptyState.hidden = visible > 0;
+        }
+      }
+
+      filterButtons.forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          activeFilter = btn.getAttribute("data-filter") || "all";
+          filterButtons.forEach(function (other) {
+            var isActive = other === btn;
+            other.classList.toggle("active", isActive);
+            other.setAttribute("aria-selected", isActive ? "true" : "false");
+          });
+          applyFilters();
+        });
+      });
+
+      if (searchInput) {
+        searchInput.addEventListener("input", applyFilters);
+      }
+
+      if (resetBtn) {
+        resetBtn.addEventListener("click", function () {
+          activeFilter = "all";
+          if (searchInput) {
+            searchInput.value = "";
+          }
+          filterButtons.forEach(function (btn) {
+            var isAll = btn.getAttribute("data-filter") === "all";
+            btn.classList.toggle("active", isAll);
+            btn.setAttribute("aria-selected", isAll ? "true" : "false");
+          });
+          applyFilters();
+        });
+      }
+
+      function fallbackCopy(text) {
+        var ta = document.createElement("textarea");
+        ta.value = text;
+        ta.setAttribute("readonly", "");
+        ta.style.position = "fixed";
+        ta.style.top = "-9999px";
+        document.body.appendChild(ta);
+        ta.select();
+        var ok = false;
+        try {
+          ok = document.execCommand("copy");
+        } catch (err) {
+          ok = false;
+        }
+        document.body.removeChild(ta);
+        return ok;
+      }
+
+      function wireCopyButtons() {
+        var buttons = Array.prototype.slice.call(document.querySelectorAll("[data-copy]"));
+        buttons.forEach(function (btn) {
+          btn.addEventListener("click", function () {
+            var box = btn.closest(".code-box");
+            var codeEl = box ? box.querySelector("pre code") : null;
+            if (!codeEl) {
+              return;
+            }
+            var text = codeEl.textContent || "";
+
+            function showCopied() {
+              var orig = btn.getAttribute("data-orig") || btn.textContent;
+              btn.setAttribute("data-orig", orig);
+              btn.textContent = "Copied! 已复制";
+              btn.classList.add("copied");
+              clearTimeout(btn._copyTimer);
+              btn._copyTimer = setTimeout(function () {
+                btn.textContent = orig;
+                btn.classList.remove("copied");
+              }, 1600);
+            }
+
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+              navigator.clipboard.writeText(text).then(showCopied, function () {
+                if (fallbackCopy(text)) {
+                  showCopied();
+                }
+              });
+            } else if (fallbackCopy(text)) {
+              showCopied();
+            }
+          });
+        });
+      }
+
+      wireCopyButtons();
+      applyFilters();
+    })();
+  </script>
+</body>
+</html>

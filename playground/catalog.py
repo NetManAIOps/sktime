@@ -14,6 +14,7 @@ import sys
 import time
 import urllib.request
 import warnings
+from collections import OrderedDict
 from pathlib import Path
 
 
@@ -91,8 +92,63 @@ _CLASS_CACHE: dict[str, type] = {}
 # costs ~50 s per process, so its results are also cached on disk, keyed by a
 # fingerprint of everything they depend on. LIBRARYTS_NO_CACHE=1 disables it;
 # LIBRARYTS_CACHE_DIR overrides the location.
-_DISK_CACHE_SCHEMA = 1
+_DISK_CACHE_SCHEMA = 2
 _FINGERPRINT: str | None = None
+
+MAX_CUSTOM_DATASETS = 20
+CUSTOM_DATASETS: OrderedDict[str, dict] = OrderedDict()
+_RAW_DATASET_KEYS = frozenset(
+    {"values", "labels", "series", "y", "y_true", "raw", "dataframe", "timestamps"}
+)
+
+
+def public_dataset_entry(entry: dict) -> dict:
+    """Return a JSON-safe dataset metadata dict without raw array payloads."""
+    return {
+        k: v
+        for k, v in entry.items()
+        if not str(k).startswith("_") and k not in _RAW_DATASET_KEYS
+    }
+
+
+def register_custom_dataset(entry: dict) -> dict:
+    """Register an in-memory custom or synthetic dataset (bounded LRU, max 20)."""
+    if not isinstance(entry, dict):
+        raise ValueError("Custom dataset entry must be a dict.")
+    dataset_id = str(entry.get("id") or "").strip()
+    if not dataset_id:
+        raise ValueError("Custom dataset entry requires a non-empty `id`.")
+    task = str(entry.get("task") or "").strip()
+    if not task:
+        raise ValueError("Custom dataset entry requires a non-empty `task`.")
+    stored = dict(entry)
+    stored["id"] = dataset_id
+    stored.setdefault("name", dataset_id)
+    stored.setdefault("source", "custom")
+    stored.setdefault("enabled", True)
+    stored.setdefault("online", False)
+    if dataset_id in CUSTOM_DATASETS:
+        CUSTOM_DATASETS.move_to_end(dataset_id)
+    CUSTOM_DATASETS[dataset_id] = stored
+    while len(CUSTOM_DATASETS) > MAX_CUSTOM_DATASETS:
+        CUSTOM_DATASETS.popitem(last=False)
+    return public_dataset_entry(stored)
+
+
+def get_custom_dataset(dataset_id: str) -> dict | None:
+    """Fetch a registered custom/synthetic dataset (including raw arrays)."""
+    entry = CUSTOM_DATASETS.get(dataset_id)
+    if entry is not None:
+        CUSTOM_DATASETS.move_to_end(dataset_id)
+    return entry
+
+
+def list_custom_datasets(*, public: bool = True) -> list[dict]:
+    """List registered custom/synthetic datasets."""
+    entries = list(CUSTOM_DATASETS.values())
+    if public:
+        return [public_dataset_entry(entry) for entry in entries]
+    return [dict(entry) for entry in entries]
 
 
 def _disk_cache_dir() -> Path | None:
@@ -286,8 +342,13 @@ def hf_datasets() -> list[dict]:
 
 
 def all_datasets() -> list[dict]:
-    """Return local datasets plus dynamically discovered online datasets."""
-    return list(DATASETS) + hf_datasets() + ucr_classification_datasets()
+    """Return local, session custom/synthetic, and dynamically discovered online datasets."""
+    return (
+        list(DATASETS)
+        + list_custom_datasets(public=True)
+        + hf_datasets()
+        + ucr_classification_datasets()
+    )
 
 TASKS = [
     {
@@ -962,6 +1023,16 @@ def discover_registered_algorithms() -> list[dict]:
             )
             continue
 
+        native_detectors: dict[str, str] = {}
+        if estimator_type == "detector":
+            for r in rows:
+                r_name, r_klass = r[0], r[1]
+                r_mod = getattr(r_klass, "__module__", "")
+                if r_mod.startswith("sktime.detection.") and not r_mod.startswith(
+                    "sktime.detection.adapters."
+                ):
+                    native_detectors[r_name.lower()] = r_name
+
         for row in rows:
             name, klass = row[0], row[1]
             if name in curated_names:
@@ -980,6 +1051,18 @@ def discover_registered_algorithms() -> list[dict]:
             }
             if task == "anomaly_detection":
                 base["subtype"] = _detector_subtype(name, module_path)
+                if klass.__module__ == "sktime.detection.adapters.devad":
+                    base["legacy"] = True
+                    stem = name
+                    if stem.startswith("DevAD"):
+                        stem = stem[len("DevAD"):]
+                    if stem.endswith("Detector"):
+                        stem = stem[:-len("Detector")]
+                    native_name = native_detectors.get(stem.lower())
+                    if native_name:
+                        base["superseding_algorithm"] = (
+                            f"registered-anomaly_detection-{native_name}"
+                        )
             if err is not None:
                 required, sig_numeric, est_names = _constructor_param_info(klass)
                 missing = _missing_python_dependency(deps)
@@ -1353,10 +1436,13 @@ def get_enabled_preprocessor(preprocessor_id: str | None) -> dict | None:
 
 
 def get_dataset(dataset_id: str) -> dict | None:
-    # Static datasets first: no network or archive discovery for the common case.
+    # Static and session custom datasets first: no network or archive discovery.
     for item in DATASETS:
         if item["id"] == dataset_id:
             return item
+    custom = get_custom_dataset(dataset_id)
+    if custom is not None:
+        return custom
     if dataset_id.startswith("hf-"):
         pool = hf_datasets()
     elif dataset_id.startswith("ucr-"):

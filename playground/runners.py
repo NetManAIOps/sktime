@@ -10,12 +10,35 @@ import textwrap
 import time
 import traceback
 import uuid
+from collections import OrderedDict
 from contextlib import redirect_stdout
-from catalog import REPO_ROOT, curated_param_error, get_dataset, get_enabled_algorithm, get_enabled_preprocessor, import_estimator_class, split_params
+from catalog import (
+    REPO_ROOT,
+    curated_param_error,
+    get_dataset,
+    get_enabled_algorithm,
+    get_enabled_preprocessor,
+    import_estimator_class,
+    public_dataset_entry,
+    split_params,
+)
 from metrics import MetricError, compute_metric, resolve_metrics
 
 
-RUNS: dict[str, dict] = {}
+MAX_RUNS = 64
+RUNS: OrderedDict[str, dict] = OrderedDict()
+
+
+def store_run(run_id: str, result: dict) -> dict:
+    """Persist a run result in the bounded LRU RUNS cache."""
+    if not run_id:
+        return result
+    if run_id in RUNS:
+        RUNS.move_to_end(run_id)
+    RUNS[run_id] = result
+    while len(RUNS) > MAX_RUNS:
+        RUNS.popitem(last=False)
+    return result
 
 
 class PlaygroundError(Exception):
@@ -114,7 +137,7 @@ def run_experiment(spec: dict) -> dict:
             "run_id": run_id,
             "spec": spec,
             "task": spec["task"],
-            "dataset": dataset,
+            "dataset": public_dataset_entry(dataset),
             "algorithm": algorithm,
             "preprocessor": preprocessor,
             "preprocessors": [step["entry"] for step in chain],
@@ -124,7 +147,7 @@ def run_experiment(spec: dict) -> dict:
     )
     result["code"] = generate_script(result)
     result["report"] = generate_report(result)
-    RUNS[run_id] = result
+    store_run(run_id, result)
     return result
 
 
@@ -235,9 +258,7 @@ def _forecasting_context(y_train, y_test, y_pred, sp: int = 1) -> dict:
 
 
 def _run_forecasting(spec: dict, dataset: dict, preprocessor, log: list[str]) -> dict:
-    import numpy as np
     import pandas as pd
-    from sktime.datasets import load_airline, load_lynx, load_shampoo_sales
     from sktime.forecasting.naive import NaiveForecaster
     from sktime.performance_metrics.forecasting import (
         mean_absolute_error,
@@ -251,21 +272,10 @@ def _run_forecasting(spec: dict, dataset: dict, preprocessor, log: list[str]) ->
     seasonal_period = max(1, int(params.get("seasonal_period") or 12))
     context_window = max(1, int(params.get("context_window") or 36))
 
-    if dataset["source"] == "huggingface":
-        from hf_data import load_hf_series
-
-        y = load_hf_series(dataset["hf_config"])
-        log.append(f"Loaded Hugging Face config {dataset['hf_config']} ({len(y)} rows)")
-    else:
-        loaders = {
-            "airline": load_airline,
-            "shampoo-sales": load_shampoo_sales,
-            "lynx": load_lynx,
-        }
-        y = loaders[dataset["id"]]()
-        log.append(f"Loaded local forecasting dataset {dataset['name']} ({len(y)} rows)")
-
+    y = _load_forecasting_series(dataset, log)
     y = pd.Series(y).dropna()
+    if len(y) < 3:
+        raise PlaygroundError("Forecasting dataset needs at least 3 numeric rows.")
     if dataset["source"] == "huggingface" or (
         hasattr(y.index, "freq") and y.index.freq is None and not isinstance(y.index, pd.RangeIndex)
     ):
@@ -277,6 +287,9 @@ def _run_forecasting(spec: dict, dataset: dict, preprocessor, log: list[str]) ->
 
     y_train = y.iloc[:-horizon]
     y_test = y.iloc[-horizon:]
+    if len(y_train) < seasonal_period:
+        seasonal_period = max(1, len(y_train))
+        log.append(f"Adjusted seasonal_period to {seasonal_period} for short training split")
     y_train, y_test = _apply_series_preprocessor(y_train, y_test, preprocessor, spec, log)
     y = pd.concat([y_train, y_test]).sort_index()
     forecaster = NaiveForecaster(strategy="last", sp=seasonal_period)
@@ -542,10 +555,7 @@ def _run_anomaly(spec: dict, dataset: dict, preprocessor, log: list[str]) -> dic
     threshold = float(params["threshold"])
     window = max(2, int(params.get("window") or 24))
 
-    frame = pd.read_csv(REPO_ROOT / dataset["path"])
-    y_true = frame["label"].astype(int).to_numpy()
-    raw = frame["data"].astype(float)
-    raw = _apply_series_preprocessor(raw, None, preprocessor, spec, log)[0]
+    raw, y_true = load_anomaly_series(dataset, preprocessor, spec, log)
 
     # ``ThresholdDetector`` thresholds the values it is handed. The raw series is
     # strongly trending/seasonal (values in the hundreds to thousands), so a fixed
@@ -648,6 +658,27 @@ def _extract_sparse_ilocs(sparse):
 
 
 def _load_forecasting_series(dataset: dict, log: list[str]):
+    import pandas as pd
+
+    if dataset.get("source") in {"synthetic", "custom"}:
+        values = dataset.get("values")
+        if values is None:
+            values = dataset.get("series")
+        if values is None:
+            raise PlaygroundError(f"Custom dataset `{dataset['id']}` has no series values.")
+        if isinstance(values, pd.Series):
+            y = values.astype(float).copy()
+        else:
+            arr = np.asarray(values, dtype=float).ravel()
+            y = pd.Series(
+                arr,
+                index=pd.RangeIndex(start=0, stop=len(arr), step=1),
+                name="value",
+            )
+        log.append(
+            f"Loaded {dataset['source']} forecasting dataset {dataset['name']} ({len(y)} rows)"
+        )
+        return y
     if dataset["source"] == "huggingface":
         from hf_data import load_hf_series
 
@@ -1443,9 +1474,30 @@ def load_anomaly_series(dataset: dict, preprocessor, spec: dict, log: list[str])
     """
     import pandas as pd
 
-    frame = pd.read_csv(REPO_ROOT / dataset["path"])
-    y_true = frame["label"].astype(int).to_numpy()
-    raw = frame["data"].astype(float)
+    if dataset.get("source") in {"synthetic", "custom"}:
+        values = dataset.get("values")
+        if values is None:
+            values = dataset.get("series")
+        if values is None:
+            raise PlaygroundError(f"Custom dataset `{dataset['id']}` has no series values.")
+        if isinstance(values, pd.Series):
+            raw = values.astype(float).reset_index(drop=True)
+        else:
+            raw = pd.Series(np.asarray(values, dtype=float).ravel(), name="data")
+        labels = dataset.get("labels")
+        if labels is None:
+            y_true = np.zeros(len(raw), dtype=int)
+        else:
+            y_true = np.asarray(labels, dtype=int).ravel()
+            if len(y_true) != len(raw):
+                raise PlaygroundError(
+                    f"Custom dataset `{dataset['id']}` label length ({len(y_true)}) "
+                    f"does not match value length ({len(raw)})."
+                )
+    else:
+        frame = pd.read_csv(REPO_ROOT / dataset["path"])
+        y_true = frame["label"].astype(int).to_numpy()
+        raw = frame["data"].astype(float)
     raw = _apply_series_preprocessor(raw, None, preprocessor, spec, log)[0]
     log.append(f"Loaded {dataset['name']} rows={len(raw)}")
     return raw, y_true
@@ -1774,7 +1826,10 @@ def _run_anomaly_generic(spec: dict, dataset: dict, algorithm: dict, preprocesso
 
 
 def get_run(run_id: str) -> dict | None:
-    return RUNS.get(run_id)
+    result = RUNS.get(run_id)
+    if result is not None:
+        RUNS.move_to_end(run_id)
+    return result
 
 
 def evaluate_saved_run(data: dict, metric_ids: list[str]) -> dict:
@@ -1863,11 +1918,34 @@ def _saved_run_context(data: dict, task: str) -> dict:
     )
 
 
+def preview_script(spec: dict) -> str:
+    """Resolve a spec without fitting/running and return runnable Python code."""
+    normalized = _normalize_spec(spec or {})
+    algorithm = get_enabled_algorithm(normalized["algorithm_id"])
+    if algorithm is None or not algorithm.get("enabled"):
+        raise PlaygroundError(f"Algorithm is not enabled: {normalized['algorithm_id']}")
+    dataset = get_dataset(normalized["dataset_id"])
+    if dataset is None or not dataset.get("enabled"):
+        raise PlaygroundError(f"Dataset is not enabled: {normalized['dataset_id']}")
+    if algorithm["task"] != normalized["task"] or dataset["task"] != normalized["task"]:
+        raise PlaygroundError("Selected task, algorithm, and dataset are incompatible.")
+    chain = _resolve_preprocessor_chain(normalized)
+    pseudo_result = {
+        "spec": normalized,
+        "task": normalized["task"],
+        "dataset": public_dataset_entry(dataset),
+        "algorithm": algorithm,
+        "preprocessors": [step["entry"] for step in chain],
+    }
+    return generate_script(pseudo_result)
+
+
 def generate_script(result: dict) -> str:
-    """Generate a self-contained reproduction script for a completed run."""
+    """Generate a self-contained reproduction script for a spec or completed run."""
     spec = result["spec"]
     algorithm = result["algorithm"]
     dataset_id = spec["dataset_id"]
+    dataset = result.get("dataset") or get_dataset(dataset_id)
     params = spec.get("params") or {}
     if spec["task"] == "causal":
         from domain_runners import causal_script
@@ -1875,15 +1953,160 @@ def generate_script(result: dict) -> str:
         return causal_script(result)
     if algorithm.get("curated"):
         if spec["task"] == "forecasting":
-            return _forecasting_script(dataset_id, params)
+            return _forecasting_script(dataset, dataset_id, params, spec)
         if spec["task"] == "classification":
-            return _classification_script(dataset_id, params)
+            return _classification_script(dataset, dataset_id, params, spec)
         if spec["task"] == "regression":
-            return _regression_script(dataset_id, params)
+            return _regression_script(dataset, dataset_id, params, spec)
         if spec["task"] == "clustering":
-            return _clustering_script(dataset_id, params)
-        return _anomaly_script(dataset_id, params)
+            return _clustering_script(dataset, dataset_id, params, spec)
+        return _anomaly_script(dataset, dataset_id, params, spec)
     return _generic_script(result)
+
+
+def _safe_int(value, default: int, minimum: int | None = None) -> int:
+    try:
+        parsed = int(float(value)) if value not in (None, "") else default
+    except (TypeError, ValueError):
+        parsed = default
+    if minimum is not None:
+        parsed = max(minimum, parsed)
+    return parsed
+
+
+def _safe_float(value, default: float) -> float:
+    try:
+        return float(value) if value not in (None, "") else default
+    except (TypeError, ValueError):
+        return default
+
+
+def _dedupe_lines(lines: list[str]) -> list[str]:
+    seen: set[str] = set()
+    out: list[str] = []
+    for line in lines:
+        if not line:
+            continue
+        if line not in seen:
+            seen.add(line)
+            out.append(line)
+    return out
+
+
+def _split_imports_and_body(code: str) -> tuple[list[str], str]:
+    """Split leading import lines from the remaining executable snippet."""
+    imports: list[str] = []
+    body_lines: list[str] = []
+    in_header = True
+    for line in code.strip().splitlines():
+        stripped = line.strip()
+        if in_header and (
+            stripped.startswith("import ")
+            or stripped.startswith("from ")
+            or stripped == ""
+        ):
+            if stripped:
+                imports.append(stripped)
+            continue
+        in_header = False
+        body_lines.append(line)
+    return imports, "\n".join(body_lines).strip()
+
+
+def _script_preprocessor_blocks(spec: dict, target_kind: str) -> tuple[list[str], list[str]]:
+    """Render imports and apply lines for any configured preprocessor chain."""
+    try:
+        chain = _resolve_preprocessor_chain(spec)
+    except PlaygroundError:
+        chain = []
+    if not chain:
+        return [], []
+    imports: list[str] = []
+    nested_imports: set[str] = set()
+    step_exprs: list[str] = []
+    for step in chain:
+        entry = step["entry"]
+        module_name, _, class_name = entry["module"].rpartition(".")
+        imports.append(f"from {module_name} import {class_name}")
+        step_params = step.get("params") or {}
+        args = ", ".join(
+            f"{k}={_render_param_value(v, nested_imports)}"
+            for k, v in step_params.items()
+            if v != ""
+        )
+        step_exprs.append(f"{class_name}({args})")
+    imports.extend(sorted(nested_imports))
+    steps_literal = ", ".join(step_exprs)
+    if target_kind == "forecasting":
+        apply_lines = [
+            f"for _step in [{steps_literal}]:",
+            "    y_train = _step.fit_transform(y_train)",
+            "    y_test = _step.transform(y_test)",
+        ]
+    elif target_kind == "anomaly":
+        apply_lines = [
+            f"for _step in [{steps_literal}]:",
+            "    raw = _step.fit_transform(raw)",
+        ]
+    else:
+        apply_lines = [
+            f"for _step in [{steps_literal}]:",
+            "    X_train = _step.fit_transform(X_train)",
+            "    X_test = _step.transform(X_test)",
+        ]
+    return _dedupe_lines(imports), apply_lines
+
+
+def _forecasting_load_block(dataset: dict | None, dataset_id: str) -> tuple[list[str], str]:
+    if dataset and dataset.get("source") in {"synthetic", "custom"} and dataset.get("code"):
+        return _split_imports_and_body(dataset["code"])
+    if dataset and dataset.get("source") == "huggingface":
+        config = dataset.get("hf_config") or dataset_id
+        return (
+            ["from playground.hf_data import load_hf_series"],
+            f'y = load_hf_series("{config}").dropna()',
+        )
+    loaders = {
+        "airline": ("load_airline", "sktime.datasets"),
+        "shampoo-sales": ("load_shampoo_sales", "sktime.datasets"),
+        "lynx": ("load_lynx", "sktime.datasets"),
+    }
+    if dataset_id in loaders:
+        fn, mod = loaders[dataset_id]
+        return ([f"from {mod} import {fn}"], f"y = {fn}().dropna()")
+    return (
+        [],
+        f"# dataset {dataset_id!r} needs an online/custom loader\ny = None  # TODO: load a pandas Series",
+    )
+
+
+def _anomaly_load_block(dataset: dict | None, dataset_id: str) -> tuple[list[str], str]:
+    if dataset and dataset.get("source") in {"synthetic", "custom"} and dataset.get("code"):
+        return _split_imports_and_body(dataset["code"])
+    path = (dataset or {}).get("path") or "sktime/datasets/data/yahoo/yahoo.csv"
+    return (
+        [],
+        f'frame = pd.read_csv("{path}")\n'
+        f'y_true = frame["label"].astype(int).to_numpy()\n'
+        f'raw = frame["data"].astype(float)',
+    )
+
+
+def _panel_load_block(dataset: dict | None, default_loader: str) -> tuple[list[str], str]:
+    if dataset and dataset.get("source") == "ucr_uea":
+        ucr_name = dataset["ucr_name"]
+        return (
+            ["from sktime.datasets import load_UCR_UEA_dataset"],
+            f'X_train, y_train = load_UCR_UEA_dataset(name="{ucr_name}", split="TRAIN", return_X_y=True)\n'
+            f'X_test, y_test = load_UCR_UEA_dataset(name="{ucr_name}", split="TEST", return_X_y=True)',
+        )
+    loader_path = (dataset or {}).get("loader") or default_loader
+    mod, _, fn = loader_path.rpartition(".")
+    return (
+        [f"from {mod} import {fn}"],
+        f'X_train, y_train = {fn}(split="train", return_X_y=True)\n'
+        f'X_test, y_test = {fn}(split="test", return_X_y=True)',
+    )
 
 
 def _render_param_value(value, imports: set) -> str:
@@ -1953,155 +2176,177 @@ def generate_report(result: dict) -> str:
     return "\n".join(lines) + "\n"
 
 
-def _forecasting_script(dataset_id: str, params: dict) -> str:
-    horizon = int(params.get("horizon", 12))
-    sp = int(params.get("seasonal_period", 12))
-    return textwrap.dedent(
-        f"""\
-        from sktime.datasets import load_airline, load_lynx, load_shampoo_sales
-        from sktime.forecasting.naive import NaiveForecaster
-        from sktime.performance_metrics.forecasting import mean_absolute_error, mean_absolute_percentage_error, mean_squared_error
-
-        loaders = {{
-            "airline": load_airline,
-            "shampoo-sales": load_shampoo_sales,
-            "lynx": load_lynx,
-        }}
-        y = loaders["{dataset_id}"]().dropna()
-        horizon = {horizon}
-        y_train, y_test = y.iloc[:-horizon], y.iloc[-horizon:]
-        forecaster = NaiveForecaster(strategy="last", sp={sp})
-        forecaster.fit(y_train)
-        y_pred = forecaster.predict(fh=list(range(1, len(y_test) + 1)))
-        y_pred.index = y_test.index
-        print("MAE", mean_absolute_error(y_test, y_pred))
-        print("MSE", mean_squared_error(y_test, y_pred))
-        print("MAPE", mean_absolute_percentage_error(y_test, y_pred))
-        print(y_pred)
-        """
+def _forecasting_script(
+    dataset: dict | None, dataset_id: str, params: dict, spec: dict
+) -> str:
+    horizon = _safe_int(params.get("horizon"), 12, minimum=1)
+    sp = _safe_int(params.get("seasonal_period"), 12, minimum=1)
+    load_imports, load_body = _forecasting_load_block(dataset, dataset_id)
+    pre_imports, pre_lines = _script_preprocessor_blocks(spec, "forecasting")
+    imports = _dedupe_lines(
+        [
+            *load_imports,
+            *pre_imports,
+            "from sktime.forecasting.naive import NaiveForecaster",
+            "from sktime.performance_metrics.forecasting import mean_absolute_error, mean_absolute_percentage_error, mean_squared_error",
+        ]
     )
+    body = [
+        load_body,
+        f"horizon = {horizon}",
+        "y_train, y_test = y.iloc[:-horizon], y.iloc[-horizon:]",
+        *pre_lines,
+        f'forecaster = NaiveForecaster(strategy="last", sp={sp})',
+        "forecaster.fit(y_train)",
+        "y_pred = forecaster.predict(fh=list(range(1, len(y_test) + 1)))",
+        "y_pred.index = y_test.index",
+        'print("MAE", mean_absolute_error(y_test, y_pred))',
+        'print("MSE", mean_squared_error(y_test, y_pred))',
+        'print("MAPE", mean_absolute_percentage_error(y_test, y_pred))',
+        "print(y_pred)",
+    ]
+    return "\n".join(imports) + "\n\n" + "\n".join(body) + "\n"
 
 
-def _classification_script(dataset_id: str, params: dict) -> str:
-    n_estimators = int(params.get("n_estimators", 25))
-    random_state = int(params.get("random_state", 7))
-    return textwrap.dedent(
-        f"""\
-        from sklearn.ensemble import RandomForestClassifier
-        from sklearn.metrics import accuracy_score, f1_score
-        from sktime.classification.feature_based import SummaryClassifier
-        from sktime.datasets import load_arrow_head, load_gunpoint, load_italy_power_demand
-        from sktime.datasets._single_problem_loaders import load_unit_test
-
-        loaders = {{
-            "unit-test": load_unit_test,
-            "arrow-head": load_arrow_head,
-            "italy-power-demand": load_italy_power_demand,
-            "gunpoint": load_gunpoint,
-        }}
-        X_train, y_train = loaders["{dataset_id}"](split="train", return_X_y=True)
-        X_test, y_test = loaders["{dataset_id}"](split="test", return_X_y=True)
-        clf = SummaryClassifier(
-            estimator=RandomForestClassifier(n_estimators={n_estimators}, random_state={random_state}),
-            random_state={random_state},
-        )
-        clf.fit(X_train, y_train)
-        y_pred = clf.predict(X_test)
-        print("accuracy", accuracy_score(y_test, y_pred))
-        print("macro_f1", f1_score(y_test, y_pred, average="macro"))
-        print(y_pred[:20])
-        """
+def _classification_script(
+    dataset: dict | None, dataset_id: str, params: dict, spec: dict
+) -> str:
+    n_estimators = _safe_int(params.get("n_estimators"), 25, minimum=1)
+    random_state = _safe_int(params.get("random_state"), 7)
+    load_imports, load_body = _panel_load_block(
+        dataset, "sktime.datasets._single_problem_loaders.load_unit_test"
     )
-
-
-def _regression_script(dataset_id: str, params: dict) -> str:
-    n_estimators = int(params.get("n_estimators", 25))
-    random_state = int(params.get("random_state", 7))
-    dataset = get_dataset(dataset_id)
-    loader_path = dataset["loader"] if dataset else "sktime.datasets.load_covid_3month"
-    module_name, _, loader_name = loader_path.rpartition(".")
-    return textwrap.dedent(
-        f"""\
-        from sklearn.ensemble import RandomForestRegressor
-        from sklearn.metrics import mean_absolute_error, mean_squared_error, r2_score
-        from sktime.regression.compose import SklearnRegressorPipeline
-        from sktime.transformations.series.summarize import SummaryTransformer
-        from {module_name} import {loader_name}
-
-        X_train, y_train = {loader_name}(split="train", return_X_y=True)
-        X_test, y_test = {loader_name}(split="test", return_X_y=True)
-        reg = SklearnRegressorPipeline(
-            regressor=RandomForestRegressor(n_estimators={n_estimators}, random_state={random_state}),
-            transformers=[SummaryTransformer()],
-        )
-        reg.fit(X_train, y_train)
-        y_pred = reg.predict(X_test)
-        print("mae", mean_absolute_error(y_test, y_pred))
-        print("rmse", mean_squared_error(y_test, y_pred) ** 0.5)
-        print("r2", r2_score(y_test, y_pred))
-        print(y_pred[:20])
-        """
+    pre_imports, pre_lines = _script_preprocessor_blocks(spec, "panel")
+    imports = _dedupe_lines(
+        [
+            "from sklearn.ensemble import RandomForestClassifier",
+            "from sklearn.metrics import accuracy_score, f1_score",
+            "from sktime.classification.feature_based import SummaryClassifier",
+            *load_imports,
+            *pre_imports,
+        ]
     )
+    body = [
+        load_body,
+        *pre_lines,
+        "clf = SummaryClassifier(",
+        f"    estimator=RandomForestClassifier(n_estimators={n_estimators}, random_state={random_state}),",
+        f"    random_state={random_state},",
+        ")",
+        "clf.fit(X_train, y_train)",
+        "y_pred = clf.predict(X_test)",
+        'print("accuracy", accuracy_score(y_test, y_pred))',
+        'print("macro_f1", f1_score(y_test, y_pred, average="macro"))',
+        "print(y_pred[:20])",
+    ]
+    return "\n".join(imports) + "\n\n" + "\n".join(body) + "\n"
 
 
-def _clustering_script(dataset_id: str, params: dict) -> str:
-    n_clusters = int(params.get("n_clusters", 2))
-    random_state = int(params.get("random_state", 7))
-    dataset = get_dataset(dataset_id)
-    loader_path = dataset["loader"] if dataset else "sktime.datasets._single_problem_loaders.load_unit_test"
-    module_name, _, loader_name = loader_path.rpartition(".")
-    return textwrap.dedent(
-        f"""\
-        from sklearn.metrics import adjusted_rand_score, normalized_mutual_info_score
-        from sktime.clustering.k_means import TimeSeriesKMeans
-        from {module_name} import {loader_name}
-
-        X_train, y_train = {loader_name}(split="train", return_X_y=True)
-        X_test, y_test = {loader_name}(split="test", return_X_y=True)
-        clusterer = TimeSeriesKMeans(n_clusters={n_clusters}, random_state={random_state})
-        clusterer.fit(X_train)
-        y_pred = clusterer.predict(X_test)
-        print("ari", adjusted_rand_score(y_test, y_pred))
-        print("nmi", normalized_mutual_info_score(y_test, y_pred))
-        print(y_pred[:20])
-        """
+def _regression_script(
+    dataset: dict | None, dataset_id: str, params: dict, spec: dict
+) -> str:
+    n_estimators = _safe_int(params.get("n_estimators"), 25, minimum=1)
+    random_state = _safe_int(params.get("random_state"), 7)
+    load_imports, load_body = _panel_load_block(
+        dataset, "sktime.datasets.load_covid_3month"
     )
-
-
-def _anomaly_script(dataset_id: str, params: dict) -> str:
-    threshold = float(params.get("threshold", 2.0))
-    window = int(params.get("window", 24))
-    dataset = get_dataset(dataset_id)
-    path = (dataset or {}).get("path") or "sktime/datasets/data/yahoo/yahoo.csv"
-    return textwrap.dedent(
-        f"""\
-        import numpy as np
-        import pandas as pd
-        from sktime.detection.naive import ThresholdDetector
-
-        frame = pd.read_csv("{path}")
-        y_true = frame["label"].astype(int).to_numpy()
-        raw = frame["data"].astype(float)
-        baseline = raw.rolling({window}, center=True, min_periods=1).median()
-        residual = raw - baseline
-        zscore = (residual - residual.mean()) / (residual.std(ddof=0) or 1.0)
-        detector = ThresholdDetector(upper={threshold}, lower=-{threshold}, mode="points")
-        sparse = detector.fit_predict(zscore.to_frame("data"))
-        pred_indices = sparse["ilocs"].to_numpy(dtype=int) if hasattr(sparse, "columns") and "ilocs" in sparse.columns else np.array(sparse, dtype=int)
-        y_pred = np.zeros(len(raw), dtype=int)
-        y_pred[pred_indices[(pred_indices >= 0) & (pred_indices < len(raw))]] = 1
-        tp = int(((y_true == 1) & (y_pred == 1)).sum())
-        fp = int(((y_true == 0) & (y_pred == 1)).sum())
-        fn = int(((y_true == 1) & (y_pred == 0)).sum())
-        precision = tp / (tp + fp) if tp + fp else 0.0
-        recall = tp / (tp + fn) if tp + fn else 0.0
-        f1 = 2 * precision * recall / (precision + recall) if precision + recall else 0.0
-        print("precision", precision)
-        print("recall", recall)
-        print("f1", f1)
-        print("detected", int(y_pred.sum()))
-        """
+    pre_imports, pre_lines = _script_preprocessor_blocks(spec, "panel")
+    imports = _dedupe_lines(
+        [
+            "from sklearn.ensemble import RandomForestRegressor",
+            "from sklearn.metrics import mean_absolute_error, mean_squared_error, r2_score",
+            "from sktime.regression.compose import SklearnRegressorPipeline",
+            "from sktime.transformations.series.summarize import SummaryTransformer",
+            *load_imports,
+            *pre_imports,
+        ]
     )
+    body = [
+        load_body,
+        *pre_lines,
+        "reg = SklearnRegressorPipeline(",
+        f"    regressor=RandomForestRegressor(n_estimators={n_estimators}, random_state={random_state}),",
+        "    transformers=[SummaryTransformer()],",
+        ")",
+        "reg.fit(X_train, y_train)",
+        "y_pred = reg.predict(X_test)",
+        'print("mae", mean_absolute_error(y_test, y_pred))',
+        'print("rmse", mean_squared_error(y_test, y_pred) ** 0.5)',
+        'print("r2", r2_score(y_test, y_pred))',
+        "print(y_pred[:20])",
+    ]
+    return "\n".join(imports) + "\n\n" + "\n".join(body) + "\n"
+
+
+def _clustering_script(
+    dataset: dict | None, dataset_id: str, params: dict, spec: dict
+) -> str:
+    n_clusters = _safe_int(params.get("n_clusters"), 2, minimum=2)
+    random_state = _safe_int(params.get("random_state"), 7)
+    load_imports, load_body = _panel_load_block(
+        dataset, "sktime.datasets._single_problem_loaders.load_unit_test"
+    )
+    pre_imports, pre_lines = _script_preprocessor_blocks(spec, "panel")
+    imports = _dedupe_lines(
+        [
+            "from sklearn.metrics import adjusted_rand_score, normalized_mutual_info_score",
+            "from sktime.clustering.k_means import TimeSeriesKMeans",
+            *load_imports,
+            *pre_imports,
+        ]
+    )
+    body = [
+        load_body,
+        *pre_lines,
+        f"clusterer = TimeSeriesKMeans(n_clusters={n_clusters}, random_state={random_state})",
+        "clusterer.fit(X_train)",
+        "y_pred = clusterer.predict(X_test)",
+        'print("ari", adjusted_rand_score(y_test, y_pred))',
+        'print("nmi", normalized_mutual_info_score(y_test, y_pred))',
+        "print(y_pred[:20])",
+    ]
+    return "\n".join(imports) + "\n\n" + "\n".join(body) + "\n"
+
+
+def _anomaly_script(
+    dataset: dict | None, dataset_id: str, params: dict, spec: dict
+) -> str:
+    threshold = _safe_float(params.get("threshold"), 2.0)
+    window = _safe_int(params.get("window"), 24, minimum=2)
+    load_imports, load_body = _anomaly_load_block(dataset, dataset_id)
+    pre_imports, pre_lines = _script_preprocessor_blocks(spec, "anomaly")
+    imports = _dedupe_lines(
+        [
+            "import numpy as np",
+            "import pandas as pd",
+            "from sktime.detection.naive import ThresholdDetector",
+            *load_imports,
+            *pre_imports,
+        ]
+    )
+    body = [
+        load_body,
+        *pre_lines,
+        f"baseline = raw.rolling({window}, center=True, min_periods=1).median()",
+        "residual = raw - baseline",
+        "zscore = (residual - residual.mean()) / (residual.std(ddof=0) or 1.0)",
+        f'detector = ThresholdDetector(upper={threshold}, lower=-{threshold}, mode="points")',
+        'sparse = detector.fit_predict(zscore.to_frame("data"))',
+        'pred_indices = sparse["ilocs"].to_numpy(dtype=int) if hasattr(sparse, "columns") and "ilocs" in sparse.columns else np.array(sparse, dtype=int)',
+        "y_pred = np.zeros(len(raw), dtype=int)",
+        "y_pred[pred_indices[(pred_indices >= 0) & (pred_indices < len(raw))]] = 1",
+        "tp = int(((y_true == 1) & (y_pred == 1)).sum())",
+        "fp = int(((y_true == 0) & (y_pred == 1)).sum())",
+        "fn = int(((y_true == 1) & (y_pred == 0)).sum())",
+        "precision = tp / (tp + fp) if tp + fp else 0.0",
+        "recall = tp / (tp + fn) if tp + fn else 0.0",
+        "f1 = 2 * precision * recall / (precision + recall) if precision + recall else 0.0",
+        'print("precision", precision)',
+        'print("recall", recall)',
+        'print("f1", f1)',
+        'print("detected", int(y_pred.sum()))',
+    ]
+    return "\n".join(imports) + "\n\n" + "\n".join(body) + "\n"
 
 
 def _generic_script(result: dict) -> str:
@@ -2109,7 +2354,10 @@ def _generic_script(result: dict) -> str:
     algorithm = result["algorithm"]
     task = spec["task"]
     dataset_id = spec["dataset_id"]
-    eval_params, est_params = split_params(task, spec.get("params") or {})
+    dataset = result.get("dataset") or get_dataset(dataset_id)
+    eval_params, est_params = split_params(
+        task, spec.get("params") or {}, algorithm=algorithm
+    )
     module_name, _, class_name = algorithm["module"].rpartition(".")
     if algorithm.get("user"):
         from catalog import EVAL_PARAMS
@@ -2120,30 +2368,28 @@ def _generic_script(result: dict) -> str:
             **est_params,
         }
     imports: set = set()
-    args = ", ".join(f"{k}={_render_param_value(v, imports)}" for k, v in est_params.items())
+    args = ", ".join(
+        f"{k}={_render_param_value(v, imports)}"
+        for k, v in est_params.items()
+        if v != ""
+    )
+    base_imports: list[str] = []
     if algorithm.get("user"):
-        import_line = (
-            "import sys\n"
-            "sys.path.insert(0, \"playground\")  # user plugins live in playground/experiments\n"
-            f"from {module_name} import {class_name}"
+        base_imports.extend(
+            [
+                "import sys",
+                'sys.path.insert(0, "playground")  # user plugins live in playground/experiments',
+                f"from {module_name} import {class_name}",
+            ]
         )
     else:
-        import_line = f"from {module_name} import {class_name}"
-    if imports:
-        import_line = import_line + "\n" + "\n".join(sorted(imports))
+        base_imports.append(f"from {module_name} import {class_name}")
+    base_imports.extend(sorted(imports))
 
     if task == "forecasting":
-        horizon = int(eval_params.get("horizon") or 12)
-        loaders = {
-            "airline": ("load_airline", "sktime.datasets"),
-            "shampoo-sales": ("load_shampoo_sales", "sktime.datasets"),
-            "lynx": ("load_lynx", "sktime.datasets"),
-        }
-        if dataset_id in loaders:
-            fn, mod = loaders[dataset_id]
-            load_line = f"from {mod} import {fn}\ny = {fn}().dropna()"
-        else:
-            load_line = f"# dataset {dataset_id!r} needs an online/custom loader\ny = None  # TODO: load a pandas Series"
+        horizon = _safe_int(eval_params.get("horizon"), 12, minimum=1)
+        load_imports, load_body = _forecasting_load_block(dataset, dataset_id)
+        pre_imports, pre_lines = _script_preprocessor_blocks(spec, "forecasting")
         if algorithm.get("user"):
             _klass = import_estimator_class(algorithm["module"])
             _simple_contract = not callable(getattr(_klass, "get_params", None))
@@ -2159,100 +2405,115 @@ def _generic_script(result: dict) -> str:
             predict_block = (
                 "y_pred = est.predict(fh=list(range(1, len(y_test) + 1)))"
             )
-        return (
-            f"{import_line}\n"
-            f"{load_line}\n"
-            f"\n"
-            f"horizon = {horizon}\n"
-            f"y_train, y_test = y.iloc[:-horizon], y.iloc[-horizon:]\n"
-            f"est = {class_name}({args})\n"
-            f"est.fit(y_train)\n"
-            f"{predict_block}\n"
-            f"print(y_pred)\n"
-        )
+        all_imports = _dedupe_lines([*base_imports, *load_imports, *pre_imports])
+        body = [
+            load_body,
+            f"horizon = {horizon}",
+            "y_train, y_test = y.iloc[:-horizon], y.iloc[-horizon:]",
+            *pre_lines,
+            f"est = {class_name}({args})",
+            "est.fit(y_train)",
+            predict_block,
+            "print(y_pred)",
+        ]
+        return "\n".join(all_imports) + "\n\n" + "\n".join(body) + "\n"
 
     if task == "classification":
-        loaders = {
-            "unit-test": ("load_unit_test", "sktime.datasets._single_problem_loaders"),
-            "arrow-head": ("load_arrow_head", "sktime.datasets"),
-            "italy-power-demand": ("load_italy_power_demand", "sktime.datasets"),
-            "gunpoint": ("load_gunpoint", "sktime.datasets"),
-        }
-        fn, mod = loaders.get(
-            dataset_id, ("load_unit_test", "sktime.datasets._single_problem_loaders")
+        load_imports, load_body = _panel_load_block(
+            dataset, "sktime.datasets._single_problem_loaders.load_unit_test"
         )
-        return (
-            f"{import_line}\n"
-            f"from {mod} import {fn}\n"
-            f"from sklearn.metrics import accuracy_score, f1_score\n"
-            f"\n"
-            f"X_train, y_train = {fn}(split=\"train\", return_X_y=True)\n"
-            f"X_test, y_test = {fn}(split=\"test\", return_X_y=True)\n"
-            f"est = {class_name}({args})\n"
-            f"est.fit(X_train, y_train)\n"
-            f"y_pred = est.predict(X_test)\n"
-            f"print(\"accuracy\", accuracy_score(y_test, y_pred))\n"
-            f"print(\"macro_f1\", f1_score(y_test, y_pred, average=\"macro\"))\n"
+        pre_imports, pre_lines = _script_preprocessor_blocks(spec, "panel")
+        all_imports = _dedupe_lines(
+            [
+                *base_imports,
+                *load_imports,
+                *pre_imports,
+                "from sklearn.metrics import accuracy_score, f1_score",
+            ]
         )
+        body = [
+            load_body,
+            *pre_lines,
+            f"est = {class_name}({args})",
+            "est.fit(X_train, y_train)",
+            "y_pred = est.predict(X_test)",
+            'print("accuracy", accuracy_score(y_test, y_pred))',
+            'print("macro_f1", f1_score(y_test, y_pred, average="macro"))',
+        ]
+        return "\n".join(all_imports) + "\n\n" + "\n".join(body) + "\n"
 
     if task == "regression":
-        dataset = get_dataset(dataset_id)
-        loader_path = dataset["loader"] if dataset else "sktime.datasets.load_covid_3month"
-        mod, _, fn = loader_path.rpartition(".")
-        return (
-            f"{import_line}\n"
-            f"from {mod} import {fn}\n"
-            f"from sklearn.metrics import mean_absolute_error, mean_squared_error, r2_score\n"
-            f"\n"
-            f"X_train, y_train = {fn}(split=\"train\", return_X_y=True)\n"
-            f"X_test, y_test = {fn}(split=\"test\", return_X_y=True)\n"
-            f"est = {class_name}({args})\n"
-            f"est.fit(X_train, y_train)\n"
-            f"y_pred = est.predict(X_test)\n"
-            f"print(\"mae\", mean_absolute_error(y_test, y_pred))\n"
-            f"print(\"rmse\", mean_squared_error(y_test, y_pred) ** 0.5)\n"
-            f"print(\"r2\", r2_score(y_test, y_pred))\n"
+        load_imports, load_body = _panel_load_block(
+            dataset, "sktime.datasets.load_covid_3month"
         )
+        pre_imports, pre_lines = _script_preprocessor_blocks(spec, "panel")
+        all_imports = _dedupe_lines(
+            [
+                *base_imports,
+                *load_imports,
+                *pre_imports,
+                "from sklearn.metrics import mean_absolute_error, mean_squared_error, r2_score",
+            ]
+        )
+        body = [
+            load_body,
+            *pre_lines,
+            f"est = {class_name}({args})",
+            "est.fit(X_train, y_train)",
+            "y_pred = est.predict(X_test)",
+            'print("mae", mean_absolute_error(y_test, y_pred))',
+            'print("rmse", mean_squared_error(y_test, y_pred) ** 0.5)',
+            'print("r2", r2_score(y_test, y_pred))',
+        ]
+        return "\n".join(all_imports) + "\n\n" + "\n".join(body) + "\n"
 
     if task == "clustering":
-        dataset = get_dataset(dataset_id)
-        loader_path = (
-            dataset["loader"]
-            if dataset
-            else "sktime.datasets._single_problem_loaders.load_unit_test"
+        load_imports, load_body = _panel_load_block(
+            dataset, "sktime.datasets._single_problem_loaders.load_unit_test"
         )
-        mod, _, fn = loader_path.rpartition(".")
-        return (
-            f"{import_line}\n"
-            f"from {mod} import {fn}\n"
-            f"from sklearn.metrics import adjusted_rand_score, normalized_mutual_info_score\n"
-            f"\n"
-            f"X_train, y_train = {fn}(split=\"train\", return_X_y=True)\n"
-            f"X_test, y_test = {fn}(split=\"test\", return_X_y=True)\n"
-            f"est = {class_name}({args})\n"
-            f"est.fit(X_train)\n"
-            f"y_pred = est.predict(X_test)\n"
-            f"print(\"ari\", adjusted_rand_score(y_test, y_pred))\n"
-            f"print(\"nmi\", normalized_mutual_info_score(y_test, y_pred))\n"
+        pre_imports, pre_lines = _script_preprocessor_blocks(spec, "panel")
+        all_imports = _dedupe_lines(
+            [
+                *base_imports,
+                *load_imports,
+                *pre_imports,
+                "from sklearn.metrics import adjusted_rand_score, normalized_mutual_info_score",
+            ]
         )
+        body = [
+            load_body,
+            *pre_lines,
+            f"est = {class_name}({args})",
+            "est.fit(X_train)",
+            "y_pred = est.predict(X_test)",
+            'print("ari", adjusted_rand_score(y_test, y_pred))',
+            'print("nmi", normalized_mutual_info_score(y_test, y_pred))',
+        ]
+        return "\n".join(all_imports) + "\n\n" + "\n".join(body) + "\n"
 
-    dataset = get_dataset(dataset_id)
-    path = (dataset or {}).get("path") or "sktime/datasets/data/yahoo/yahoo.csv"
-    return (
-        f"import numpy as np\n"
-        f"import pandas as pd\n"
-        f"{import_line}\n"
-        f"\n"
-        f"frame = pd.read_csv(\"{path}\")\n"
-        f"raw = frame[\"data\"].astype(float)\n"
-        f"est = {class_name}({args})\n"
-        f"out = est.fit_predict(raw.to_frame(\"data\"))\n"
-        f"arr = np.asarray(out).ravel()\n"
-        f"pred = np.where(arr != 0)[0] if arr.size == len(raw) else np.array(arr, dtype=int)\n"
-        f"y_pred = np.zeros(len(raw), dtype=int)\n"
-        f"y_pred[pred[(pred >= 0) & (pred < len(raw))]] = 1\n"
-        f"print(\"detected\", int(y_pred.sum()))\n"
+    load_imports, load_body = _anomaly_load_block(dataset, dataset_id)
+    pre_imports, pre_lines = _script_preprocessor_blocks(spec, "anomaly")
+    all_imports = _dedupe_lines(
+        [
+            "import numpy as np",
+            "import pandas as pd",
+            *base_imports,
+            *load_imports,
+            *pre_imports,
+        ]
     )
+    body = [
+        load_body,
+        *pre_lines,
+        f"est = {class_name}({args})",
+        'out = est.fit_predict(raw.to_frame("data"))',
+        "arr = np.asarray(out).ravel()",
+        "pred = np.where(arr != 0)[0] if arr.size == len(raw) else np.array(arr, dtype=int)",
+        "y_pred = np.zeros(len(raw), dtype=int)",
+        "y_pred[pred[(pred >= 0) & (pred < len(raw))]] = 1",
+        'print("detected", int(y_pred.sum()))',
+    ]
+    return "\n".join(all_imports) + "\n\n" + "\n".join(body) + "\n"
 
 
 def _index_to_label(index) -> str:

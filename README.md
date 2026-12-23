@@ -10,6 +10,7 @@
 </p>
 
 <p align="center">
+  <a href="https://netmanaiops.github.io/sktime/course/"><img src="https://img.shields.io/badge/Course%20Hub-Free%20Google%20Colab%20Studio-ff6f00?style=flat-square" alt="Course Hub & Colab Studio" /></a>
   <a href="https://netmanaiops.github.io/sktime/benchmark/"><img src="https://img.shields.io/badge/Benchmark%20Leaderboard-910%20claims%20%C2%B7%2092.2%25%20reproduced-10b981?style=flat-square" alt="Benchmark Leaderboard" /></a>
   <a href="playground/benchmark/state.json"><img src="https://img.shields.io/badge/Catalog-315%2F327%20covered%20(96.3%25)%20%C2%B7%206%20tasks-3b82f6?style=flat-square" alt="Catalog Algorithms" /></a>
   <a href="pyproject.toml"><img src="https://img.shields.io/badge/Python-3.10%20%E2%80%93%203.13-6366f1?style=flat-square" alt="Python Versions" /></a>
@@ -34,6 +35,19 @@
 - **Train Once, Evaluate Everywhere** — `libraryts train` persists fitted estimators, preprocessors, and evaluation protocols to `playground/models/<model_id>/`; `libraryts run --model-id` reloads and scores without refitting, and exports standalone Python scripts (`script`) and Markdown reports (`report`).
 - **Reproducible by Design** — Every benchmark claim pairs exact paper citations with explicit CLI commands in [`playground/benchmark/`](playground/benchmark/README.md) and deploys automatically to the static **[Benchmark Leaderboard](https://netmanaiops.github.io/sktime/benchmark/)**.
 - **Agent-Native Skills & Cloud Sandboxes** — Built-in [`.agent/skills/`](.agent/skills/time-series-sandbox/SKILL.md) specs for local coding agents, OpenClaw harnesses, and [Alibaba Cloud Agent Sandbox](.agent/skills/aliyun-agent-sandbox/SKILL.md) E2B rollouts.
+
+---
+
+## Interactive Teaching & Free Google Colab Studio
+
+Explore *Time Series Intelligence* with zero local setup through the static **[Course Hub](https://netmanaiops.github.io/sktime/course/)** and free **Google Colab Studio** notebooks (fast ~10-second bootstrap via the prebuilt [`colab-latest`](https://github.com/NetManAIOps/sktime/releases/tag/colab-latest) wheel, running the live Playground Studio right inside your Colab CPU/GPU VM):
+
+- **Flagship Free-Colab Studio:** [`examples/course/00_LibraryTS_Studio_Colab.ipynb`](examples/course/00_LibraryTS_Studio_Colab.ipynb) — [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/NetManAIOps/sktime/blob/main/examples/course/00_LibraryTS_Studio_Colab.ipynb)
+- **Interactive Forecasting Arena:** [`examples/course/01_Forecasting_Arena_Colab.ipynb`](examples/course/01_Forecasting_Arena_Colab.ipynb) — [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/NetManAIOps/sktime/blob/main/examples/course/01_Forecasting_Arena_Colab.ipynb)
+- **Interactive Anomaly Detection & Change-Point Arena:** [`examples/course/02_Anomaly_Detection_Arena_Colab.ipynb`](examples/course/02_Anomaly_Detection_Arena_Colab.ipynb) — [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/NetManAIOps/sktime/blob/main/examples/course/02_Anomaly_Detection_Arena_Colab.ipynb)
+- **Distances, Clustering, Classification & Causal Discovery Lab:** [`examples/course/03_Distances_Clustering_Classification_Causal_Colab.ipynb`](examples/course/03_Distances_Clustering_Classification_Causal_Colab.ipynb) — [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/NetManAIOps/sktime/blob/main/examples/course/03_Distances_Clustering_Classification_Causal_Colab.ipynb)
+
+See [`examples/course/README.md`](examples/course/README.md) for the bilingual course guide and **[https://netmanaiops.github.io/sktime/course/](https://netmanaiops.github.io/sktime/course/)** for the filterable recipe gallery. All legacy course notebooks under [`lectures/`](lectures/) remain preserved for backward compatibility.
 
 ---
 
@@ -76,66 +90,66 @@ uv pip install -r playground/requirements.txt
 ```bash
 docker build -t libraryts-playground:latest .
 docker run --rm -p 8765:8765 libraryts-playground:latest
-# Headless CLI via Docker:
-docker run --rm libraryts-playground:latest python playground/libraryts.py catalog --compact
+# Headless unified CLI via Docker:
+docker run --rm libraryts-playground:latest libraryts catalog --compact
 ```
 
 </details>
 
 ---
 
-### 2. Headless JSON-Envelope CLI (`playground/libraryts.py`)
+### 2. Unified 6-Task CLI (`libraryts`)
 
-Designed for automated research harnesses, CI verification, and agent tool calls — every invocation returns a single-line JSON envelope on `stdout`:
+Installing the package exposes the unified **`libraryts`** console script (`playground.libraryts:main`, zero extra dependencies beyond core `sktime`; also runnable directly as `python playground/libraryts.py`). Designed for automated research harnesses, CI verification, and agent tool calls across all 6 tasks — every invocation returns a single-line JSON envelope on `stdout`:
 
 ```bash
 # Discover tasks, algorithms, datasets, metrics, and preprocessors
-python playground/libraryts.py ls tasks
-python playground/libraryts.py ls algorithms --task anomaly_detection
-python playground/libraryts.py ls datasets --task forecasting
+libraryts ls tasks
+libraryts ls algorithms --task anomaly_detection
+libraryts ls datasets --task forecasting
 
 # Train once & persist model + preprocessor under playground/models/<model_id>/
-python playground/libraryts.py train \
+libraryts train \
   --algorithm DLinearForecaster \
   --dataset hf-etth1 \
   --model-id dlinear-etth1-96 \
   --param seq_len=336 --param pred_len=96 --param horizon=96 --param eval_mode=rolling
 
 # Score persisted model without refitting & save full output
-python playground/libraryts.py run --model-id dlinear-etth1-96 --compact --out run.json
+libraryts run --model-id dlinear-etth1-96 --compact --out run.json
 
 # Re-score a saved run with extra metrics, or export Python / Markdown reproduction artifacts
-python playground/libraryts.py evaluate --from run.json --metric rmse --metric smape
-python playground/libraryts.py script --from run.json > reproduce.py
-python playground/libraryts.py report --from run.json > report.md
+libraryts evaluate --from run.json --metric rmse --metric smape
+libraryts script --from run.json > reproduce.py
+libraryts report --from run.json > report.md
 
 # Fork any catalog algorithm into an editable single-file plugin and validate it
-python playground/libraryts.py fork registered-anomaly_detection-ECOD --name my_ecod
-python playground/libraryts.py check playground/experiments/my_ecod.py
+libraryts fork registered-anomaly_detection-ECOD --name custom_ecod
+libraryts check playground/experiments/custom_ecod.py
 ```
 
 ---
 
-### 3. Native Typer CLI (`libraryts`)
+### 3. Typer Anomaly Detection Service CLI (`libraryts-ad`)
 
-Installing the package exposes the `libraryts` console script (`playground.cli.app:app`) for anomaly detection and experiment specs:
+For dedicated anomaly-detection experiment specs and artifact directories, install with `pip install -e ".[cli]"` and use the **`libraryts-ad`** console script (`playground.cli.app:app`, also runnable via `python -m playground.cli`):
 
 ```bash
-libraryts ls algorithms --task anomaly_detection
-libraryts train --spec experiment.json --output-dir ./artifacts/model1
-libraryts predict --spec experiment.json --model-dir ./artifacts/model1 --output-dir ./artifacts/pred1
-libraryts evaluate --spec experiment.json --prediction-dir ./artifacts/pred1 --output-dir ./artifacts/eval1
-libraryts run --spec experiment.json --output-dir ./artifacts/run1
+libraryts-ad ls algorithms --task anomaly_detection
+libraryts-ad train --spec experiment.json --output-dir ./artifacts/model1
+libraryts-ad predict --spec experiment.json --model-dir ./artifacts/model1 --output-dir ./artifacts/pred1
+libraryts-ad evaluate --spec experiment.json --prediction-dir ./artifacts/pred1 --output-dir ./artifacts/eval1
+libraryts-ad run --spec experiment.json --output-dir ./artifacts/run1
 ```
 
 See [`.agent/skills/libraryts-cli/SKILL.md`](.agent/skills/libraryts-cli/SKILL.md) and [`.agent/skills/libraryts-cli/references/official-configs.md`](.agent/skills/libraryts-cli/references/official-configs.md) for detector presets and preprocessing pipelines.
 
 ---
 
-### 4. Web Playground & Benchmark Leaderboard
+### 4. Web Playground Studio, Course Hub & Benchmark Leaderboard
 
 ```bash
-# Launch interactive Playground UI (http://127.0.0.1:8765) and live Benchmark (/benchmark)
+# Launch interactive Playground Studio (http://127.0.0.1:8765), Course Hub (/course), and Benchmark (/benchmark)
 python playground/server.py
 
 # Re-run benchmark claims and rebuild the static self-contained leaderboard
@@ -193,8 +207,8 @@ LibraryTS ships structured skill definitions under `.agent/skills/` for autonomo
 | Resource | Purpose |
 | --- | --- |
 | [`time-series-sandbox`](.agent/skills/time-series-sandbox/SKILL.md) | Repository map, catalog-first workflow, runnable `user_cases/`, and Playground overview |
-| [`libraryts-api`](.agent/skills/libraryts-api/SKILL.md) | Headless JSON-envelope CLI reference (`playground/libraryts.py`) for agent harnesses |
-| [`libraryts-cli`](.agent/skills/libraryts-cli/SKILL.md) | Native `libraryts` Typer CLI and official preprocessing/hyperparameter configs for TSAD |
+| [`libraryts-api`](.agent/skills/libraryts-api/SKILL.md) | Unified 6-task `libraryts` JSON-envelope CLI reference (`playground.libraryts:main`) for agent harnesses |
+| [`libraryts-cli`](.agent/skills/libraryts-cli/SKILL.md) | Typer `libraryts-ad` AD service CLI (`playground.cli.app:app` / `python -m playground.cli`) and official TSAD configs |
 | [`aliyun-agent-sandbox`](.agent/skills/aliyun-agent-sandbox/SKILL.md) | Alibaba Cloud Agent Sandbox Flash Edition template creation & E2B trace rollouts with [TSAgentRuntime](https://github.com/NetManAIOps/TSAgentRuntime) |
 | [`REPO_METHODS_AND_DATASETS.md`](REPO_METHODS_AND_DATASETS.md) | Complete index of implemented estimators, modules, and datasets |
 | [`OPENCLAW_INSTALL.md`](OPENCLAW_INSTALL.md) | One-line setup and validation guide for OpenClaw integrations |
@@ -206,15 +220,18 @@ LibraryTS ships structured skill definitions under `.agent/skills/` for autonomo
 ```text
 sktime/                     Core sktime estimators + native TSAD zoo, TSLib & foundation adapters
 playground/
-├── server.py               Lightweight HTTP server for Web Playground & /benchmark
-├── libraryts.py            Headless JSON-envelope CLI (catalog, train, run, evaluate, script, report, fork)
-├── cli/ & service/         Typer `libraryts` CLI and modular training/evaluation services
+├── server.py               Lightweight HTTP server for Web Playground Studio, /course & /benchmark
+├── colab.py                Google Colab Studio launcher, synthetic signal lab & ipywidgets arenas
+├── libraryts.py            Unified 6-task `libraryts` JSON-envelope CLI (`playground.libraryts:main`)
+├── cli/ & service/         Typer `libraryts-ad` AD service CLI (`playground.cli.app:app`) & services
+├── static/ & course/       Playground Studio web assets & static GitHub Pages Course Hub
 ├── catalog.py              Dynamic estimator/dataset/preprocessor discovery & snapshot generator
 ├── runners.py & trainer.py Experiment execution, rolling eval, nested specs & persistence
-├── benchmark/              Paper groundtruth claims (786), reproduction runner & static leaderboard
+├── benchmark/              Paper groundtruth claims (910), reproduction runner & static leaderboard
 └── requirements.txt        Pinned Playground runtime dependencies
 .agent/skills/              Agent-readable skill specifications, user cases & catalog snapshot
-examples/ & lectures/       Jupyter tutorials and course notebooks
+examples/course/            Free Google Colab Studio & interactive Arena course notebooks
+lectures/                   Preserved legacy Time Series Intelligence lecture notebooks
 ```
 
 ---

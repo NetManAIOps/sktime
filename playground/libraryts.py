@@ -140,7 +140,17 @@ def _meta() -> dict:
 
 def _compact_catalog(data: dict) -> dict:
     """Enabled entries only; drop the compatibility cross-product and env info."""
-    keep_algo = ("id", "name", "task", "subtype", "params", "required_params", "accepts_estimators")
+    keep_algo = (
+        "id",
+        "name",
+        "task",
+        "subtype",
+        "params",
+        "required_params",
+        "accepts_estimators",
+        "legacy",
+        "superseding_algorithm",
+    )
     keep_prep = ("id", "name", "compatible_tasks", "params")
     keep_ds = ("id", "name", "task", "source", "online", "default")
     return {
@@ -463,6 +473,8 @@ def _main_ls(args) -> int:
             rows = data[args.section]
         if args.section in ("algorithms", "preprocessors") and not args.all:
             rows = [row for row in rows if row.get("enabled")]
+        if args.section == "algorithms" and getattr(args, "no_legacy", False):
+            rows = [row for row in rows if not row.get("legacy")]
         if args.task:
             rows = [
                 row
@@ -774,6 +786,11 @@ def main(argv: list[str] | None = None) -> int:
         "--all",
         action="store_true",
         help="Include disabled algorithms/preprocessors (default: enabled only).",
+    )
+    p_ls.add_argument(
+        "--no-legacy",
+        action="store_true",
+        help="Exclude legacy compatibility wrappers (e.g. DevAD*Detector) from `ls algorithms`.",
     )
 
     p_run = sub.add_parser(

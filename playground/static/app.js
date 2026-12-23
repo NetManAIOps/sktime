@@ -1,10 +1,102 @@
+const COURSE_PRESETS = [
+  {
+    id: "lec2-preprocessing",
+    label: "Lec 2 · Preprocessing Chain",
+    task: "forecasting",
+    dataset: "airline",
+    algorithm: "naive-seasonal-last",
+    preprocessors: [
+      "registered-preprocessor-LogTransformer",
+      "registered-preprocessor-Detrender",
+    ],
+  },
+  {
+    id: "lec4-clustering",
+    label: "Lec 4 · Clustering",
+    task: "clustering",
+    dataset: "unit-test-cl",
+    algorithm: "ts-kmeans",
+  },
+  {
+    id: "lec5-changepoint",
+    label: "Lec 5 · Change-Point",
+    task: "anomaly_detection",
+    dataset: "yahoo",
+    algorithm: "registered-anomaly_detection-ClaSPSegmentation",
+    fallbackAlgorithm: "threshold-detector",
+  },
+  {
+    id: "lec6-classification",
+    label: "Lec 6 · Classification",
+    task: "classification",
+    dataset: "unit-test",
+    algorithm: "summary-random-forest",
+  },
+  {
+    id: "lec7-forecasting",
+    label: "Lec 7 · Forecasting",
+    task: "forecasting",
+    dataset: "airline",
+    algorithm: "registered-forecasting-PolynomialTrendForecaster",
+    fallbackAlgorithm: "naive-seasonal-last",
+    params: { horizon: 12, degree: 2 },
+  },
+  {
+    id: "lec8-anomaly",
+    label: "Lec 8 · Anomaly Detection",
+    task: "anomaly_detection",
+    dataset: "yahoo",
+    algorithm: "threshold-detector",
+    params: { threshold: 2.5, window: 24 },
+  },
+  {
+    id: "lec9-causal",
+    label: "Lec 9 · Causal Discovery",
+    task: "causal",
+    dataset: "causal-sachs",
+    algorithm: "causal-notears",
+    params: { max_samples: 1000 },
+  },
+];
+
+const COMPARE_PALETTE = [
+  "#ff6f00",
+  "#1565c0",
+  "#2e7d32",
+  "#7b1fa2",
+  "#c62828",
+  "#00838f",
+  "#d81b60",
+  "#455a64",
+];
+
+const CLUSTER_PALETTE = [
+  "#ff6f00",
+  "#2e7d32",
+  "#1565c0",
+  "#6a1b9a",
+  "#c62828",
+  "#00838f",
+  "#5d4037",
+  "#ad1457",
+];
+
 const state = {
   catalog: null,
   chain: [],
   models: [],
   result: null,
+  lastRunId: null,
   view: { start: 0, length: 0 },
   viewKey: null,
+  activePreset: null,
+  currentCode: "",
+  previousCode: null,
+  previewTimer: null,
+  previewSeq: 0,
+  pinnedRuns: [],
+  pinnedKey: null,
+  pinnedLabel: "",
 };
 
 const el = (id) => document.getElementById(id);
@@ -15,20 +107,31 @@ async function init() {
   }
   window.scrollTo(0, 0);
   setStatus("Loading catalog");
-  const response = await fetch("/api/catalog");
+  const response = await fetch("api/catalog");
   state.catalog = await response.json();
+  renderPresets();
   renderCatalog();
   renderTools();
   await refreshModels();
   window.scrollTo(0, 0);
   setTimeout(() => window.scrollTo(0, 0), 0);
   bindEvents();
-  setStatus("Ready");
+  const { shouldAutorun } = applyUrlParams();
+  updateCompareControls();
+  await fetchCodePreview({ highlightDiff: false });
+  if (shouldAutorun) {
+    await runExperiment();
+  } else {
+    setStatus("Ready");
+  }
 }
 
 function bindEvents() {
   ["taskSelect", "sourceSelect", "datasetSelect", "preprocessorSelect", "algorithmSelect"].forEach((id) => {
     el(id).addEventListener("change", () => {
+      if (id !== "preprocessorSelect") {
+        setActivePreset(null);
+      }
       if (id === "taskSelect") el("algoSearch").value = "";
       if (id === "taskSelect" || id === "sourceSelect" || id === "algorithmSelect") {
         refreshOptions();
@@ -38,11 +141,38 @@ function bindEvents() {
         renderChain();
         renderPreprocessorOptions();
         renderModelOptions();
+        const nextTask = el("taskSelect").value;
+        if (nextTask === "forecasting" || nextTask === "anomaly_detection") {
+          if (el("synTask")) el("synTask").value = nextTask;
+          if (el("csvTask")) el("csvTask").value = nextTask;
+        }
       }
-      renderParams();
+      if (id !== "datasetSelect" && id !== "preprocessorSelect") {
+        renderParams();
+      }
       renderPipeline();
+      if (id === "taskSelect" || id === "datasetSelect") {
+        checkCompareContextWarning();
+      }
+      if (id !== "preprocessorSelect") {
+        scheduleCodePreview();
+      }
     });
   });
+
+  el("showLegacyToggle").addEventListener("change", () => {
+    refreshOptions();
+    renderParams();
+    renderPipeline();
+    scheduleCodePreview();
+  });
+
+  el("params").addEventListener("input", () => scheduleCodePreview());
+  el("params").addEventListener("change", () => scheduleCodePreview());
+  el("evalParams").addEventListener("input", () => scheduleCodePreview());
+  el("evalParams").addEventListener("change", () => scheduleCodePreview());
+  el("metricsSelect").addEventListener("change", () => scheduleCodePreview());
+
   el("runButton").addEventListener("click", runExperiment);
   el("trainButton").addEventListener("click", trainModel);
   el("addStepButton").addEventListener("click", addChainStep);
@@ -53,19 +183,44 @@ function bindEvents() {
   el("chain").addEventListener("input", onChainInput);
   el("chain").addEventListener("click", onChainClick);
   el("runModelButton").addEventListener("click", runSavedModel);
+
   el("algoSearch").addEventListener("input", () => {
     refreshOptions();
     renderParams();
     renderPipeline();
+    scheduleCodePreview();
   });
   el("detectorSubtypeSelect").addEventListener("change", () => {
     refreshOptions();
     renderParams();
     renderPipeline();
+    scheduleCodePreview();
   });
+
+  el("presetChips").addEventListener("click", (event) => {
+    const button = event.target.closest("[data-preset]");
+    if (!button) return;
+    applyPreset(button.dataset.preset);
+  });
+
+  el("copyCodeButton").addEventListener("click", copyCurrentCode);
+  el("downloadIpynbButton").addEventListener("click", downloadNotebook);
+
+  el("pinCompareButton").addEventListener("click", pinCurrentRun);
+  el("clearCompareButton").addEventListener("click", () => clearPinnedRuns());
+  el("compareTableWrap").addEventListener("click", (event) => {
+    const btn = event.target.closest("[data-unpin]");
+    if (!btn) return;
+    unpinRun(btn.dataset.unpin);
+  });
+
+  el("generateSyntheticButton").addEventListener("click", generateSyntheticDataset);
+  el("uploadCsvButton").addEventListener("click", uploadCsvDataset);
+
   document.querySelectorAll(".tab").forEach((button) => {
     button.addEventListener("click", () => showTab(button.dataset.tab));
   });
+
   el("viewStart").addEventListener("input", () => {
     state.view.start = Number(el("viewStart").value);
     renderChart();
@@ -76,6 +231,7 @@ function bindEvents() {
     state.view.start = Math.min(state.view.start, total - state.view.length);
     renderChart();
   });
+
   let resizeTimer;
   window.addEventListener("resize", () => {
     clearTimeout(resizeTimer);
@@ -85,10 +241,195 @@ function bindEvents() {
   });
 }
 
+function renderPresets() {
+  const wrap = el("presetChips");
+  if (!wrap) return;
+  wrap.innerHTML = COURSE_PRESETS.map(
+    (preset) =>
+      `<button type="button" class="preset-chip" data-preset="${escapeHtml(preset.id)}">${escapeHtml(preset.label)}</button>`
+  ).join("");
+}
+
+function setActivePreset(presetId) {
+  state.activePreset = presetId || null;
+  document.querySelectorAll(".preset-chip").forEach((chip) => {
+    chip.classList.toggle("active", chip.dataset.preset === state.activePreset);
+  });
+}
+
+function resolveEnabledAlgorithm(primaryId, fallbackId = null) {
+  const algos = state.catalog?.algorithms || [];
+  const primary = algos.find((a) => a.id === primaryId && a.enabled);
+  if (primary) return primary;
+  if (fallbackId) {
+    const fallback = algos.find((a) => a.id === fallbackId && a.enabled);
+    if (fallback) return fallback;
+  }
+  return null;
+}
+
+function escapeSelectorValue(value) {
+  if (typeof CSS !== "undefined" && typeof CSS.escape === "function") {
+    return CSS.escape(value);
+  }
+  return String(value).replace(/["\\]/g, "\\$&");
+}
+
+function applyParamValues(paramMap) {
+  if (!paramMap || typeof paramMap !== "object") return;
+  Object.entries(paramMap).forEach(([key, value]) => {
+    const escaped = escapeSelectorValue(key);
+    const target =
+      document.querySelector(`[data-param="${escaped}"]`) ||
+      document.querySelector(`[data-extra="${escaped}"]`) ||
+      document.querySelector(`[data-eval="${escaped}"]`);
+    if (!target) return;
+    target.value = value === null || value === undefined ? "" : String(value);
+  });
+}
+
+function applyPreset(presetId, { preview = true } = {}) {
+  const preset = COURSE_PRESETS.find((item) => item.id === presetId);
+  if (!preset) return false;
+
+  setActivePreset(preset.id);
+  el("algoSearch").value = "";
+  if (el("detectorSubtypeSelect")) el("detectorSubtypeSelect").value = "all";
+  el("sourceSelect").value = "all";
+
+  if ([...el("taskSelect").options].some((opt) => opt.value === preset.task)) {
+    el("taskSelect").value = preset.task;
+  }
+
+  renderPreprocessorOptions();
+  renderModelOptions();
+
+  const resolvedAlgo = resolveEnabledAlgorithm(preset.algorithm, preset.fallbackAlgorithm);
+  if (resolvedAlgo?.legacy && el("showLegacyToggle")) {
+    el("showLegacyToggle").checked = true;
+  }
+
+  refreshOptions();
+  if (resolvedAlgo && [...el("algorithmSelect").options].some((opt) => opt.value === resolvedAlgo.id && !opt.disabled)) {
+    el("algorithmSelect").value = resolvedAlgo.id;
+    refreshOptions();
+  }
+
+  if (preset.dataset && [...el("datasetSelect").options].some((opt) => opt.value === preset.dataset)) {
+    el("datasetSelect").value = preset.dataset;
+  }
+
+  state.chain = [];
+  if (Array.isArray(preset.preprocessors)) {
+    preset.preprocessors.forEach((pid) => {
+      const entry = chainEntry(pid);
+      if (entry && entry.enabled) {
+        state.chain.push({ id: entry.id, params: { ...(entry.params || {}) } });
+      }
+    });
+  }
+  renderChain();
+  renderParams();
+  if (preset.params) {
+    applyParamValues(preset.params);
+  }
+  renderPipeline();
+  checkCompareContextWarning();
+  if (preview) {
+    scheduleCodePreview(true);
+  }
+  return true;
+}
+
+function applyUrlParams() {
+  const qs = new URLSearchParams(window.location.search);
+  const presetId = qs.get("preset");
+  const task = qs.get("task");
+  const dataset = qs.get("dataset");
+  const algorithm = qs.get("algorithm");
+  const pre = qs.get("pre");
+  const autorun = qs.get("autorun");
+
+  if (presetId) {
+    applyPreset(presetId, { preview: false });
+  }
+
+  let algorithmOrTaskChanged = false;
+  let customOverride = false;
+  if (task && [...el("taskSelect").options].some((opt) => opt.value === task)) {
+    el("taskSelect").value = task;
+    el("algoSearch").value = "";
+    state.chain = [];
+    renderChain();
+    renderPreprocessorOptions();
+    renderModelOptions();
+    refreshOptions();
+    algorithmOrTaskChanged = true;
+    customOverride = true;
+  }
+
+  if (algorithm) {
+    const entry = (state.catalog.algorithms || []).find((a) => a.id === algorithm && a.enabled);
+    if (entry) {
+      if (entry.task !== el("taskSelect").value) {
+        el("taskSelect").value = entry.task;
+        state.chain = [];
+        renderChain();
+        renderPreprocessorOptions();
+        renderModelOptions();
+      }
+      if (entry.legacy && el("showLegacyToggle")) {
+        el("showLegacyToggle").checked = true;
+      }
+      refreshOptions();
+      if ([...el("algorithmSelect").options].some((opt) => opt.value === entry.id && !opt.disabled)) {
+        el("algorithmSelect").value = entry.id;
+        refreshOptions();
+        algorithmOrTaskChanged = true;
+        customOverride = true;
+      }
+    }
+  }
+
+  if (dataset) {
+    el("sourceSelect").value = "all";
+    refreshOptions();
+    if ([...el("datasetSelect").options].some((opt) => opt.value === dataset)) {
+      el("datasetSelect").value = dataset;
+      customOverride = true;
+    }
+  }
+
+  if (pre !== null) {
+    const ids = pre
+      .split(",")
+      .map((s) => s.trim())
+      .filter((s) => s && s !== "none");
+    state.chain = [];
+    ids.forEach((pid) => {
+      const entry = chainEntry(pid);
+      if (entry && entry.enabled) {
+        state.chain.push({ id: entry.id, params: { ...(entry.params || {}) } });
+      }
+    });
+    renderChain();
+    customOverride = true;
+  }
+
+  if (customOverride) {
+    if (!presetId) setActivePreset(null);
+    if (algorithmOrTaskChanged) renderParams();
+    renderPipeline();
+  }
+
+  const shouldAutorun = autorun === "1" || autorun === "true";
+  return { shouldAutorun };
+}
+
 function renderCatalog() {
   const taskSelect = el("taskSelect");
   taskSelect.innerHTML = state.catalog.tasks
-    .map((task) => `<option value="${task.id}">${task.label}</option>`)
+    .map((task) => `<option value="${escapeHtml(task.id)}">${escapeHtml(task.label)}</option>`)
     .join("");
   renderDependencies();
   renderPreprocessorOptions();
@@ -105,8 +446,8 @@ function renderDependencies() {
   const lines = [...critical, ...optional].map((name) => {
     const item = deps[name] || { available: false };
     const cls = item.available ? "dep-ok" : "dep-missing";
-    const suffix = item.available ? "available" : `missing`;
-    return `<div class="dep-line ${cls}">${name}: ${suffix}</div>`;
+    const suffix = item.available ? "available" : "missing";
+    return `<div class="dep-line ${cls}">${escapeHtml(name)}: ${suffix}</div>`;
   });
   const hf = state.catalog.hf || {};
   const hfConfigs = Array.isArray(hf.configs) ? hf.configs.length : 0;
@@ -125,7 +466,7 @@ function renderPreprocessorOptions() {
     return compat.includes(task);
   });
   el("preprocessorSelect").innerHTML = preprocessors
-    .map((item) => `<option value="${item.id}">${item.name}</option>`)
+    .map((item) => `<option value="${escapeHtml(item.id)}">${escapeHtml(item.name)}</option>`)
     .join("");
   if ([...el("preprocessorSelect").options].some((option) => option.value === previous)) {
     el("preprocessorSelect").value = previous;
@@ -138,14 +479,28 @@ function refreshOptions() {
   const task = el("taskSelect").value;
   const source = el("sourceSelect").value;
   const previousAlgorithm = el("algorithmSelect").value;
-  const algorithms = state.catalog.algorithms.filter((algorithm) => algorithm.task === task);
+  const previousDataset = el("datasetSelect").value;
+  const showLegacy = Boolean(el("showLegacyToggle")?.checked);
+
+  const taskAlgorithms = state.catalog.algorithms.filter((algorithm) => algorithm.task === task);
+  const hiddenLegacyCount = showLegacy ? 0 : taskAlgorithms.filter((algorithm) => algorithm.legacy === true).length;
+  const legacyText = el("legacyToggleText");
+  if (legacyText) {
+    legacyText.textContent = hiddenLegacyCount > 0
+      ? `Show legacy DevAD wrappers (${hiddenLegacyCount} hidden)`
+      : "Show legacy DevAD wrappers";
+  }
+
+  let visibleAlgorithms = showLegacy
+    ? taskAlgorithms
+    : taskAlgorithms.filter((algorithm) => algorithm.legacy !== true);
+
   const subtypeWrap = el("subtypeWrap");
   if (subtypeWrap) subtypeWrap.hidden = task !== "anomaly_detection";
-  let visibleAlgorithms = algorithms;
   if (task === "anomaly_detection") {
     const subtype = el("detectorSubtypeSelect")?.value || "all";
     if (subtype !== "all") {
-      visibleAlgorithms = algorithms.filter((algorithm) => (algorithm.subtype || "other") === subtype);
+      visibleAlgorithms = visibleAlgorithms.filter((algorithm) => (algorithm.subtype || "other") === subtype);
     }
   }
   const query = (el("algoSearch")?.value || "").trim().toLowerCase();
@@ -154,13 +509,13 @@ function refreshOptions() {
   }
   const enabledAlgorithms = visibleAlgorithms.filter((algorithm) => algorithm.enabled);
   el("algorithmSelect").innerHTML = [
-    ...enabledAlgorithms.map((algorithm) => `<option value="${algorithm.id}">${algorithm.name}</option>`),
+    ...enabledAlgorithms.map((algorithm) => `<option value="${escapeHtml(algorithm.id)}">${escapeHtml(algorithm.name)}</option>`),
     ...visibleAlgorithms
       .filter((algorithm) => !algorithm.enabled)
       .slice(0, 20)
-      .map((algorithm) => `<option value="${algorithm.id}" disabled>${algorithm.name} - ${algorithm.disabled_reason}</option>`),
+      .map((algorithm) => `<option value="${escapeHtml(algorithm.id)}" disabled>${escapeHtml(algorithm.name)} - ${escapeHtml(algorithm.disabled_reason || "unavailable")}</option>`),
   ].join("");
-  if ([...el("algorithmSelect").options].some((option) => option.value === previousAlgorithm)) {
+  if ([...el("algorithmSelect").options].some((option) => option.value === previousAlgorithm && !option.disabled)) {
     el("algorithmSelect").value = previousAlgorithm;
   }
 
@@ -175,8 +530,21 @@ function refreshOptions() {
     datasets = datasets.filter((dataset) => dataset.source === source);
   }
   el("datasetSelect").innerHTML = datasets
-    .map((dataset) => `<option value="${dataset.id}">${dataset.name}${dataset.source === "huggingface" ? " (online)" : ""}</option>`)
+    .map((dataset) => {
+      const badge =
+        dataset.source === "huggingface"
+          ? " (online)"
+          : dataset.source === "synthetic"
+          ? " (synthetic)"
+          : dataset.source === "custom"
+          ? " (CSV)"
+          : "";
+      return `<option value="${escapeHtml(dataset.id)}">${escapeHtml(dataset.name)}${badge}</option>`;
+    })
     .join("");
+  if (previousDataset && [...el("datasetSelect").options].some((option) => option.value === previousDataset)) {
+    el("datasetSelect").value = previousDataset;
+  }
   el("compatHint").textContent = `${datasets.length} compatible datasets for this task and algorithm.`;
   renderPipeline();
 }
@@ -186,18 +554,18 @@ function renderParams() {
   const algorithmParams = algorithm?.params || {};
   const algorithmInputs = Object.entries(algorithmParams).map(([key, value]) => {
     const label = key.replaceAll("_", " ");
-    return `<label>${label}<input data-param="${key}" data-default="${value}" type="number" step="any" value="${value}"></label>`;
+    return `<label>${escapeHtml(label)}<input data-param="${escapeHtml(key)}" data-default="${escapeHtml(value)}" type="number" step="any" value="${escapeHtml(value)}"></label>`;
   });
   const extraInputs = Object.entries(algorithm?.extra_params || {}).map(([key, spec]) => {
     const label = key.replaceAll("_", " ");
     const shown = spec.default === null || spec.default === undefined ? "" : spec.default;
     if (spec.type === "bool") {
-      return `<label>${label}<select data-extra="${key}" data-type="bool" data-default="${spec.default}">`
+      return `<label>${escapeHtml(label)}<select data-extra="${escapeHtml(key)}" data-type="bool" data-default="${spec.default}">`
         + `<option value="true"${spec.default ? " selected" : ""}>true</option>`
         + `<option value="false"${spec.default ? "" : " selected"}>false</option></select></label>`;
     }
     const placeholder = spec.type === "optional" ? "unset (None)" : "";
-    return `<label>${label}<input data-extra="${key}" data-type="${spec.type}" data-default="${escapeHtml(shown)}" type="text" value="${escapeHtml(shown)}" placeholder="${placeholder}"></label>`;
+    return `<label>${escapeHtml(label)}<input data-extra="${escapeHtml(key)}" data-type="${escapeHtml(spec.type)}" data-default="${escapeHtml(shown)}" type="text" value="${escapeHtml(shown)}" placeholder="${placeholder}"></label>`;
   });
   el("params").innerHTML = [...algorithmInputs, ...extraInputs].join("");
   renderEvalParams(algorithm);
@@ -215,12 +583,12 @@ function renderEvalParams(algorithm) {
       const title = escapeHtml(spec.help || "");
       if (spec.type === "choice") {
         const options = spec.choices
-          .map((choice) => `<option value="${choice}"${choice === spec.default ? " selected" : ""}>${choice}</option>`)
+          .map((choice) => `<option value="${escapeHtml(choice)}"${choice === spec.default ? " selected" : ""}>${escapeHtml(choice)}</option>`)
           .join("");
-        return `<label title="${title}">${label}<select data-eval="${spec.name}" data-default="${spec.default}">${options}</select></label>`;
+        return `<label title="${title}">${escapeHtml(label)}<select data-eval="${escapeHtml(spec.name)}" data-default="${escapeHtml(spec.default)}">${options}</select></label>`;
       }
       const shown = spec.default === null || spec.default === undefined ? "" : spec.default;
-      return `<label title="${title}">${label}<input data-eval="${spec.name}" data-default="${shown}" type="number" step="any" value="${shown}" placeholder="unset"></label>`;
+      return `<label title="${title}">${escapeHtml(label)}<input data-eval="${escapeHtml(spec.name)}" data-default="${escapeHtml(shown)}" type="number" step="any" value="${escapeHtml(shown)}" placeholder="unset"></label>`;
     })
     .join("");
 }
@@ -230,7 +598,7 @@ function renderMetricOptions() {
   const previous = new Set([...el("metricsSelect").selectedOptions].map((option) => option.value));
   el("metricsSelect").innerHTML = (state.catalog.metrics || [])
     .filter((metric) => metric.task === task)
-    .map((metric) => `<option value="${metric.id}"${previous.has(metric.id) ? " selected" : ""}>${metric.name}${metric.default ? " (default)" : ""}</option>`)
+    .map((metric) => `<option value="${escapeHtml(metric.id)}"${previous.has(metric.id) ? " selected" : ""}>${escapeHtml(metric.name)}${metric.default ? " (default)" : ""}</option>`)
     .join("");
 }
 
@@ -248,7 +616,12 @@ function collectEvalParams() {
   const out = {};
   document.querySelectorAll("[data-eval]").forEach((input) => {
     if (input.value === "" || input.value === input.dataset.default) return;
-    out[input.dataset.eval] = input.tagName === "SELECT" ? input.value : Number(input.value);
+    if (input.tagName === "SELECT") {
+      out[input.dataset.eval] = input.value;
+    } else {
+      const num = Number(input.value);
+      if (!Number.isNaN(num)) out[input.dataset.eval] = num;
+    }
   });
   return out;
 }
@@ -256,7 +629,9 @@ function collectEvalParams() {
 function collectParams() {
   const params = {};
   document.querySelectorAll("[data-param]").forEach((input) => {
-    params[input.dataset.param] = Number(input.value);
+    if (input.value === "") return;
+    const num = Number(input.value);
+    if (!Number.isNaN(num)) params[input.dataset.param] = num;
   });
   document.querySelectorAll("[data-extra]").forEach((input) => {
     if (input.value === input.dataset.default) return;
@@ -273,6 +648,688 @@ function collectParams() {
 function selectedMetrics() {
   return [...el("metricsSelect").selectedOptions].map((option) => option.value);
 }
+
+function buildCurrentSpec() {
+  const spec = {
+    task: el("taskSelect").value,
+    dataset_id: el("datasetSelect").value,
+    algorithm_id: el("algorithmSelect").value,
+    params: collectParams(),
+  };
+  if (state.chain.length) {
+    spec.preprocessors = state.chain.map((step) => ({ id: step.id, params: step.params }));
+  }
+  const metrics = selectedMetrics();
+  if (metrics.length) {
+    spec.metrics = metrics;
+  }
+  return spec;
+}
+
+// ---------------------------------------------------------------------------
+// Live Code Preview + Changed-Line Highlighting + Copy + Download .ipynb
+// ---------------------------------------------------------------------------
+
+function scheduleCodePreview(immediate = false) {
+  if (state.previewTimer) {
+    clearTimeout(state.previewTimer);
+    state.previewTimer = null;
+  }
+  state.previewTimer = setTimeout(() => {
+    state.previewTimer = null;
+    fetchCodePreview({ highlightDiff: true });
+  }, immediate ? 0 : 180);
+}
+
+async function fetchCodePreview({ highlightDiff = true } = {}) {
+  const spec = buildCurrentSpec();
+  if (!spec.task || !spec.dataset_id || !spec.algorithm_id) {
+    renderCode("# Select an enabled algorithm and compatible dataset to preview Python code.", {
+      highlightDiff: false,
+      badge: "Live preview",
+    });
+    return;
+  }
+  const seq = ++state.previewSeq;
+  try {
+    const response = await fetch("api/preview/code", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(spec),
+    });
+    const payload = await response.json();
+    if (seq !== state.previewSeq) return;
+    if (payload.status === "ok" && typeof payload.code === "string") {
+      renderCode(payload.code, { highlightDiff, badge: "Live preview" });
+    } else if (payload.error) {
+      renderCode(`# Code preview note:\n# ${payload.error}`, {
+        highlightDiff: false,
+        badge: "Preview note",
+      });
+    }
+  } catch (error) {
+    if (seq !== state.previewSeq) return;
+    renderCode(`# Live preview unavailable: ${error}`, {
+      highlightDiff: false,
+      badge: "Offline",
+    });
+  }
+}
+
+function diffChangedLineIndices(prevLines, nextLines) {
+  const m = prevLines.length;
+  const n = nextLines.length;
+  const changed = new Set();
+
+  if (m === 0) return changed;
+  if (m * n > 250000) {
+    const prevSet = new Set(prevLines);
+    nextLines.forEach((line, idx) => {
+      if (!prevSet.has(line)) changed.add(idx);
+    });
+    return changed;
+  }
+
+  const dp = Array.from({ length: m + 1 }, () => new Int32Array(n + 1));
+  for (let i = m - 1; i >= 0; i--) {
+    for (let j = n - 1; j >= 0; j--) {
+      if (prevLines[i] === nextLines[j]) {
+        dp[i][j] = dp[i + 1][j + 1] + 1;
+      } else {
+        dp[i][j] = dp[i + 1][j] >= dp[i][j + 1] ? dp[i + 1][j] : dp[i][j + 1];
+      }
+    }
+  }
+
+  const matchedNext = new Set();
+  let i = 0;
+  let j = 0;
+  while (i < m && j < n) {
+    if (prevLines[i] === nextLines[j]) {
+      matchedNext.add(j);
+      i++;
+      j++;
+    } else if (dp[i + 1][j] >= dp[i][j + 1]) {
+      i++;
+    } else {
+      j++;
+    }
+  }
+
+  for (let idx = 0; idx < n; idx++) {
+    if (!matchedNext.has(idx)) changed.add(idx);
+  }
+  return changed;
+}
+
+function renderCode(code, { highlightDiff = true, badge = "Live preview" } = {}) {
+  const normalized = String(code || "").replace(/\r\n/g, "\n");
+  const prev = state.currentCode;
+  const lines = normalized.split("\n");
+  let changed = new Set();
+
+  if (highlightDiff && state.previousCode !== null && prev && prev !== normalized) {
+    changed = diffChangedLineIndices(prev.split("\n"), lines);
+  }
+
+  state.previousCode = prev || normalized;
+  state.currentCode = normalized;
+
+  el("codeBlock").innerHTML = lines
+    .map((line, idx) => {
+      const cls = changed.has(idx) ? "code-line changed" : "code-line";
+      const content = line.length > 0 ? escapeHtml(line) : " ";
+      return `<span class="${cls}">${content}</span>`;
+    })
+    .join("");
+
+  const badgeEl = el("codePreviewBadge");
+  if (badgeEl) {
+    badgeEl.textContent = changed.size > 0 ? `${badge} · ${changed.size} line${changed.size === 1 ? "" : "s"} changed` : badge;
+  }
+}
+
+async function copyCurrentCode() {
+  const code = state.currentCode || el("codeBlock").textContent || "";
+  if (!code) return;
+  const button = el("copyCodeButton");
+  try {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      await navigator.clipboard.writeText(code);
+    } else {
+      throw new Error("clipboard api unavailable");
+    }
+  } catch {
+    const area = document.createElement("textarea");
+    area.value = code;
+    area.style.position = "fixed";
+    area.style.opacity = "0";
+    document.body.appendChild(area);
+    area.select();
+    document.execCommand("copy");
+    document.body.removeChild(area);
+  }
+  const orig = button.textContent;
+  button.textContent = "Copied!";
+  setTimeout(() => {
+    button.textContent = orig;
+  }, 1500);
+}
+
+function toNotebookSource(code) {
+  const lines = String(code || "").replace(/\r\n/g, "\n").split("\n");
+  return lines.map((line, idx) => (idx < lines.length - 1 ? `${line}\n` : line));
+}
+
+function downloadNotebook() {
+  const code = state.currentCode || el("codeBlock").textContent || "";
+  const installCell = [
+    "# Fast LibraryTS setup for Google Colab (~10s; keeps preinstalled numpy/pandas/torch)",
+    "import importlib.util, subprocess, sys",
+    "",
+    'if importlib.util.find_spec("playground.colab") is None:',
+    '    wheel_url = "https://github.com/NetManAIOps/sktime/releases/download/colab-latest/sktime-0.40.1-py3-none-any.whl"',
+    '    rc = subprocess.call([sys.executable, "-m", "pip", "install", "-q", "--no-deps", wheel_url])',
+    "    if rc != 0:",
+    '        subprocess.check_call([sys.executable, "-m", "pip", "install", "-q", "--no-deps", "git+https://github.com/NetManAIOps/sktime.git"])',
+    '    subprocess.check_call([sys.executable, "-m", "pip", "install", "-q", "scikit-base>=0.6.1,<0.14.0"])',
+    'print("LibraryTS ready!")',
+  ].join("\n");
+
+  const notebook = {
+    nbformat: 4,
+    nbformat_minor: 5,
+    metadata: {
+      kernelspec: {
+        display_name: "Python 3",
+        language: "python",
+        name: "python3",
+      },
+      language_info: {
+        name: "python",
+        version: "3.10",
+      },
+      colab: {
+        provenance: [],
+      },
+    },
+    cells: [
+      {
+        cell_type: "code",
+        id: "libraryts-colab-install",
+        execution_count: null,
+        metadata: {},
+        outputs: [],
+        source: toNotebookSource(installCell),
+      },
+      {
+        cell_type: "code",
+        id: "libraryts-experiment-code",
+        execution_count: null,
+        metadata: {},
+        outputs: [],
+        source: toNotebookSource(code),
+      },
+    ],
+  };
+
+  const task = (el("taskSelect")?.value || "experiment").replace(/[^a-z0-9_-]+/gi, "_");
+  const dataset = (el("datasetSelect")?.value || "data").replace(/[^a-z0-9_-]+/gi, "_");
+  const algo = (el("algorithmSelect")?.value || "model").replace(/[^a-z0-9_-]+/gi, "_");
+  const filename = `libraryts_${task}_${dataset}_${algo}.ipynb`;
+
+  const blob = new Blob([JSON.stringify(notebook, null, 2)], { type: "application/x-ipynb+json" });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = filename;
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+// ---------------------------------------------------------------------------
+// Synthetic Signal Lab & Custom CSV Upload
+// ---------------------------------------------------------------------------
+
+function registerDatasetInCatalog(dataset) {
+  if (!dataset || !dataset.id) return;
+  const idx = state.catalog.datasets.findIndex((item) => item.id === dataset.id);
+  if (idx >= 0) {
+    state.catalog.datasets[idx] = dataset;
+  } else {
+    state.catalog.datasets.push(dataset);
+  }
+
+  const existingCompat = new Set(
+    state.catalog.compatibility
+      .filter((row) => row.task === dataset.task && row.dataset_id === dataset.id)
+      .map((row) => row.algorithm_id)
+  );
+  state.catalog.algorithms
+    .filter((algo) => algo.task === dataset.task && algo.enabled)
+    .forEach((algo) => {
+      if (!existingCompat.has(algo.id)) {
+        state.catalog.compatibility.push({
+          task: dataset.task,
+          algorithm_id: algo.id,
+          dataset_id: dataset.id,
+        });
+      }
+    });
+
+  const taskChanged = el("taskSelect").value !== dataset.task;
+  setActivePreset(null);
+  el("taskSelect").value = dataset.task;
+  el("sourceSelect").value = "all";
+  if (taskChanged) {
+    el("algoSearch").value = "";
+    state.chain = [];
+    renderChain();
+    renderPreprocessorOptions();
+    renderModelOptions();
+  }
+  refreshOptions();
+  el("datasetSelect").value = dataset.id;
+  renderParams();
+  renderPipeline();
+  checkCompareContextWarning();
+  scheduleCodePreview(true);
+}
+
+function numInput(id, fallback) {
+  const raw = el(id)?.value;
+  if (raw === undefined || raw === null || String(raw).trim() === "") return fallback;
+  const parsed = Number(raw);
+  return Number.isFinite(parsed) ? parsed : fallback;
+}
+
+async function generateSyntheticDataset() {
+  const button = el("generateSyntheticButton");
+  const hint = el("customDataHint");
+  const payload = {
+    task: el("synTask").value,
+    name: el("synName").value.trim() || "Synthetic Signal",
+    length: Math.max(20, Math.round(numInput("synLength", 200))),
+    trend: numInput("synTrend", 0.05),
+    seasonal_amp: numInput("synSeasonalAmp", 2.0),
+    seasonal_period: Math.max(2, Math.round(numInput("synSeasonalPeriod", 24))),
+    noise: Math.max(0, numInput("synNoise", 0.3)),
+    anomaly_count: Math.max(0, Math.round(numInput("synAnomalyCount", 5))),
+    level_shift: numInput("synLevelShift", 0.0),
+    seed: Math.round(numInput("synSeed", 42)),
+  };
+
+  showProgress("Generating synthetic signal");
+  button.disabled = true;
+  try {
+    const response = await fetch("api/datasets/synthetic", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+    const data = await response.json();
+    if (data.status !== "ok" || !data.dataset) {
+      hint.textContent = data.error || "Could not generate synthetic dataset.";
+      setStatus("Blocked");
+      return;
+    }
+    registerDatasetInCatalog(data.dataset);
+    const count = Array.isArray(data.preview) ? data.preview.length : payload.length;
+    hint.textContent = `Generated "${data.dataset.name}" (${count} points) and selected it for ${data.dataset.task}.`;
+    setStatus("Ready");
+  } catch (error) {
+    hint.textContent = `Failed to generate dataset: ${error}`;
+    setStatus("Error");
+  } finally {
+    hideProgress();
+    button.disabled = false;
+  }
+}
+
+function readFileAsText(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result || ""));
+    reader.onerror = () => reject(reader.error || new Error("Could not read file."));
+    reader.readAsText(file);
+  });
+}
+
+async function uploadCsvDataset() {
+  const input = el("csvUploadInput");
+  const button = el("uploadCsvButton");
+  const hint = el("customDataHint");
+  const file = input?.files?.[0];
+  if (!file) {
+    hint.textContent = "Choose a .csv file first.";
+    return;
+  }
+
+  showProgress("Uploading CSV");
+  button.disabled = true;
+  try {
+    const csvText = await readFileAsText(file);
+    if (!csvText.trim()) {
+      hint.textContent = "Selected CSV file is empty.";
+      setStatus("Blocked");
+      return;
+    }
+    const response = await fetch("api/datasets/upload", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        task: el("csvTask").value,
+        name: file.name,
+        csv_text: csvText,
+      }),
+    });
+    const data = await response.json();
+    if (data.status !== "ok" || !data.dataset) {
+      hint.textContent = data.error || "Could not parse uploaded CSV.";
+      setStatus("Blocked");
+      return;
+    }
+    registerDatasetInCatalog(data.dataset);
+    hint.textContent = `Uploaded "${data.dataset.name}" (${data.rows ?? "?"} rows) and selected it for ${data.dataset.task}.`;
+    setStatus("Ready");
+  } catch (error) {
+    hint.textContent = `CSV upload failed: ${error}`;
+    setStatus("Error");
+  } finally {
+    hideProgress();
+    button.disabled = false;
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Multi-Model Comparison Mode ("Pin to Compare")
+// ---------------------------------------------------------------------------
+
+function compareKeyFor(task, datasetId) {
+  if (!task || !datasetId) return null;
+  return `${task}::${datasetId}`;
+}
+
+function compareKeyForResult(result) {
+  if (!result || result.status !== "ok") return null;
+  return compareKeyFor(result.task, result.dataset?.id || result.spec?.dataset_id);
+}
+
+function selectedCompareKey() {
+  return compareKeyFor(el("taskSelect")?.value, el("datasetSelect")?.value);
+}
+
+function buildRunLabel(result, existingEntries = []) {
+  const algoName = result.algorithm?.name || result.spec?.algorithm_id || "Model";
+  const preNames = (result.preprocessors || []).map((step) => step.name || step.id).filter(Boolean);
+  let base = preNames.length ? `${algoName} (${preNames.join("→")})` : algoName;
+  const duplicates = existingEntries.filter((entry) => entry.baseLabel === base).length;
+  return {
+    baseLabel: base,
+    label: duplicates > 0 ? `${base} #${duplicates + 1}` : base,
+  };
+}
+
+function setCompareNotice(message) {
+  const notice = el("compareNotice");
+  if (!notice) return;
+  if (message) {
+    notice.textContent = message;
+    notice.hidden = false;
+  } else {
+    notice.textContent = "";
+    notice.hidden = true;
+  }
+}
+
+function checkCompareContextWarning() {
+  if (state.pinnedRuns.length === 0) {
+    setCompareNotice("");
+    return;
+  }
+  const currentKey = selectedCompareKey();
+  if (currentKey && state.pinnedKey && currentKey !== state.pinnedKey) {
+    setCompareNotice(
+      `Pinned comparison (${state.pinnedRuns.length} model${state.pinnedRuns.length === 1 ? "" : "s"}) is for ${state.pinnedLabel}. Run or pin on the new dataset to start a fresh comparison, or click Clear Compare.`
+    );
+  } else {
+    setCompareNotice("");
+  }
+}
+
+function pinCurrentRun() {
+  const result = state.result;
+  if (!result || result.status !== "ok") return;
+
+  const key = compareKeyForResult(result);
+  const labelContext = `${result.dataset?.name || result.spec?.dataset_id} (${result.task})`;
+  let clearedMsg = "";
+
+  if (state.pinnedRuns.length > 0 && state.pinnedKey && state.pinnedKey !== key) {
+    const oldLabel = state.pinnedLabel;
+    state.pinnedRuns = [];
+    clearedMsg = `Cleared previous comparison from ${oldLabel} and pinned current run.`;
+  }
+
+  if (state.pinnedRuns.some((entry) => entry.run_id && entry.run_id === result.run_id)) {
+    const btn = el("pinCompareButton");
+    const orig = btn.textContent;
+    btn.textContent = "Already pinned";
+    setTimeout(() => {
+      btn.textContent = orig;
+    }, 1200);
+    return;
+  }
+
+  const { baseLabel, label } = buildRunLabel(result, state.pinnedRuns);
+  state.pinnedKey = key;
+  state.pinnedLabel = labelContext;
+  state.pinnedRuns.push({
+    run_id: result.run_id || `pin-${Date.now()}`,
+    key,
+    label,
+    baseLabel,
+    task: result.task,
+    dataset_id: result.dataset?.id || result.spec?.dataset_id,
+    dataset_name: result.dataset?.name || result.spec?.dataset_id,
+    preprocessors: (result.preprocessors || []).map((step) => step.name || step.id),
+    duration_ms: result.duration_ms,
+    metrics: { ...(result.metrics || {}) },
+    series: result.series,
+  });
+
+  setCompareNotice(clearedMsg);
+  updateCompareControls();
+  renderComparisonTable();
+  renderChart();
+}
+
+function unpinRun(runId) {
+  state.pinnedRuns = state.pinnedRuns.filter((entry) => entry.run_id !== runId);
+  if (state.pinnedRuns.length === 0) {
+    state.pinnedKey = null;
+    state.pinnedLabel = "";
+    setCompareNotice("");
+  }
+  updateCompareControls();
+  renderComparisonTable();
+  renderChart();
+}
+
+function clearPinnedRuns(notice = "") {
+  state.pinnedRuns = [];
+  state.pinnedKey = null;
+  state.pinnedLabel = "";
+  setCompareNotice(notice);
+  updateCompareControls();
+  renderComparisonTable();
+  if (state.result) renderChart();
+}
+
+function updateCompareControls() {
+  const count = state.pinnedRuns.length;
+  const badge = el("compareBadge");
+  const clearBtn = el("clearCompareButton");
+  const pinBtn = el("pinCompareButton");
+  if (badge) {
+    badge.textContent = `${count} pinned`;
+    badge.hidden = count === 0;
+  }
+  if (clearBtn) {
+    clearBtn.hidden = count === 0;
+  }
+  if (pinBtn) {
+    pinBtn.disabled = !(state.result && state.result.status === "ok");
+  }
+}
+
+function activeCompareRuns() {
+  if (state.pinnedRuns.length === 0) return [];
+  const result = state.result;
+  const resultKey = compareKeyForResult(result);
+  if (result && resultKey && state.pinnedKey && resultKey !== state.pinnedKey) {
+    return [];
+  }
+
+  const entries = state.pinnedRuns.map((entry, idx) => ({
+    ...entry,
+    color: COMPARE_PALETTE[idx % COMPARE_PALETTE.length],
+    isCurrent: Boolean(result?.run_id && entry.run_id === result.run_id),
+    isPinned: true,
+  }));
+
+  if (result && result.status === "ok" && resultKey === state.pinnedKey) {
+    const alreadyIn = entries.some((entry) => entry.run_id && entry.run_id === result.run_id);
+    if (!alreadyIn) {
+      const { label } = buildRunLabel(result, entries);
+      entries.push({
+        run_id: result.run_id || "current",
+        key: resultKey,
+        label,
+        task: result.task,
+        dataset_id: result.dataset?.id || result.spec?.dataset_id,
+        dataset_name: result.dataset?.name || result.spec?.dataset_id,
+        preprocessors: (result.preprocessors || []).map((step) => step.name || step.id),
+        duration_ms: result.duration_ms,
+        metrics: { ...(result.metrics || {}) },
+        series: result.series,
+        color: COMPARE_PALETTE[entries.length % COMPARE_PALETTE.length],
+        isCurrent: true,
+        isPinned: false,
+      });
+    }
+  }
+  return entries;
+}
+
+function metricDirection(metricName) {
+  const key = String(metricName || "").toLowerCase().trim();
+  const neutral = ["detected", "edges", "true edges", "clusters", "anomalies", "ground truth", "support"];
+  if (neutral.includes(key)) return null;
+
+  const lowerTokens = ["mae", "mse", "rmse", "mape", "smape", "mase", "rmsse", "medae", "wape", "shd", "loss", "error", "pinball", "crps"];
+  if (lowerTokens.some((token) => key === token || key.includes(token))) {
+    return "min";
+  }
+
+  const higherTokens = ["f1", "precision", "recall", "accuracy", "r²", "r2", "ari", "nmi", "auc", "roc", "ap", "vus", "homogeneity", "completeness", "v-measure", "v_measure", "silhouette", "kappa", "mcc"];
+  if (higherTokens.some((token) => key === token || key.includes(token))) {
+    return "max";
+  }
+  return null;
+}
+
+function renderComparisonTable() {
+  const panel = el("comparePanel");
+  const wrap = el("compareTableWrap");
+  const title = el("compareTitle");
+  if (!panel || !wrap) return;
+
+  const runs = activeCompareRuns();
+  if (runs.length === 0) {
+    panel.hidden = true;
+    wrap.innerHTML = "";
+    return;
+  }
+
+  panel.hidden = false;
+  if (title) {
+    title.textContent = `Multi-Model Comparison · ${state.pinnedLabel}`;
+  }
+
+  const metricKeys = [];
+  const seen = new Set();
+  runs.forEach((run) => {
+    Object.keys(run.metrics || {}).forEach((key) => {
+      if (!seen.has(key)) {
+        seen.add(key);
+        metricKeys.push(key);
+      }
+    });
+  });
+
+  const bestByMetric = {};
+  metricKeys.forEach((key) => {
+    const dir = metricDirection(key);
+    if (!dir) return;
+    const nums = runs
+      .map((run) => run.metrics?.[key])
+      .filter((val) => typeof val === "number" && Number.isFinite(val));
+    if (nums.length < 2) return;
+    bestByMetric[key] = dir === "min" ? Math.min(...nums) : Math.max(...nums);
+  });
+
+  const headerCells = [
+    "<th>Model</th>",
+    "<th>Preprocessors</th>",
+    "<th>Time</th>",
+    ...metricKeys.map((key) => {
+      const dir = metricDirection(key);
+      const arrow = dir === "min" ? " ↓" : dir === "max" ? " ↑" : "";
+      return `<th>${escapeHtml(key)}${arrow}</th>`;
+    }),
+    "<th></th>",
+  ].join("");
+
+  const bodyRows = runs
+    .map((run) => {
+      const preText = run.preprocessors?.length ? run.preprocessors.join(" → ") : "none";
+      const metricCells = metricKeys
+        .map((key) => {
+          const val = run.metrics?.[key];
+          if (val === undefined || val === null) return "<td>—</td>";
+          const best = bestByMetric[key];
+          const isBest =
+            typeof val === "number" &&
+            typeof best === "number" &&
+            Math.abs(val - best) <= 1e-9;
+          return `<td class="${isBest ? "best-metric" : ""}">${escapeHtml(formatValue(val))}${isBest ? " ★" : ""}</td>`;
+        })
+        .join("");
+
+      const currentBadge = run.isCurrent ? `<span class="current-tag">current</span>` : "";
+      const actionCell = run.isPinned
+        ? `<td><button type="button" class="secondary unpin-btn" data-unpin="${escapeHtml(run.run_id)}" title="Remove from comparison">×</button></td>`
+        : "<td></td>";
+
+      return `<tr>
+        <td><span class="compare-model-cell"><span class="color-dot" style="background:${run.color}"></span>${escapeHtml(run.label)} ${currentBadge}</span></td>
+        <td>${escapeHtml(preText)}</td>
+        <td>${run.duration_ms !== undefined ? `${escapeHtml(formatValue(run.duration_ms))} ms` : "—"}</td>
+        ${metricCells}
+        ${actionCell}
+      </tr>`;
+    })
+    .join("");
+
+  wrap.innerHTML = `<table class="compare-table"><thead><tr>${headerCells}</tr></thead><tbody>${bodyRows}</tbody></table>`;
+}
+
+// ---------------------------------------------------------------------------
+// Pipeline, Execution & Results
+// ---------------------------------------------------------------------------
 
 function renderPipeline(result = null) {
   const task = result?.task || el("taskSelect").value;
@@ -372,17 +1429,8 @@ function evaluationDetail(result) {
 }
 
 async function runExperiment() {
-  const params = collectParams();
-  const spec = {
-    task: el("taskSelect").value,
-    dataset_id: el("datasetSelect").value,
-    algorithm_id: el("algorithmSelect").value,
-    params,
-  };
-  if (state.chain.length) spec.preprocessors = state.chain.map((step) => ({ id: step.id, params: step.params }));
-  const metrics = selectedMetrics();
-  if (metrics.length) spec.metrics = metrics;
-  const result = await submitRun("/api/run", spec, "Running", "runButton");
+  const spec = buildCurrentSpec();
+  const result = await submitRun("api/run", spec, "Running", "runButton");
   if (result) {
     renderResult(result);
     setStatus("Complete");
@@ -403,12 +1451,14 @@ async function submitRun(url, spec, label, buttonId) {
     if (result.status !== "ok") {
       renderError(result.error || "Unknown error");
       renderPipeline(result);
+      updateCompareControls();
       setStatus("Blocked");
       return null;
     }
     return result;
   } catch (error) {
     renderError(String(error));
+    updateCompareControls();
     setStatus("Error");
     return null;
   } finally {
@@ -434,7 +1484,7 @@ async function trainModel() {
     spec.preprocessor_params = state.chain[0].params;
   }
   if (modelId) spec.model_id = modelId;
-  const result = await submitRun("/api/train", spec, "Training", "trainButton");
+  const result = await submitRun("api/train", spec, "Training", "trainButton");
   if (!result) return;
   await refreshModels(result.model_id);
   el("modelHint").textContent = `Saved model ${result.model_id}. Pick it above and press "Run saved model".`;
@@ -452,7 +1502,7 @@ async function runSavedModel() {
   const spec = { model_id: modelId, dataset_id: el("datasetSelect").value, params: collectEvalParams() };
   const metrics = selectedMetrics();
   if (metrics.length) spec.metrics = metrics;
-  const result = await submitRun("/api/run", spec, "Running saved model", "runModelButton");
+  const result = await submitRun("api/run", spec, "Running saved model", "runModelButton");
   if (result) {
     renderResult(result);
     setStatus("Complete");
@@ -461,7 +1511,7 @@ async function runSavedModel() {
 
 async function refreshModels(select = null) {
   try {
-    const response = await fetch("/api/models");
+    const response = await fetch("api/models");
     const payload = await response.json();
     state.models = payload.models || [];
   } catch (error) {
@@ -484,23 +1534,38 @@ function renderModelOptions(select = null) {
 
 function renderResult(result) {
   state.lastRunId = result.run_id || null;
+  const resultKey = compareKeyForResult(result);
+  if (state.pinnedRuns.length > 0 && state.pinnedKey && resultKey && state.pinnedKey !== resultKey) {
+    const oldLabel = state.pinnedLabel;
+    state.pinnedRuns = [];
+    state.pinnedKey = null;
+    state.pinnedLabel = "";
+    setCompareNotice(`Auto-cleared pinned runs from ${oldLabel} after switching to ${result.dataset?.name || result.task}.`);
+  } else {
+    setCompareNotice("");
+  }
+
   el("runMeta").textContent = `${result.dataset.name} / ${result.algorithm.name} / ${result.duration_ms} ms`;
   renderMetrics(result.metrics);
   renderTable(result.tables);
   state.view = { start: 0, length: 0 };
   state.viewKey = null;
+  updateCompareControls();
+  renderComparisonTable();
   renderChart();
   renderPipeline(result);
-  el("codeBlock").textContent = result.code || "";
+  if (result.code) {
+    renderCode(result.code, { highlightDiff: true, badge: "Synced with run" });
+  }
   el("reportBlock").textContent = result.report || "";
   el("logBlock").textContent = (result.log || []).join("\n");
-  el("scriptLink").href = `/api/export/script?run_id=${result.run_id}`;
-  el("reportLink").href = `/api/export/report?run_id=${result.run_id}`;
+  el("scriptLink").href = `api/export/script?run_id=${encodeURIComponent(result.run_id)}`;
+  el("reportLink").href = `api/export/report?run_id=${encodeURIComponent(result.run_id)}`;
 }
 
 function renderMetrics(metrics) {
   el("metrics").innerHTML = Object.entries(metrics || {})
-    .map(([name, value]) => `<div class="metric"><span>${name}</span><strong>${formatValue(value)}</strong></div>`)
+    .map(([name, value]) => `<div class="metric"><span>${escapeHtml(name)}</span><strong>${escapeHtml(formatValue(value))}</strong></div>`)
     .join("");
 }
 
@@ -517,6 +1582,11 @@ function renderTable(tables) {
     wrap.innerHTML = htmlTable(tables.predictions) + confusionMatrix(cm);
   } else if (tables.detections) {
     wrap.innerHTML = htmlTable(tables.detections);
+  } else if (tables.edges) {
+    const truth = tables.true_edges
+      ? `<h3 style="margin-top:18px">Ground-Truth Edges</h3>${htmlTable(tables.true_edges)}`
+      : "";
+    wrap.innerHTML = htmlTable(tables.edges) + truth;
   } else {
     wrap.innerHTML = "<p>No table output.</p>";
   }
@@ -525,19 +1595,23 @@ function renderTable(tables) {
 function htmlTable(rows) {
   if (!rows || rows.length === 0) return "<p>No rows.</p>";
   const columns = Object.keys(rows[0]);
-  return `<table><thead><tr>${columns.map((col) => `<th>${col}</th>`).join("")}</tr></thead><tbody>${rows
-    .map((row) => `<tr>${columns.map((col) => `<td>${formatValue(row[col])}</td>`).join("")}</tr>`)
+  return `<table><thead><tr>${columns.map((col) => `<th>${escapeHtml(col)}</th>`).join("")}</tr></thead><tbody>${rows
+    .map((row) => `<tr>${columns.map((col) => `<td>${escapeHtml(formatValue(row[col]))}</td>`).join("")}</tr>`)
     .join("")}</tbody></table>`;
 }
 
 function confusionMatrix(cm) {
   if (!cm) return "";
-  const header = `<tr><th>actual \\ predicted</th>${cm.labels.map((label) => `<th>${label}</th>`).join("")}</tr>`;
+  const header = `<tr><th>actual \\ predicted</th>${cm.labels.map((label) => `<th>${escapeHtml(label)}</th>`).join("")}</tr>`;
   const rows = cm.matrix
-    .map((row, i) => `<tr><th>${cm.labels[i]}</th>${row.map((value) => `<td>${value}</td>`).join("")}</tr>`)
+    .map((row, i) => `<tr><th>${escapeHtml(cm.labels[i])}</th>${row.map((value) => `<td>${escapeHtml(value)}</td>`).join("")}</tr>`)
     .join("");
   return `<h3 style="margin-top:18px">Confusion Matrix</h3><table><thead>${header}</thead><tbody>${rows}</tbody></table>`;
 }
+
+// ---------------------------------------------------------------------------
+// Canvas Charting (including Overlay Compare + Causal Graph)
+// ---------------------------------------------------------------------------
 
 function setupCanvas() {
   const canvas = el("chart");
@@ -557,7 +1631,17 @@ function renderChart() {
   ctx.fillRect(0, 0, w, h);
   const result = state.result;
   const series = result?.series;
-  if (!series || !series.points || series.points.length === 0) {
+  if (!series) {
+    drawLabel(ctx, "Run an experiment to render a chart.", 30, 50);
+    toggleChartControls(false);
+    return;
+  }
+  if (series.kind === "causal_graph") {
+    toggleChartControls(false);
+    drawCausalGraph(ctx, series, w, h);
+    return;
+  }
+  if (!series.points || series.points.length === 0) {
     drawLabel(ctx, "Run an experiment to render a chart.", 30, 50);
     toggleChartControls(false);
     return;
@@ -576,10 +1660,20 @@ function renderChart() {
   ensureView(series);
   const { start, length } = state.view;
   const slice = series.points.slice(start, start + length);
+  const compareRuns = activeCompareRuns();
+
   if (series.kind === "forecast" || series.kind === "regression") {
-    drawForecastWindow(ctx, slice, w, h);
+    if (compareRuns.length >= 1) {
+      drawForecastOverlay(ctx, slice, compareRuns, start, w, h);
+    } else {
+      drawForecastWindow(ctx, slice, w, h);
+    }
   } else {
-    drawAnomalyWindow(ctx, slice, w, h);
+    if (compareRuns.length >= 1) {
+      drawAnomalyOverlay(ctx, slice, compareRuns, start, w, h);
+    } else {
+      drawAnomalyWindow(ctx, slice, w, h);
+    }
   }
   syncChartControls(series);
 }
@@ -647,7 +1741,71 @@ function drawForecastWindow(ctx, points, w, h) {
   drawAxes(ctx, w, h, pad);
   drawLine(ctx, points, "actual", "#5d4037", min, max, w, h, pad);
   drawLine(ctx, points, "prediction", "#ff6f00", min, max, w, h, pad);
-  drawLegend(ctx, [["actual", "#5d4037"], ["prediction", "#ff6f00"], ["test region", "rgba(255,111,0,0.35)"]]);
+  drawLegend(ctx, [["actual", "#5d4037"], ["prediction", "#ff6f00"], ["test region", "rgba(255,111,0,0.35)"]], w);
+}
+
+function drawForecastOverlay(ctx, baseSlice, runs, startIdx, w, h) {
+  const firstTest = baseSlice.findIndex((p) => p.split === "test");
+  const legendItems = [
+    ["actual", "#5d4037"],
+    ...runs.map((run) => [run.label, run.color]),
+    ...(firstTest >= 0 ? [["test region", "rgba(255,111,0,0.35)"]] : []),
+  ];
+  const legendHeight = drawLegend(ctx, legendItems, w);
+  const topPad = Math.max(42, legendHeight + 12);
+  const sidePad = 38;
+  const bottomPad = 32;
+
+  const alignedSeries = runs.map((run) => {
+    const pts = run.series?.points || [];
+    const byX = new Map(pts.map((p) => [String(p.x), p]));
+    const predPoints = baseSlice.map((basePt, idx) => {
+      const matched = byX.get(String(basePt.x)) || pts[startIdx + idx];
+      return {
+        x: basePt.x,
+        prediction: typeof matched?.prediction === "number" ? matched.prediction : null,
+      };
+    });
+    return { run, predPoints };
+  });
+
+  const values = [];
+  baseSlice.forEach((p) => {
+    if (typeof p.actual === "number") values.push(p.actual);
+  });
+  alignedSeries.forEach(({ predPoints }) => {
+    predPoints.forEach((p) => {
+      if (typeof p.prediction === "number") values.push(p.prediction);
+    });
+  });
+
+  const min = values.length ? Math.min(...values) : 0;
+  const max = values.length ? Math.max(...values) : 1;
+
+  if (firstTest >= 0) {
+    const x0 = sidePad + (firstTest / Math.max(baseSlice.length - 1, 1)) * (w - sidePad * 2);
+    ctx.fillStyle = "rgba(255, 111, 0, 0.06)";
+    ctx.fillRect(x0, topPad, w - sidePad - x0, h - topPad - bottomPad);
+  }
+
+  drawAxesBox(ctx, w, h, sidePad, topPad, bottomPad);
+  drawLineBox(ctx, baseSlice, "actual", "#5d4037", min, max, w, h, sidePad, topPad, bottomPad, 2.2);
+  alignedSeries.forEach(({ run, predPoints }) => {
+    drawLineBox(
+      ctx,
+      predPoints,
+      "prediction",
+      run.color,
+      min,
+      max,
+      w,
+      h,
+      sidePad,
+      topPad,
+      bottomPad,
+      run.isCurrent ? 2.4 : 1.9
+    );
+  });
 }
 
 function drawAnomalyWindow(ctx, points, w, h) {
@@ -658,7 +1816,151 @@ function drawAnomalyWindow(ctx, points, w, h) {
   drawAxes(ctx, w, h, pad);
   drawLine(ctx, points, "value", "#5d4037", min, max, w, h, pad);
   drawAnomalies(ctx, points, min, max, w, h, pad);
-  drawLegend(ctx, [["signal", "#5d4037"], ["predicted anomaly", "#ff6f00"], ["ground truth", "#2e7d32"]]);
+  drawLegend(ctx, [["signal", "#5d4037"], ["predicted anomaly", "#ff6f00"], ["ground truth", "#2e7d32"]], w);
+}
+
+function drawAnomalyOverlay(ctx, baseSlice, runs, startIdx, w, h) {
+  const legendItems = [
+    ["signal", "#5d4037"],
+    ["ground truth", "#2e7d32"],
+    ...runs.map((run) => [run.label, run.color]),
+  ];
+  const legendHeight = drawLegend(ctx, legendItems, w);
+  const topPad = Math.max(42, legendHeight + 12);
+  const sidePad = 38;
+  const bottomPad = 32;
+
+  const values = baseSlice.map((p) => p.value).filter((v) => typeof v === "number");
+  const min = values.length ? Math.min(...values) : 0;
+  const max = values.length ? Math.max(...values) : 1;
+
+  drawAxesBox(ctx, w, h, sidePad, topPad, bottomPad);
+  drawLineBox(ctx, baseSlice, "value", "#5d4037", min, max, w, h, sidePad, topPad, bottomPad, 1.8);
+
+  baseSlice.forEach((point, i) => {
+    if (!point.actual_anomaly) return;
+    const x = sidePad + (i / Math.max(baseSlice.length - 1, 1)) * (w - sidePad * 2);
+    const y = scaleBox(point.value, min, max, h, topPad, bottomPad);
+    ctx.fillStyle = "rgba(46, 125, 50, 0.7)";
+    ctx.fillRect(x - 2, y - 10, 4, 20);
+  });
+
+  runs.forEach((run, runIdx) => {
+    const pts = run.series?.points || [];
+    const byX = new Map(pts.map((p) => [String(p.x), p]));
+    const yOffset = (runIdx - (runs.length - 1) / 2) * 5;
+    ctx.fillStyle = run.color;
+    baseSlice.forEach((basePt, i) => {
+      const matched = byX.get(String(basePt.x)) || pts[startIdx + i];
+      if (!matched?.predicted_anomaly) return;
+      const x = sidePad + (i / Math.max(baseSlice.length - 1, 1)) * (w - sidePad * 2);
+      const y = scaleBox(basePt.value, min, max, h, topPad, bottomPad) + yOffset;
+      ctx.beginPath();
+      if (runIdx % 3 === 0) {
+        ctx.arc(x, y, 4.2, 0, Math.PI * 2);
+      } else if (runIdx % 3 === 1) {
+        ctx.moveTo(x, y - 5);
+        ctx.lineTo(x + 5, y);
+        ctx.lineTo(x, y + 5);
+        ctx.lineTo(x - 5, y);
+        ctx.closePath();
+      } else {
+        ctx.moveTo(x, y - 5);
+        ctx.lineTo(x + 5, y + 4);
+        ctx.lineTo(x - 5, y + 4);
+        ctx.closePath();
+      }
+      ctx.fill();
+    });
+  });
+}
+
+function drawCausalGraph(ctx, series, w, h) {
+  const nodes = series.nodes || [];
+  const edges = series.edges || [];
+  if (nodes.length === 0) {
+    drawLabel(ctx, "No causal graph nodes available.", 30, 50);
+    return;
+  }
+  const legendH = drawLegend(
+    ctx,
+    [
+      ["in true graph", "#2e7d32"],
+      ["discovered edge", "#ff6f00"],
+      ["undirected", "#1565c0"],
+    ],
+    w
+  );
+  const cx = w / 2;
+  const cy = legendH + (h - legendH) / 2;
+  const radius = Math.max(54, Math.min(w, h - legendH) * 0.36);
+  const nodeR = nodes.length > 12 ? 14 : 18;
+  const pos = new Map();
+
+  nodes.forEach((name, idx) => {
+    const angle = -Math.PI / 2 + (idx / nodes.length) * Math.PI * 2;
+    pos.set(String(name), {
+      x: cx + Math.cos(angle) * radius,
+      y: cy + Math.sin(angle) * radius,
+    });
+  });
+
+  edges.forEach((edge) => {
+    const p1 = pos.get(String(edge.source));
+    const p2 = pos.get(String(edge.target));
+    if (!p1 || !p2) return;
+    const dx = p2.x - p1.x;
+    const dy = p2.y - p1.y;
+    const dist = Math.hypot(dx, dy) || 1;
+    const sx = p1.x + (dx / dist) * nodeR;
+    const sy = p1.y + (dy / dist) * nodeR;
+    const ex = p2.x - (dx / dist) * (nodeR + 4);
+    const ey = p2.y - (dy / dist) * (nodeR + 4);
+
+    const color =
+      edge.type === "undirected"
+        ? "#1565c0"
+        : edge.in_true_graph
+        ? "#2e7d32"
+        : "#ff6f00";
+    ctx.strokeStyle = color;
+    ctx.fillStyle = color;
+    ctx.lineWidth = edge.in_true_graph ? 2.2 : 1.6;
+    ctx.beginPath();
+    ctx.moveTo(sx, sy);
+    ctx.lineTo(ex, ey);
+    ctx.stroke();
+
+    if (edge.type !== "undirected") {
+      const ang = Math.atan2(ey - sy, ex - sx);
+      const head = 7;
+      ctx.beginPath();
+      ctx.moveTo(ex, ey);
+      ctx.lineTo(ex - head * Math.cos(ang - Math.PI / 6), ey - head * Math.sin(ang - Math.PI / 6));
+      ctx.lineTo(ex - head * Math.cos(ang + Math.PI / 6), ey - head * Math.sin(ang + Math.PI / 6));
+      ctx.closePath();
+      ctx.fill();
+    }
+  });
+
+  nodes.forEach((name) => {
+    const p = pos.get(String(name));
+    ctx.fillStyle = "#ffffff";
+    ctx.strokeStyle = "#b84700";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, nodeR, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = "#2b1f17";
+    ctx.font = "600 11px system-ui";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(truncateLabel(String(name), 7), p.x, p.y);
+  });
+  ctx.textAlign = "left";
+  ctx.textBaseline = "alphabetic";
 }
 
 function drawConfusionHeatmap(ctx, cm, w, h) {
@@ -725,14 +2027,21 @@ function truncateLabel(text, max) {
 }
 
 function drawLine(ctx, points, key, color, min, max, width, height, pad) {
+  drawLineBox(ctx, points, key, color, min, max, width, height, pad, pad, pad, 2);
+}
+
+function drawLineBox(ctx, points, key, color, min, max, width, height, sidePad, topPad, bottomPad, lineWidth = 2) {
   ctx.beginPath();
   ctx.strokeStyle = color;
-  ctx.lineWidth = 2;
+  ctx.lineWidth = lineWidth;
   let started = false;
   points.forEach((point, i) => {
-    if (typeof point[key] !== "number") return;
-    const x = pad + (i / Math.max(points.length - 1, 1)) * (width - pad * 2);
-    const y = scale(point[key], min, max, height, pad);
+    if (typeof point[key] !== "number") {
+      started = false;
+      return;
+    }
+    const x = sidePad + (i / Math.max(points.length - 1, 1)) * (width - sidePad * 2);
+    const y = scaleBox(point[key], min, max, height, topPad, bottomPad);
     if (!started) {
       ctx.moveTo(x, y);
       started = true;
@@ -760,8 +2069,6 @@ function drawAnomalies(ctx, points, min, max, width, height, pad) {
   });
 }
 
-const CLUSTER_PALETTE = ["#ff6f00", "#2e7d32", "#1565c0", "#6a1b9a", "#c62828", "#00838f", "#5d4037", "#ad1457"];
-
 function drawClustering(ctx, points, w, h) {
   const clusters = [...new Set(points.map((p) => p.cluster))].sort((a, b) => a - b);
   const pad = 38;
@@ -774,12 +2081,14 @@ function drawClustering(ctx, points, w, h) {
   });
   drawLegend(
     ctx,
-    clusters.slice(0, 4).map((c) => [`cluster ${c}`, CLUSTER_PALETTE[clusters.indexOf(c) % CLUSTER_PALETTE.length]])
+    clusters.slice(0, 6).map((c) => [`cluster ${c}`, CLUSTER_PALETTE[clusters.indexOf(c) % CLUSTER_PALETTE.length]]),
+    w
   );
   drawLabel(ctx, "Each bar is a test instance colored by predicted cluster.", pad, h - 12);
 }
 
-function drawClassification(ctx, points, width, height) {  const labels = [...new Set(points.flatMap((p) => [p.actual, p.prediction]))];
+function drawClassification(ctx, points, width, height) {
+  const labels = [...new Set(points.flatMap((p) => [p.actual, p.prediction]))];
   const pad = 42;
   drawAxes(ctx, width, height, pad);
   points.forEach((point, i) => {
@@ -793,22 +2102,42 @@ function drawClassification(ctx, points, width, height) {  const labels = [...ne
 }
 
 function drawAxes(ctx, width, height, pad) {
+  drawAxesBox(ctx, width, height, pad, pad, pad);
+}
+
+function drawAxesBox(ctx, width, height, sidePad, topPad, bottomPad) {
   ctx.strokeStyle = "#ead8c8";
   ctx.lineWidth = 1;
   ctx.beginPath();
-  ctx.moveTo(pad, pad);
-  ctx.lineTo(pad, height - pad);
-  ctx.lineTo(width - pad, height - pad);
+  ctx.moveTo(sidePad, topPad);
+  ctx.lineTo(sidePad, height - bottomPad);
+  ctx.lineTo(width - sidePad, height - bottomPad);
   ctx.stroke();
 }
 
-function drawLegend(ctx, items) {
-  items.forEach(([label, color], index) => {
-    const x = 46 + index * 150;
+function drawLegend(ctx, items, maxWidth = 900) {
+  ctx.font = "12px system-ui";
+  let x = 38;
+  let y = 16;
+  const rowHeight = 18;
+  const rightLimit = Math.max(240, maxWidth - 20);
+
+  items.forEach(([rawLabel, color]) => {
+    const label = truncateLabel(String(rawLabel), 28);
+    const textW = ctx.measureText(label).width;
+    const itemW = 14 + 6 + textW + 16;
+    if (x > 38 && x + itemW > rightLimit) {
+      x = 38;
+      y += rowHeight;
+    }
     ctx.fillStyle = color;
-    ctx.fillRect(x, 18, 14, 8);
-    drawLabel(ctx, label, x + 20, 26);
+    ctx.fillRect(x, y, 12, 8);
+    ctx.fillStyle = "#6e5544";
+    ctx.fillText(label, x + 17, y + 8);
+    x += itemW;
   });
+
+  return y + 14;
 }
 
 function drawLabel(ctx, text, x, y) {
@@ -818,8 +2147,12 @@ function drawLabel(ctx, text, x, y) {
 }
 
 function scale(value, min, max, height, pad) {
-  if (max === min) return height / 2;
-  return height - pad - ((value - min) / (max - min)) * (height - pad * 2);
+  return scaleBox(value, min, max, height, pad, pad);
+}
+
+function scaleBox(value, min, max, height, topPad, bottomPad) {
+  if (max === min) return topPad + (height - topPad - bottomPad) / 2;
+  return height - bottomPad - ((value - min) / (max - min)) * (height - topPad - bottomPad);
 }
 
 function renderEmptyState() {
@@ -827,7 +2160,7 @@ function renderEmptyState() {
   renderChart();
   el("metrics").innerHTML = "";
   el("tableWrap").innerHTML = "<p>Select a task, dataset, and algorithm, then run an experiment.</p>";
-  el("codeBlock").textContent = "Generated reproduction code appears after a successful run.";
+  renderCode("# Loading live Python code preview...", { highlightDiff: false, badge: "Live preview" });
   el("reportBlock").textContent = "Experiment report appears after a successful run.";
   el("logBlock").textContent = "Execution log appears after a successful run.";
 }
@@ -842,6 +2175,8 @@ function renderError(message) {
 function showTab(name) {
   document.querySelectorAll(".tab").forEach((button) => button.classList.toggle("active", button.dataset.tab === name));
   el("codeBlock").hidden = name !== "code";
+  const toolbar = el("codeToolbar");
+  if (toolbar) toolbar.hidden = name !== "code";
   el("reportBlock").hidden = name !== "report";
   el("logBlock").hidden = name !== "log";
 }
@@ -865,6 +2200,7 @@ function addChainStep() {
   state.chain.push({ id, params: { ...(entry?.params || {}) } });
   renderChain();
   renderPipeline();
+  scheduleCodePreview();
 }
 
 function renderChain() {
@@ -872,7 +2208,7 @@ function renderChain() {
     .map((step, index) => {
       const entry = chainEntry(step.id);
       const inputs = Object.entries(step.params)
-        .map(([key, value]) => `<label>${escapeHtml(key.replaceAll("_", " "))}<input data-step="${index}" data-key="${escapeHtml(key)}" type="number" step="any" value="${value}"></label>`)
+        .map(([key, value]) => `<label>${escapeHtml(key.replaceAll("_", " "))}<input data-step="${index}" data-key="${escapeHtml(key)}" type="number" step="any" value="${escapeHtml(value)}"></label>`)
         .join("");
       return `<div class="chain-step"><header><span>${index + 1}. ${escapeHtml(entry?.name || step.id)}</span>`
         + `<button type="button" class="secondary" data-remove="${index}" title="remove step">×</button></header>`
@@ -884,7 +2220,11 @@ function renderChain() {
 function onChainInput(event) {
   const input = event.target;
   if (input.dataset.step === undefined) return;
-  state.chain[Number(input.dataset.step)].params[input.dataset.key] = Number(input.value);
+  const num = Number(input.value);
+  if (!Number.isNaN(num)) {
+    state.chain[Number(input.dataset.step)].params[input.dataset.key] = num;
+    scheduleCodePreview();
+  }
 }
 
 function onChainClick(event) {
@@ -893,29 +2233,31 @@ function onChainClick(event) {
   state.chain.splice(Number(button.dataset.remove), 1);
   renderChain();
   renderPipeline();
+  scheduleCodePreview();
 }
 
 function renderTools() {
   el("analyzerSelect").innerHTML = (state.catalog.analyzers || [])
     .filter((item) => item.enabled !== false)
-    .map((item) => `<option value="${item.id}">${escapeHtml(item.name)}</option>`)
+    .map((item) => `<option value="${escapeHtml(item.id)}">${escapeHtml(item.name)}</option>`)
     .join("");
   renderAnalyzerParams();
   el("distanceSelect").innerHTML = (state.catalog.distances || [])
     .filter((item) => item.enabled !== false)
-    .map((item) => `<option value="${item.id}">${escapeHtml(item.name || item.id)}</option>`)
+    .map((item) => `<option value="${escapeHtml(item.id)}">${escapeHtml(item.name || item.id)}</option>`)
     .join("");
 }
 
 function renderAnalyzerParams() {
   const analyzer = (state.catalog.analyzers || []).find((item) => item.id === el("analyzerSelect").value);
   el("analyzerParams").innerHTML = Object.entries(analyzer?.params || {})
-    .map(([key, value]) => `<label>${escapeHtml(key.replaceAll("_", " "))}<input data-analyzer-param="${escapeHtml(key)}" type="number" step="any" value="${value}"></label>`)
+    .map(([key, value]) => `<label>${escapeHtml(key.replaceAll("_", " "))}<input data-analyzer-param="${escapeHtml(key)}" type="number" step="any" value="${escapeHtml(value)}"></label>`)
     .join("");
 }
 
 function showToolResult(title, summary, tableHtml, raw) {
   state.result = null;
+  updateCompareControls();
   el("runMeta").textContent = title;
   el("metrics").innerHTML = summary;
   el("tableWrap").innerHTML = tableHtml;
@@ -952,7 +2294,7 @@ async function evaluateLastRun() {
     renderError("Run an experiment first; Evaluate re-scores that run.");
     return;
   }
-  const result = await submitRun("/api/evaluate", { run_id: runId, metrics }, "Evaluating", "evaluateButton");
+  const result = await submitRun("api/evaluate", { run_id: runId, metrics }, "Evaluating", "evaluateButton");
   if (!result) return;
   showToolResult(`Evaluate · ${result.task || ""}`, metricCards(result.metrics), `<p>${escapeHtml(result.source || "saved run")}</p>`, result);
   setStatus("Complete");
@@ -964,7 +2306,7 @@ async function analyzeDataset() {
     params[input.dataset.analyzerParam] = Number(input.value);
   });
   const spec = { analyzer_id: el("analyzerSelect").value, dataset_id: el("datasetSelect").value, params };
-  const result = await submitRun("/api/analyze", spec, "Analyzing", "analyzeButton");
+  const result = await submitRun("api/analyze", spec, "Analyzing", "analyzeButton");
   if (!result) return;
   const estimates = result.estimates || {};
   const scalars = Object.entries(estimates).filter(([, value]) => !Array.isArray(value) && typeof value !== "object");
@@ -980,7 +2322,7 @@ async function analyzeDataset() {
 async function computeDistances() {
   const metrics = [...el("distanceSelect").selectedOptions].map((option) => option.value);
   const spec = { dataset_id: el("datasetSelect").value, metrics, max_instances: Number(el("distMaxInstances").value) || 10 };
-  const result = await submitRun("/api/dist", spec, "Computing distances", "distButton");
+  const result = await submitRun("api/dist", spec, "Computing distances", "distButton");
   if (!result) return;
   const summary = (result.results || [])
     .map((row) => `<div class="metric"><span>${escapeHtml(row.metric)} (mean)</span><strong>${escapeHtml(formatValue(row.mean))}</strong></div>`)
@@ -990,7 +2332,7 @@ async function computeDistances() {
       const body = (row.matrix || [])
         .map((line, i) => `<tr><th>${escapeHtml(row.instance_ids?.[i] ?? i)}</th>${line.map((value) => `<td>${escapeHtml(formatValue(value))}</td>`).join("")}</tr>`)
         .join("");
-      return `<h4>${escapeHtml(row.metric)} · ${row.shape?.join("×")}</h4><div style="overflow:auto"><table class="kv-table matrix"><tbody>${body}</tbody></table></div>`;
+      return `<h4>${escapeHtml(row.metric)} · ${escapeHtml(row.shape?.join("×"))}</h4><div style="overflow:auto"><table class="kv-table matrix"><tbody>${body}</tbody></table></div>`;
     })
     .join("");
   showToolResult(`Distances · ${result.dataset_name}`, summary, tables, result);
@@ -1018,6 +2360,7 @@ function hideProgress() {
 
 function formatValue(value) {
   if (typeof value === "number") {
+    if (!Number.isFinite(value)) return "—";
     if (Math.abs(value) >= 100) return value.toFixed(2);
     if (Math.abs(value) >= 1) return value.toFixed(4);
     return value.toPrecision(4);

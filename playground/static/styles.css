@@ -67,6 +67,24 @@ body {
   box-shadow: var(--shadow);
 }
 
+.nav-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  margin-top: 8px;
+  font-size: 13px;
+}
+
+.nav-links a {
+  color: var(--accent-dark);
+  font-weight: 650;
+  text-decoration: none;
+}
+
+.nav-links a:hover {
+  text-decoration: underline;
+}
+
 h1,
 h2,
 h3,
@@ -116,6 +134,11 @@ input {
   color: var(--ink);
   padding: 8px 10px;
   font: inherit;
+}
+
+input[type="file"] {
+  padding: 6px 8px;
+  font-size: 12px;
 }
 
 button,
@@ -206,8 +229,58 @@ button:disabled {
   100% { left: 100%; width: 40%; }
 }
 
+/* Course Presets Bar */
+.preset-bar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 10px;
+  padding: 10px 14px;
+  background: linear-gradient(180deg, #fffdf9 0%, #fff7ef 100%);
+}
+
+.preset-label {
+  font-size: 11px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--accent-dark);
+  white-space: nowrap;
+}
+
+.preset-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.preset-chip {
+  padding: 5px 10px;
+  min-height: 0;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: #ffffff;
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 650;
+  transition: background 0.12s ease, border-color 0.12s ease, color 0.12s ease;
+}
+
+.preset-chip:hover {
+  border-color: var(--accent);
+  background: #fff3e6;
+  color: var(--accent-dark);
+}
+
+.preset-chip.active {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: #ffffff;
+}
+
 .pipeline-panel,
 .chart-panel,
+.compare-panel,
 .table-panel {
   padding: 14px;
   min-width: 0;
@@ -221,6 +294,53 @@ button:disabled {
   margin-bottom: 10px;
   color: var(--muted);
   font-size: 13px;
+}
+
+.eval-head {
+  flex-wrap: wrap;
+}
+
+.eval-title-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.eval-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.compare-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #fff0e0;
+  border: 1px solid var(--accent-2);
+  color: var(--accent-dark);
+  font-size: 11px;
+  font-weight: 750;
+}
+
+.compare-notice {
+  margin-bottom: 10px;
+  padding: 7px 10px;
+  border-radius: 6px;
+  background: #fff6ea;
+  border: 1px solid var(--accent-2);
+  color: var(--accent-dark);
+  font-size: 12px;
+}
+
+.small-btn {
+  padding: 5px 10px;
+  min-height: 28px;
+  font-size: 12px;
+  font-weight: 650;
+  white-space: nowrap;
 }
 
 canvas {
@@ -296,6 +416,10 @@ canvas {
   font-size: 22px;
 }
 
+.table-scroll {
+  overflow-x: auto;
+}
+
 table {
   width: 100%;
   border-collapse: collapse;
@@ -313,6 +437,57 @@ td {
 th {
   color: var(--muted);
   font-size: 12px;
+}
+
+/* Comparison table styles */
+.compare-table td,
+.compare-table th {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.compare-table td.best-metric {
+  background: #e8f5e9;
+  color: #1b5e20;
+  font-weight: 750;
+  border-radius: 4px;
+}
+
+.compare-model-cell {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-weight: 650;
+}
+
+.color-dot {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 999px;
+  flex: 0 0 auto;
+}
+
+.current-tag {
+  font-size: 10px;
+  font-weight: 750;
+  text-transform: uppercase;
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: #fff0e0;
+  color: var(--accent-dark);
+}
+
+.unpin-btn {
+  padding: 1px 6px;
+  min-height: 0;
+  font-size: 12px;
+  line-height: 1.2;
+}
+
+.compare-legend-hint {
+  font-size: 12px;
+  color: var(--muted);
 }
 
 .tabs {
@@ -333,9 +508,38 @@ th {
   color: white;
 }
 
+/* Live Code Preview Toolbar & Highlighting */
+.code-toolbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 8px;
+}
+
+.code-toolbar[hidden] {
+  display: none;
+}
+
+.code-badge {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--accent-dark);
+  background: #fff3e6;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 3px 8px;
+}
+
+.code-toolbar-actions {
+  display: flex;
+  gap: 6px;
+}
+
 pre {
   min-height: 420px;
-  max-height: calc(100vh - 180px);
+  max-height: calc(100vh - 220px);
   overflow: auto;
   margin: 0;
   padding: 12px;
@@ -349,6 +553,21 @@ pre {
   line-height: 1.45;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
+}
+
+#codeBlock .code-line {
+  display: block;
+  min-height: 1.45em;
+  padding: 0 6px;
+  margin: 0 -6px;
+  border-radius: 3px;
+  transition: background-color 0.25s ease;
+}
+
+#codeBlock .code-line.changed {
+  background: rgba(255, 111, 0, 0.16);
+  border-left: 3px solid var(--accent);
+  padding-left: 5px;
 }
 
 .exports {
@@ -420,6 +639,68 @@ pre {
   line-height: 1.35;
 }
 
+/* Checkbox row for legacy DevAD toggle */
+.checkbox-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.checkbox-row input[type="checkbox"] {
+  width: auto;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  accent-color: var(--accent);
+}
+
+/* Synthetic & CSV subpanels */
+.subpanel-block {
+  margin-top: 8px;
+}
+
+.subpanel-block label {
+  margin-top: 8px;
+  font-size: 12px;
+}
+
+.subpanel-block input,
+.subpanel-block select {
+  min-height: 32px;
+  padding: 5px 8px;
+  font-size: 12px;
+}
+
+.subpanel-block button {
+  width: 100%;
+  margin-top: 10px;
+  min-height: 34px;
+  font-size: 12px;
+}
+
+.subpanel-title {
+  font-size: 12px;
+  font-weight: 750;
+  color: var(--ink);
+}
+
+.mini-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0 8px;
+}
+
+.fold-sep {
+  border: 0;
+  border-top: 1px solid var(--line);
+  margin: 12px 0;
+}
+
 @media (max-width: 1120px) {
   .shell {
     grid-template-columns: 280px minmax(0, 1fr);
@@ -450,6 +731,10 @@ pre {
   }
 
   .metrics {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .pipeline {
     grid-template-columns: 1fr 1fr;
   }
 
@@ -520,6 +805,10 @@ button.secondary {
   background: transparent;
   color: var(--accent-dark);
   border: 1px solid var(--accent);
+}
+
+button.secondary:hover:not(:disabled) {
+  background: #fff3e6;
 }
 
 .kv-table td,

@@ -3,11 +3,13 @@
 
 from __future__ import annotations
 
+import io
 import json
 import math
 import mimetypes
 import sys
 import threading
+import uuid
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
@@ -15,17 +17,325 @@ from urllib.parse import parse_qs, urlparse
 # Serialize catalog builds and API computations so Numba's workqueue backend
 # cannot be entered concurrently by the warm-up thread and request handlers.
 COMPUTE_LOCK = threading.Lock()
+_SERVER_LOCK = threading.Lock()
+_BACKGROUND_SERVERS: dict[tuple[str, int], tuple[ThreadingHTTPServer, str, threading.Thread]] = {}
 
 HERE = Path(__file__).resolve().parent
 STATIC_ROOT = HERE / "static"
 if str(HERE) not in sys.path:
     sys.path.insert(0, str(HERE))
 
-from catalog import REPO_ROOT, build_catalog, write_snapshot
-from runners import RUNS, PlaygroundError, get_run, run_experiment
+from catalog import REPO_ROOT, build_catalog, register_custom_dataset, write_snapshot
+from runners import (
+    RUNS,
+    PlaygroundError,
+    _clean_number,
+    get_run,
+    preview_script,
+    run_experiment,
+    store_run,
+)
 
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
+
+
+MAX_CSV_ROWS = 50_000
+
+
+class _ReusableThreadingHTTPServer(ThreadingHTTPServer):
+    allow_reuse_address = True
+    daemon_threads = True
+
+
+def _normalize_route_path(raw_path: str) -> str:
+    """Normalize duplicate and trailing slashes for proxy-safe routing."""
+    path = raw_path or "/"
+    while "//" in path:
+        path = path.replace("//", "/")
+    if len(path) > 1:
+        path = path.rstrip("/")
+    return path or "/"
+
+
+def _handle_synthetic_dataset(spec: dict) -> dict:
+    from colab import make_synthetic_series
+
+    task = str(spec.get("task") or "forecasting").strip()
+    if task not in {"forecasting", "anomaly_detection"}:
+        raise PlaygroundError(
+            f"Synthetic datasets support `forecasting` or `anomaly_detection`, got `{task}`."
+        )
+    try:
+        length = int(spec.get("length") if spec.get("length") is not None else 200)
+        trend = float(spec.get("trend") if spec.get("trend") is not None else 0.05)
+        seasonal_amp = float(
+            spec.get("seasonal_amp") if spec.get("seasonal_amp") is not None else 2.0
+        )
+        seasonal_period = int(
+            spec.get("seasonal_period") if spec.get("seasonal_period") is not None else 24
+        )
+        noise = float(spec.get("noise") if spec.get("noise") is not None else 0.3)
+        anomaly_count = int(
+            spec.get("anomaly_count") if spec.get("anomaly_count") is not None else 5
+        )
+        level_shift = float(
+            spec.get("level_shift") if spec.get("level_shift") is not None else 0.0
+        )
+        seed = int(spec.get("seed") if spec.get("seed") is not None else 42)
+    except (TypeError, ValueError) as exc:
+        raise PlaygroundError(f"Invalid synthetic parameter: {exc}") from exc
+
+    if length < 10 or length > MAX_CSV_ROWS:
+        raise PlaygroundError(f"length must be between 10 and {MAX_CSV_ROWS}.")
+    if seasonal_period < 2:
+        raise PlaygroundError("seasonal_period must be >= 2.")
+    if noise < 0:
+        raise PlaygroundError("noise must be >= 0.")
+    if anomaly_count < 0:
+        raise PlaygroundError("anomaly_count must be >= 0.")
+
+    series, labels = make_synthetic_series(
+        length=length,
+        trend=trend,
+        seasonal_amp=seasonal_amp,
+        seasonal_period=seasonal_period,
+        noise=noise,
+        anomaly_count=anomaly_count,
+        level_shift=level_shift,
+        seed=seed,
+    )
+    name = str(spec.get("name") or "").strip() or f"Synthetic ({task}, n={length}, seed={seed})"
+    dataset_id = f"synthetic-{uuid.uuid4().hex[:8]}"
+    lhs = "y, _" if task == "forecasting" else "raw, y_true"
+    code = (
+        "from playground.colab import make_synthetic_series\n\n"
+        f"{lhs} = make_synthetic_series(\n"
+        f"    length={length}, trend={trend!r}, seasonal_amp={seasonal_amp!r},\n"
+        f"    seasonal_period={seasonal_period}, noise={noise!r},\n"
+        f"    anomaly_count={anomaly_count}, level_shift={level_shift!r}, seed={seed},\n"
+        ")"
+    )
+    vals = series.to_numpy(dtype=float)
+    public_entry = register_custom_dataset(
+        {
+            "id": dataset_id,
+            "name": name,
+            "task": task,
+            "source": "synthetic",
+            "enabled": True,
+            "online": False,
+            "rows": int(len(vals)),
+            "has_labels": bool(labels.sum() > 0),
+            "code": code,
+            "params": {
+                "length": length,
+                "trend": trend,
+                "seasonal_amp": seasonal_amp,
+                "seasonal_period": seasonal_period,
+                "noise": noise,
+                "anomaly_count": anomaly_count,
+                "level_shift": level_shift,
+                "seed": seed,
+            },
+            "values": vals.tolist(),
+            "labels": labels.astype(int).tolist(),
+        }
+    )
+    stride = max(1, len(vals) // 2000) if len(vals) > 2000 else 1
+    preview = [
+        {
+            "x": int(i),
+            "value": _clean_number(vals[i]),
+            "label": int(labels[i]),
+        }
+        for i in range(0, len(vals), stride)
+    ]
+    return {
+        "status": "ok",
+        "dataset": public_entry,
+        "preview": preview,
+        "code": code,
+    }
+
+
+def _looks_headerless_csv(csv_text: str) -> bool:
+    for raw_line in csv_text.splitlines():
+        line = raw_line.strip()
+        if not line:
+            continue
+        cells = [cell.strip() for cell in line.split(",")]
+        if not cells:
+            return False
+        try:
+            for cell in cells:
+                float(cell)
+            return True
+        except ValueError:
+            return False
+    return False
+
+
+def _handle_upload_dataset(spec: dict) -> dict:
+    import numpy as np
+    import pandas as pd
+
+    task = str(spec.get("task") or "forecasting").strip()
+    if task not in {"forecasting", "anomaly_detection"}:
+        raise PlaygroundError(
+            f"CSV upload supports `forecasting` or `anomaly_detection`, got `{task}`."
+        )
+    csv_text = spec.get("csv_text")
+    if not isinstance(csv_text, str) or not csv_text.strip():
+        raise PlaygroundError("`csv_text` must be a non-empty CSV string.")
+
+    raw_name = str(spec.get("name") or "uploaded.csv").strip()
+    safe_name = Path(raw_name).name or "uploaded.csv"
+
+    headerless = _looks_headerless_csv(csv_text)
+    try:
+        frame = pd.read_csv(
+            io.StringIO(csv_text),
+            header=None if headerless else "infer",
+            nrows=MAX_CSV_ROWS,
+        )
+    except Exception as exc:
+        raise PlaygroundError(f"Failed to parse CSV `{safe_name}`: {exc}") from exc
+
+    if frame.empty or frame.shape[1] == 0:
+        raise PlaygroundError("Uploaded CSV contains no rows or columns.")
+
+    label_col = None
+    value_col = None
+    if headerless:
+        value_col = 0
+        if task == "anomaly_detection" and frame.shape[1] >= 2:
+            col1 = pd.to_numeric(frame.iloc[:, 1], errors="coerce").dropna()
+            if len(col1) and set(col1.unique()).issubset({0, 1, 0.0, 1.0}):
+                label_col = 1
+    else:
+        lower_to_col = {str(col).strip().lower(): col for col in frame.columns}
+        for candidate in ("label", "anomaly", "is_anomaly", "y_true"):
+            if candidate in lower_to_col:
+                label_col = lower_to_col[candidate]
+                break
+        skip_names = {"timestamp", "time", "date", "datetime", "ds", "index", "unnamed: 0"}
+        preferred = ("data", "value", "y", "target", "metric", "ot")
+        for candidate in preferred:
+            col = lower_to_col.get(candidate)
+            if col is not None and col != label_col:
+                numeric = pd.to_numeric(frame[col], errors="coerce")
+                if int(numeric.notna().sum()) >= 4:
+                    value_col = col
+                    break
+        if value_col is None:
+            for col in frame.columns:
+                if col == label_col or str(col).strip().lower() in skip_names:
+                    continue
+                numeric = pd.to_numeric(frame[col], errors="coerce")
+                if int(numeric.notna().sum()) >= 4:
+                    value_col = col
+                    break
+        if value_col is None:
+            for col in frame.columns:
+                if col == label_col:
+                    continue
+                numeric = pd.to_numeric(frame[col], errors="coerce")
+                if int(numeric.notna().sum()) >= 4:
+                    value_col = col
+                    break
+
+    if value_col is None:
+        raise PlaygroundError("Could not locate a numeric value column with at least 4 rows.")
+
+    val_series = pd.to_numeric(frame[value_col], errors="coerce")
+    val_arr = val_series.to_numpy(dtype=float)
+    valid_mask = np.isfinite(val_arr)
+    values = val_arr[valid_mask]
+    if len(values) < 4:
+        raise PlaygroundError("Uploaded CSV must contain at least 4 finite numeric values.")
+
+    if label_col is not None:
+        lab_series = pd.to_numeric(frame.loc[valid_mask, label_col], errors="coerce").fillna(0)
+        labels = (lab_series.to_numpy(dtype=float) != 0).astype(int)
+    else:
+        labels = np.zeros(len(values), dtype=int)
+
+    if headerless:
+        read_expr = f"frame = pd.read_csv({safe_name!r}, header=None)"
+        val_expr = "frame.iloc[:, 0].astype(float).dropna().reset_index(drop=True)"
+        lab_expr = (
+            "frame.iloc[:, 1].astype(int).to_numpy()"
+            if label_col is not None
+            else "np.zeros(len(raw), dtype=int)"
+        )
+    else:
+        read_expr = f"frame = pd.read_csv({safe_name!r})"
+        val_expr = f"frame[{value_col!r}].astype(float).dropna().reset_index(drop=True)"
+        lab_expr = (
+            f"frame[{label_col!r}].astype(int).to_numpy()"
+            if label_col is not None
+            else "np.zeros(len(raw), dtype=int)"
+        )
+
+    if task == "forecasting":
+        code = f"import pandas as pd\n\n{read_expr}\ny = {val_expr}"
+    else:
+        code = (
+            "import numpy as np\n"
+            "import pandas as pd\n\n"
+            f"{read_expr}\n"
+            f"raw = {val_expr}\n"
+            f"y_true = {lab_expr}"
+        )
+
+    dataset_id = f"custom-{uuid.uuid4().hex[:8]}"
+    public_entry = register_custom_dataset(
+        {
+            "id": dataset_id,
+            "name": safe_name,
+            "task": task,
+            "source": "custom",
+            "enabled": True,
+            "online": False,
+            "rows": int(len(values)),
+            "has_labels": bool(label_col is not None),
+            "code": code,
+            "values": values.tolist(),
+            "labels": labels.tolist(),
+        }
+    )
+    return {
+        "status": "ok",
+        "dataset": public_entry,
+        "rows": int(len(values)),
+        "code": code,
+    }
+
+
+def start_background_server(
+    host: str = "127.0.0.1",
+    port: int = 8765,
+) -> tuple[ThreadingHTTPServer, str]:
+    """Start the Playground server in a background daemon thread (idempotent)."""
+    with _SERVER_LOCK:
+        if port != 0 and (host, port) in _BACKGROUND_SERVERS:
+            httpd, url, thread = _BACKGROUND_SERVERS[(host, port)]
+            if thread.is_alive() and httpd.fileno() != -1:
+                return httpd, url
+            _BACKGROUND_SERVERS.pop((host, port), None)
+        httpd = _ReusableThreadingHTTPServer((host, port), PlaygroundHandler)
+        actual_port = int(httpd.server_address[1])
+        url = f"http://{host}:{actual_port}"
+        thread = threading.Thread(
+            target=httpd.serve_forever,
+            kwargs={"poll_interval": 0.2},
+            daemon=True,
+            name=f"libraryts-playground-{actual_port}",
+        )
+        thread.start()
+        _BACKGROUND_SERVERS[(host, actual_port)] = (httpd, url, thread)
+        return httpd, url
 
 
 class PlaygroundHandler(BaseHTTPRequestHandler):
@@ -33,26 +343,40 @@ class PlaygroundHandler(BaseHTTPRequestHandler):
 
     def do_GET(self):
         parsed = urlparse(self.path)
-        if parsed.path == "/api/catalog":
+        path = _normalize_route_path(parsed.path)
+        if path == "/api/health":
+            self._json({"status": "ok"})
+            return
+        if path == "/api/catalog":
             with COMPUTE_LOCK:
                 catalog = build_catalog(include_registered=True)
             self._json(catalog)
             return
-        if parsed.path == "/api/export/script":
+        if path == "/api/export/script":
             self._export(parsed.query, "code", "text/x-python", "experiment.py")
             return
-        if parsed.path == "/api/export/report":
+        if path == "/api/export/report":
             self._export(parsed.query, "report", "text/markdown", "experiment.md")
             return
-        if parsed.path == "/api/models":
+        if path == "/api/models":
             from trainer import list_trained_models
 
             self._json({"status": "ok", "models": list_trained_models()})
             return
-        if parsed.path in {"/", "/index.html"}:
+        if path in {"/", "/index.html"}:
             self._file(STATIC_ROOT / "index.html")
             return
-        if parsed.path in {"/benchmark", "/benchmark.html"}:
+        if path in {"/course", "/course/index.html"}:
+            course_html = (HERE / "course" / "index.html").resolve()
+            if course_html.is_file():
+                self._raw_file(course_html)
+            else:
+                self._json(
+                    {"status": "error", "error": "playground/course/index.html not found"},
+                    status=404,
+                )
+            return
+        if path in {"/benchmark", "/benchmark.html", "/benchmark/index.html"}:
             leaderboard = (HERE / "benchmark" / "leaderboard.html").resolve()
             if leaderboard.is_file():
                 self._raw_file(leaderboard)
@@ -66,7 +390,7 @@ class PlaygroundHandler(BaseHTTPRequestHandler):
                     status=404,
                 )
             return
-        if parsed.path == "/api/benchmark":
+        if path == "/api/benchmark":
             state = HERE / "benchmark" / "state.json"
             if not state.is_file():
                 self._json(
@@ -80,12 +404,20 @@ class PlaygroundHandler(BaseHTTPRequestHandler):
                 return
             self._json(json.loads(state.read_text(encoding="utf-8")))
             return
-        self._file(STATIC_ROOT / parsed.path.lstrip("/"))
+        self._file(STATIC_ROOT / path.lstrip("/"))
 
     def do_POST(self):
         parsed = urlparse(self.path)
-        if parsed.path not in {
-            "/api/run", "/api/train", "/api/analyze", "/api/dist", "/api/evaluate"
+        path = _normalize_route_path(parsed.path)
+        if path not in {
+            "/api/run",
+            "/api/train",
+            "/api/analyze",
+            "/api/dist",
+            "/api/evaluate",
+            "/api/preview/code",
+            "/api/datasets/synthetic",
+            "/api/datasets/upload",
         }:
             self._json({"status": "error", "error": "Not found"}, status=404)
             return
@@ -94,7 +426,7 @@ class PlaygroundHandler(BaseHTTPRequestHandler):
             body = self.rfile.read(length).decode("utf-8")
             spec = json.loads(body) if body else {}
             with COMPUTE_LOCK:
-                result = self._compute(parsed.path, spec)
+                result = self._compute(path, spec)
             self._json(result)
         except PlaygroundError as exc:
             self._json({"status": "blocked", "error": str(exc)}, status=200)
@@ -106,6 +438,12 @@ class PlaygroundHandler(BaseHTTPRequestHandler):
 
     @staticmethod
     def _compute(path: str, spec: dict):
+        if path == "/api/preview/code":
+            return {"status": "ok", "code": preview_script(spec)}
+        if path == "/api/datasets/synthetic":
+            return _handle_synthetic_dataset(spec)
+        if path == "/api/datasets/upload":
+            return _handle_upload_dataset(spec)
         if path == "/api/analyze":
             from analyzer import run_analysis
 
@@ -152,7 +490,7 @@ class PlaygroundHandler(BaseHTTPRequestHandler):
                 spec.get("metrics") or [],
             )
             if result.get("run_id"):
-                RUNS[result["run_id"]] = result
+                store_run(result["run_id"], result)
             return result
         return run_experiment(spec)
 
@@ -174,6 +512,11 @@ class PlaygroundHandler(BaseHTTPRequestHandler):
         self.wfile.write(payload)
 
     def _json(self, payload, status: int = 200):
+        try:
+            import numpy as np
+        except ImportError:
+            np = None
+
         def sanitize(obj):
             if isinstance(obj, float):
                 return obj if math.isfinite(obj) else None
@@ -181,6 +524,11 @@ class PlaygroundHandler(BaseHTTPRequestHandler):
                 return {k: sanitize(v) for k, v in obj.items()}
             if isinstance(obj, (list, tuple)):
                 return [sanitize(v) for v in obj]
+            if np is not None:
+                if isinstance(obj, np.ndarray):
+                    return [sanitize(v) for v in obj.tolist()]
+                if isinstance(obj, np.generic):
+                    return sanitize(obj.item())
             return obj
 
         body = json.dumps(sanitize(payload), indent=2, ensure_ascii=False).encode("utf-8")
@@ -229,7 +577,7 @@ def main():
     )
     args = parser.parse_args()
 
-    httpd = ThreadingHTTPServer((args.host, args.port), PlaygroundHandler)
+    httpd = _ReusableThreadingHTTPServer((args.host, args.port), PlaygroundHandler)
     url = f"http://{args.host}:{args.port}"
 
     def _warm_catalog():

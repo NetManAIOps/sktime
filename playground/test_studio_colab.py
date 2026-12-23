@@ -1,0 +1,536 @@
+"""Tests for Playground Studio backend, Colab helpers, and custom/synthetic data APIs."""
+
+from __future__ import annotations
+
+import contextlib
+import io
+import json
+import sys
+import types
+import unittest
+import urllib.error
+import urllib.request
+from pathlib import Path
+from unittest import mock
+
+import numpy as np
+import pandas as pd
+
+HERE = Path(__file__).resolve().parent
+REPO_ROOT = HERE.parent
+if str(HERE) not in sys.path:
+    sys.path.insert(0, str(HERE))
+if str(REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(REPO_ROOT))
+
+import catalog
+import colab
+import libraryts
+import runners
+import server
+
+
+class BoundedCachesAndCatalogTests(unittest.TestCase):
+    def tearDown(self):
+        runners.RUNS.clear()
+        catalog.CUSTOM_DATASETS.clear()
+
+    def test_runs_lru_cap(self):
+        runners.RUNS.clear()
+        total = runners.MAX_RUNS + 10
+        for i in range(runners.MAX_RUNS):
+            runners.store_run(f"run-{i}", {"run_id": f"run-{i}", "idx": i})
+        self.assertEqual(len(runners.RUNS), runners.MAX_RUNS)
+
+        # Touch run-0 so it becomes most-recently-used and survives eviction.
+        hit = runners.get_run("run-0")
+        self.assertIsNotNone(hit)
+        self.assertEqual(hit["idx"], 0)
+
+        for i in range(runners.MAX_RUNS, total):
+            runners.store_run(f"run-{i}", {"run_id": f"run-{i}", "idx": i})
+
+        self.assertEqual(len(runners.RUNS), runners.MAX_RUNS)
+        self.assertIn("run-0", runners.RUNS)
+        # run-1..run-10 should have been evicted.
+        self.assertNotIn("run-1", runners.RUNS)
+        self.assertNotIn("run-10", runners.RUNS)
+        self.assertIn(f"run-{total - 1}", runners.RUNS)
+
+    def test_custom_datasets_lru_and_catalog_integration(self):
+        catalog.CUSTOM_DATASETS.clear()
+        for i in range(catalog.MAX_CUSTOM_DATASETS + 5):
+            pub = catalog.register_custom_dataset(
+                {
+                    "id": f"custom-ds-{i}",
+                    "name": f"Custom {i}",
+                    "task": "forecasting",
+                    "source": "custom",
+                    "values": [1.0, 2.0, 3.0, 4.0, 5.0],
+                    "labels": [0, 0, 0, 0, 0],
+                    "code": "y = None",
+                }
+            )
+            self.assertNotIn("values", pub)
+            self.assertNotIn("labels", pub)
+
+        self.assertEqual(len(catalog.CUSTOM_DATASETS), catalog.MAX_CUSTOM_DATASETS)
+        self.assertIsNone(catalog.get_custom_dataset("custom-ds-0"))
+        latest_id = f"custom-ds-{catalog.MAX_CUSTOM_DATASETS + 4}"
+        full = catalog.get_dataset(latest_id)
+        self.assertIsNotNone(full)
+        self.assertEqual(full["values"], [1.0, 2.0, 3.0, 4.0, 5.0])
+
+        cat = catalog.build_catalog(include_registered=False)
+        ds_by_id = {d["id"]: d for d in cat["datasets"]}
+        self.assertIn(latest_id, ds_by_id)
+        self.assertNotIn("values", ds_by_id[latest_id])
+        self.assertNotIn("labels", ds_by_id[latest_id])
+        compat_pairs = {(c["algorithm_id"], c["dataset_id"]) for c in cat["compatibility"]}
+        self.assertIn(("naive-seasonal-last", latest_id), compat_pairs)
+
+    def test_devad_legacy_tagging_and_cli_no_legacy_flag(self):
+        self.assertEqual(catalog._DISK_CACHE_SCHEMA, 2)
+        discovered = catalog.discover_registered_algorithms()
+        devad_rows = [
+            row
+            for row in discovered
+            if str(row.get("module", "")).startswith("sktime.detection.adapters.devad.")
+        ]
+        self.assertTrue(devad_rows, "Expected DevAD detectors in registry discovery")
+        all_ids = {row["id"] for row in discovered}
+        for row in devad_rows:
+            self.assertTrue(row.get("legacy"), f"{row['id']} should have legacy=True")
+            superseding = row.get("superseding_algorithm")
+            self.assertIsNotNone(superseding, f"{row['id']} should link to native counterpart")
+            self.assertIn(superseding, all_ids)
+
+        def run_cli(argv):
+            buf = io.StringIO()
+            with contextlib.redirect_stdout(buf):
+                rc = libraryts.main(argv)
+            return rc, json.loads(buf.getvalue())
+
+        rc_all, env_all = run_cli(["ls", "algorithms", "--task", "anomaly_detection", "--all"])
+        self.assertEqual(rc_all, 0)
+        legacy_in_all = [r for r in env_all["data"]["rows"] if r.get("legacy")]
+        self.assertTrue(legacy_in_all)
+
+        rc_clean, env_clean = run_cli(
+            ["ls", "algorithms", "--task", "anomaly_detection", "--all", "--no-legacy"]
+        )
+        self.assertEqual(rc_clean, 0)
+        self.assertFalse([r for r in env_clean["data"]["rows"] if r.get("legacy")])
+        self.assertLess(env_clean["data"]["count"], env_all["data"]["count"])
+
+
+class SyntheticAndPreviewScriptTests(unittest.TestCase):
+    def tearDown(self):
+        catalog.CUSTOM_DATASETS.clear()
+
+    def test_make_synthetic_series_deterministic_and_shaped(self):
+        s1, l1 = colab.make_synthetic_series(
+            length=150,
+            trend=0.1,
+            seasonal_amp=2.5,
+            seasonal_period=12,
+            noise=0.2,
+            anomaly_count=4,
+            level_shift=5.0,
+            seed=123,
+        )
+        s2, l2 = colab.make_synthetic_series(
+            length=150,
+            trend=0.1,
+            seasonal_amp=2.5,
+            seasonal_period=12,
+            noise=0.2,
+            anomaly_count=4,
+            level_shift=5.0,
+            seed=123,
+        )
+        s3, _l3 = colab.make_synthetic_series(length=150, seed=999)
+
+        self.assertIsInstance(s1, pd.Series)
+        self.assertIsInstance(l1, np.ndarray)
+        self.assertEqual(len(s1), 150)
+        self.assertEqual(len(l1), 150)
+        self.assertEqual(int(l1.sum()), 4)
+        np.testing.assert_allclose(s1.to_numpy(), s2.to_numpy())
+        np.testing.assert_array_equal(l1, l2)
+        self.assertFalse(np.allclose(s1.to_numpy(), s3.to_numpy()))
+        # Positive trend + level shift should make second half higher than first half.
+        self.assertGreater(s1.iloc[75:].mean(), s1.iloc[:75].mean() + 5.0)
+
+    def test_preview_script_matches_generate_script_without_fitting(self):
+        spec = {
+            "task": "forecasting",
+            "dataset_id": "airline",
+            "algorithm_id": "naive-seasonal-last",
+            "preprocessors": [
+                {"id": "registered-preprocessor-LogTransformer", "params": {}},
+                {"id": "registered-preprocessor-Detrender", "params": {}},
+            ],
+            "params": {"horizon": 6, "seasonal_period": 12},
+        }
+        code = runners.preview_script(spec)
+        self.assertIn("LogTransformer()", code)
+        self.assertIn("Detrender()", code)
+        self.assertIn("NaiveForecaster", code)
+        self.assertIn("horizon = 6", code)
+
+        result = runners.run_experiment(spec)
+        self.assertEqual(code, result["code"])
+
+        # Registered estimator preview works without fitting
+        reg_code = runners.preview_script(
+            {
+                "task": "forecasting",
+                "dataset_id": "airline",
+                "algorithm_id": "registered-forecasting-PolynomialTrendForecaster",
+                "params": {"horizon": 8, "degree": 2},
+            }
+        )
+        self.assertIn("PolynomialTrendForecaster(degree=2)", reg_code)
+        self.assertIn("horizon = 8", reg_code)
+
+        # User plugin preview works cleanly
+        user_code = runners.preview_script(
+            {
+                "task": "forecasting",
+                "dataset_id": "airline",
+                "algorithm_id": "user-seasonal_ma",
+                "params": {"horizon": 6},
+            }
+        )
+        self.assertIn("experiments.seasonal_ma", user_code)
+
+        # Causal preview works cleanly
+        causal_code = runners.preview_script(
+            {
+                "task": "causal",
+                "dataset_id": "causal-sachs",
+                "algorithm_id": "causal-notears",
+                "params": {"max_samples": 500},
+            }
+        )
+        self.assertIn("NOTEARS", causal_code)
+        self.assertIn("load_sachs", causal_code)
+
+    def test_synthetic_dataset_end_to_end_and_executable_script(self):
+        # Forecasting synthetic
+        fc_payload = server._handle_synthetic_dataset(
+            {
+                "task": "forecasting",
+                "name": "Lab Signal",
+                "length": 120,
+                "trend": 0.05,
+                "seasonal_amp": 2.0,
+                "seasonal_period": 12,
+                "noise": 0.2,
+                "anomaly_count": 0,
+                "seed": 7,
+            }
+        )
+        ds_id = fc_payload["dataset"]["id"]
+        spec = {
+            "task": "forecasting",
+            "dataset_id": ds_id,
+            "algorithm_id": "naive-seasonal-last",
+            "params": {"horizon": 12, "seasonal_period": 12},
+        }
+        preview_code = runners.preview_script(spec)
+        result = runners.run_experiment(spec)
+        self.assertEqual(result["status"], "ok")
+        self.assertIn("MAE", result["metrics"])
+        self.assertEqual(preview_code, result["code"])
+        self.assertIn("make_synthetic_series", result["code"])
+        self.assertNotIn("values", result["dataset"])
+
+        # Execute the generated script to verify it is genuinely runnable Python!
+        ns: dict = {}
+        with contextlib.redirect_stdout(io.StringIO()):
+            exec(compile(result["code"], "<generated-fc>", "exec"), ns)
+        self.assertIn("y_pred", ns)
+        self.assertEqual(len(ns["y_pred"]), 12)
+
+        # Anomaly synthetic
+        ad_payload = server._handle_synthetic_dataset(
+            {
+                "task": "anomaly_detection",
+                "name": "Lab Spikes",
+                "length": 160,
+                "anomaly_count": 5,
+                "seed": 11,
+            }
+        )
+        ad_id = ad_payload["dataset"]["id"]
+        ad_spec = {
+            "task": "anomaly_detection",
+            "dataset_id": ad_id,
+            "algorithm_id": "threshold-detector",
+            "params": {"threshold": 2.5, "window": 24},
+        }
+        ad_result = runners.run_experiment(ad_spec)
+        self.assertEqual(ad_result["status"], "ok")
+        self.assertGreater(ad_result["metrics"]["Detected"], 0)
+        self.assertEqual(ad_result["metrics"]["Ground Truth"], 5)
+        self.assertIn("make_synthetic_series", ad_result["code"])
+
+        ad_ns: dict = {}
+        with contextlib.redirect_stdout(io.StringIO()):
+            exec(compile(ad_result["code"], "<generated-ad>", "exec"), ad_ns)
+        self.assertEqual(len(ad_ns["y_pred"]), 160)
+
+
+class ColabHelpersTests(unittest.TestCase):
+    def test_launch_studio_idempotent_and_colab_hook(self):
+        httpd1, url1 = server.start_background_server(host="127.0.0.1", port=0)
+        port = httpd1.server_address[1]
+        try:
+            httpd2, url2 = server.start_background_server(host="127.0.0.1", port=port)
+            self.assertIs(httpd1, httpd2)
+            self.assertEqual(url1, url2)
+
+            # Local fallback mode
+            with contextlib.redirect_stdout(io.StringIO()):
+                returned_url = colab.launch_studio(port=port, preset="lec7-forecasting")
+            self.assertEqual(returned_url, f"http://127.0.0.1:{port}/?preset=lec7-forecasting")
+
+            # Simulated Google Colab mode (window + iframe)
+            calls: list[tuple] = []
+            fake_output = types.SimpleNamespace(
+                serve_kernel_port_as_window=lambda p, path="/": calls.append(("window", p, path)),
+                serve_kernel_port_as_iframe=lambda p, path="/", height="860": calls.append(
+                    ("iframe", p, path, height)
+                ),
+            )
+            fake_colab = types.ModuleType("google.colab")
+            fake_colab.output = fake_output
+            fake_google = types.ModuleType("google")
+            fake_google.colab = fake_colab
+
+            with mock.patch.dict(
+                sys.modules,
+                {
+                    "google": fake_google,
+                    "google.colab": fake_colab,
+                    "google.colab.output": fake_output,
+                },
+            ):
+                colab.launch_studio(port=port, preset="lec8-anomaly", mode="window")
+                colab.launch_studio(port=port, preset="lec2-preprocessing", mode="iframe", height=720)
+
+            self.assertEqual(
+                calls,
+                [
+                    ("window", port, "/?preset=lec8-anomaly"),
+                    ("iframe", port, "/?preset=lec2-preprocessing", "720"),
+                ],
+            )
+        finally:
+            httpd1.shutdown()
+            httpd1.server_close()
+
+    def test_arenas_fallback_without_ipywidgets(self):
+        with mock.patch.dict(sys.modules, {"ipywidgets": None}):
+            with contextlib.redirect_stdout(io.StringIO()):
+                fc_res = colab.forecasting_arena()
+                ad_res = colab.anomaly_arena()
+        self.assertGreaterEqual(len(fc_res["metrics"]), 2)
+        self.assertIn("NaiveForecaster", fc_res["code"])
+        self.assertGreaterEqual(len(ad_res["metrics"]), 2)
+        self.assertIn("ThresholdDetector", ad_res["code"])
+
+    def test_arenas_guard_deseasonalizer_without_statsmodels(self):
+        with mock.patch("importlib.util.find_spec", return_value=None):
+            self.assertNotIn("Deseasonalizer", colab._available_forecasting_preprocessors())
+            self.assertNotIn("Deseasonalizer", colab._available_anomaly_preprocessors())
+            fc_res = colab._run_forecasting_arena_comparison(
+                dataset_name="Airline",
+                preprocessors=["LogTransformer", "Deseasonalizer"],
+                models=["NaiveForecaster (seasonal)"],
+            )
+            ad_res = colab._run_anomaly_arena_comparison(
+                dataset_name="Synthetic",
+                preprocessors=["Detrender", "Deseasonalizer"],
+                models=["ThresholdDetector"],
+            )
+        self.assertIn("LogTransformer()", fc_res["code"])
+        self.assertNotIn("Deseasonalizer", fc_res["code"])
+        self.assertIn("Detrender()", ad_res["code"])
+        self.assertNotIn("Deseasonalizer", ad_res["code"])
+
+
+class PlaygroundHttpEndpointsTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.httpd, cls.base_url = server.start_background_server(host="127.0.0.1", port=0)
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.httpd.shutdown()
+        cls.httpd.server_close()
+
+    def tearDown(self):
+        catalog.CUSTOM_DATASETS.clear()
+
+    def _get(self, path: str) -> tuple[int, str, bytes]:
+        req = urllib.request.Request(f"{self.base_url}{path}", method="GET")
+        try:
+            with urllib.request.urlopen(req, timeout=10) as resp:
+                return resp.status, resp.headers.get("Content-Type", ""), resp.read()
+        except urllib.error.HTTPError as exc:
+            return exc.code, exc.headers.get("Content-Type", ""), exc.read()
+
+    def _post_json(self, path: str, payload: dict) -> tuple[int, dict]:
+        data = json.dumps(payload).encode("utf-8")
+        req = urllib.request.Request(
+            f"{self.base_url}{path}",
+            data=data,
+            headers={"Content-Type": "application/json"},
+            method="POST",
+        )
+        try:
+            with urllib.request.urlopen(req, timeout=20) as resp:
+                return resp.status, json.loads(resp.read().decode("utf-8"))
+        except urllib.error.HTTPError as exc:
+            return exc.code, json.loads(exc.read().decode("utf-8"))
+
+    def test_health_and_trailing_slash(self):
+        for route in ("/api/health", "/api/health/"):
+            status, _ct, body = self._get(route)
+            self.assertEqual(status, 200, route)
+            self.assertEqual(json.loads(body.decode("utf-8")), {"status": "ok"})
+
+    def test_course_route(self):
+        course_html = HERE / "course" / "index.html"
+        for route in ("/course", "/course/"):
+            status, ct, body = self._get(route)
+            if course_html.is_file():
+                self.assertEqual(status, 200, route)
+                self.assertIn("text/html", ct)
+            else:
+                self.assertEqual(status, 404, route)
+                self.assertEqual(json.loads(body.decode("utf-8"))["status"], "error")
+
+    def test_preview_code_endpoint(self):
+        status, payload = self._post_json(
+            "/api/preview/code/",
+            {
+                "task": "forecasting",
+                "dataset_id": "airline",
+                "algorithm_id": "naive-seasonal-last",
+                "params": {"horizon": 9, "seasonal_period": 12},
+            },
+        )
+        self.assertEqual(status, 200)
+        self.assertEqual(payload["status"], "ok")
+        self.assertIn("horizon = 9", payload["code"])
+        self.assertIn("NaiveForecaster", payload["code"])
+
+    def test_synthetic_endpoint_and_run(self):
+        status, payload = self._post_json(
+            "/api/datasets/synthetic",
+            {
+                "task": "anomaly_detection",
+                "name": "HTTP Synthetic",
+                "length": 150,
+                "anomaly_count": 4,
+                "seed": 42,
+            },
+        )
+        self.assertEqual(status, 200)
+        self.assertEqual(payload["status"], "ok")
+        ds = payload["dataset"]
+        self.assertEqual(ds["source"], "synthetic")
+        self.assertNotIn("values", ds)
+        self.assertNotIn("labels", ds)
+        self.assertEqual(len(payload["preview"]), 150)
+        self.assertIn("make_synthetic_series", payload["code"])
+
+        run_status, run_payload = self._post_json(
+            "/api/run",
+            {
+                "task": "anomaly_detection",
+                "dataset_id": ds["id"],
+                "algorithm_id": "threshold-detector",
+                "params": {"threshold": 2.5, "window": 24},
+            },
+        )
+        self.assertEqual(run_status, 200)
+        self.assertEqual(run_payload["status"], "ok")
+        self.assertEqual(run_payload["metrics"]["Ground Truth"], 4)
+        self.assertGreater(run_payload["metrics"]["Detected"], 0)
+
+    def test_csv_upload_endpoint_variants_and_run(self):
+        # 1) timestamp,value for forecasting
+        fc_csv = "timestamp,value\n" + "\n".join(
+            f"2024-01-{i+1:02d},{10.0 + 0.5 * i + np.sin(i):.4f}" for i in range(30)
+        )
+        status, payload = self._post_json(
+            "/api/datasets/upload",
+            {"task": "forecasting", "name": "sensor.csv", "csv_text": fc_csv},
+        )
+        self.assertEqual(status, 200)
+        self.assertEqual(payload["status"], "ok")
+        self.assertEqual(payload["rows"], 30)
+        self.assertNotIn("values", payload["dataset"])
+        self.assertIn("sensor.csv", payload["code"])
+
+        run_status, run_payload = self._post_json(
+            "/api/run",
+            {
+                "task": "forecasting",
+                "dataset_id": payload["dataset"]["id"],
+                "algorithm_id": "naive-seasonal-last",
+                "params": {"horizon": 5, "seasonal_period": 4},
+            },
+        )
+        self.assertEqual(run_status, 200)
+        self.assertEqual(run_payload["status"], "ok")
+        self.assertIn("MAE", run_payload["metrics"])
+
+        # 2) data,label for anomaly_detection
+        ad_rows = []
+        for i in range(60):
+            val = 100.0 if i in (20, 45) else (10.0 + np.sin(i / 4.0))
+            lab = 1 if i in (20, 45) else 0
+            ad_rows.append(f"{val:.4f},{lab}")
+        ad_csv = "data,label\n" + "\n".join(ad_rows)
+        status2, payload2 = self._post_json(
+            "/api/datasets/upload",
+            {"task": "anomaly_detection", "name": "anoms.csv", "csv_text": ad_csv},
+        )
+        self.assertEqual(status2, 200)
+        self.assertEqual(payload2["status"], "ok")
+        self.assertEqual(payload2["rows"], 60)
+        self.assertTrue(payload2["dataset"]["has_labels"])
+
+        run_status2, run_payload2 = self._post_json(
+            "/api/run",
+            {
+                "task": "anomaly_detection",
+                "dataset_id": payload2["dataset"]["id"],
+                "algorithm_id": "threshold-detector",
+                "params": {"threshold": 2.5, "window": 12},
+            },
+        )
+        self.assertEqual(run_status2, 200)
+        self.assertEqual(run_payload2["status"], "ok")
+        self.assertEqual(run_payload2["metrics"]["Ground Truth"], 2)
+        self.assertGreaterEqual(run_payload2["metrics"]["Recall"], 0.5)
+
+        # 3) headerless single numeric column
+        headerless_csv = "\n".join(f"{5.0 + i * 0.2:.2f}" for i in range(25))
+        status3, payload3 = self._post_json(
+            "/api/datasets/upload",
+            {"task": "forecasting", "name": "bare.csv", "csv_text": headerless_csv},
+        )
+        self.assertEqual(status3, 200)
+        self.assertEqual(payload3["rows"], 25)
+        self.assertIn("header=None", payload3["code"])
+
+
+if __name__ == "__main__":
+    unittest.main()
