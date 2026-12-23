@@ -50,7 +50,11 @@ jobs:
           with zipfile.ZipFile(whl) as zf:
               names = zf.namelist()
 
-          required = ["playground/static/index.html"]
+          required = [
+              "playground/static/index.html",
+              "sktime/datasets/data/Airline/Airline.csv",
+              "sktime/datasets/data/yahoo/yahoo.csv",
+          ]
           if Path("playground/course/index.html").is_file():
               required.append("playground/course/index.html")
           for req in required:

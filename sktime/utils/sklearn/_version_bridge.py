@@ -21,4 +21,8 @@ class _SklVersionBridgeMixin:
         else:
             from sklearn.utils.validation import validate_data
 
+            # force_all_finite was deprecated in scikit-learn 1.6 and removed in 1.8
+            if "force_all_finite" in kwargs:
+                kwargs = dict(kwargs)
+                kwargs.setdefault("ensure_all_finite", kwargs.pop("force_all_finite"))
             return validate_data(self, **kwargs)

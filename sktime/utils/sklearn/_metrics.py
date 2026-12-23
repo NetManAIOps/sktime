@@ -121,10 +121,14 @@ def _check_reg_targets_post_16(y_true, y_pred, multioutput, dtype="numeric", xp=
         just the corresponding argument if ``multioutput`` is a
         correct keyword.
     """
-    from sklearn.utils._array_api import get_namespace
     from sklearn.utils.validation import check_array, check_consistent_length
 
-    xp, _ = get_namespace(y_true, y_pred, multioutput, xp=xp)
+    try:
+        from sklearn.utils._array_api import get_namespace
+
+        xp, _ = get_namespace(y_true, y_pred, multioutput, xp=xp)
+    except Exception:
+        import numpy as xp
 
     check_consistent_length(y_true, y_pred)
     y_true = check_array(y_true, ensure_2d=False, dtype=dtype)

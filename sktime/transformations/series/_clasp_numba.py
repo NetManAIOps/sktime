@@ -262,7 +262,9 @@ def _roc_auc_score(y_score, y_true):
         else:
             return np.nan
 
-    area = direction * np.trapz(tpr, fpr)
+    # Trapezoidal integration using already-computed dx = np.diff(fpr);
+    # avoids np.trapz which was deprecated/removed in NumPy 2.x.
+    area = direction * 0.5 * np.sum((tpr[1:] + tpr[:-1]) * dx)
     return area
 
 

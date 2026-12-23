@@ -2,8 +2,9 @@
 # copyright: sktime developers, BSD-3-Clause License (see LICENSE file)
 """Statistical functionality used throughout sktime."""
 
+import warnings
+
 import numpy as np
-from sklearn.utils.extmath import stable_cumsum
 from sklearn.utils.validation import check_consistent_length
 
 __author__ = ["RNKuhns", "GuzalBulatova"]
@@ -13,6 +14,37 @@ __all__ = [
     "_weighted_min",
     "_weighted_max",
 ]
+
+
+def _stable_cumsum(arr, axis=None, rtol=1e-05, atol=1e-08):
+    """Use float64 precision for cumsum and warn if final value diverges from sum.
+
+    Local drop-in replacement for ``sklearn.utils.extmath.stable_cumsum``, which
+    was deprecated/removed in scikit-learn >= 1.8.
+    """
+    out = np.cumsum(arr, axis=axis, dtype=np.float64)
+    if out.size == 0:
+        return out
+    expected = np.sum(arr, axis=axis, dtype=np.float64)
+    if not np.all(
+        np.isclose(
+            out.take(-1, axis=axis),
+            expected,
+            rtol=rtol,
+            atol=atol,
+            equal_nan=True,
+        )
+    ):
+        warnings.warn(
+            "cumsum was found to be unstable: "
+            "its last element does not correspond to sum",
+            RuntimeWarning,
+            stacklevel=2,
+        )
+    return out
+
+
+stable_cumsum = _stable_cumsum
 
 
 # forked from sklearn.utils to ensure compatibility with newer sklearn versions
