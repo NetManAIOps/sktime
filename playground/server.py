@@ -420,6 +420,36 @@ class PlaygroundHandler(BaseHTTPRequestHandler):
         if path in {"/", "/index.html"}:
             self._file(STATIC_ROOT / "index.html")
             return
+        if parsed.path == "/cases":
+            self.send_response(301)
+            self.send_header("Location", "/cases/")
+            self.end_headers()
+            return
+        if path in {"/cases", "/cases/index.html"}:
+            cases_html = (HERE / "cases" / "index.html").resolve()
+            if cases_html.is_file():
+                self._raw_file(cases_html)
+            else:
+                self._json(
+                    {"status": "error", "error": "playground/cases/index.html not found"},
+                    status=404,
+                )
+            return
+        if path == "/cases/cases.json":
+            cases_json = (HERE / "cases" / "cases.json").resolve()
+            if cases_json.is_file():
+                self._raw_file(cases_json)
+            else:
+                self._json({"status": "error", "error": "cases.json not found"}, status=404)
+            return
+        if path.startswith("/cases/figures/"):
+            fig_root = (HERE / "cases" / "figures").resolve()
+            fig_file = (fig_root / path[len("/cases/figures/"):]).resolve()
+            if fig_root in fig_file.parents and fig_file.is_file():
+                self._raw_file(fig_file)
+            else:
+                self._json({"status": "error", "error": "Figure not found"}, status=404)
+            return
         if path in {"/course", "/course/index.html"}:
             course_html = (HERE / "course" / "index.html").resolve()
             if course_html.is_file():

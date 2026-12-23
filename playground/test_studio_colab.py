@@ -447,6 +447,22 @@ class PlaygroundHttpEndpointsTests(unittest.TestCase):
                 self.assertEqual(status, 404, route)
                 self.assertEqual(json.loads(body.decode("utf-8"))["status"], "error")
 
+    def test_cases_route_and_figures(self):
+        for route in ("/cases", "/cases/", "/cases/index.html"):
+            status, ct, body = self._get(route)
+            self.assertEqual(status, 200, route)
+            self.assertIn("text/html", ct)
+            self.assertIn(b"Time series cases, ready to run.", body)
+        st_j, ct_j, body_j = self._get("/cases/cases.json")
+        self.assertEqual(st_j, 200)
+        self.assertIn("application/json", ct_j)
+        cases = json.loads(body_j.decode("utf-8"))
+        self.assertEqual(len(cases), 36)
+        st_f, ct_f, body_f = self._get(f"/cases/{cases[0]['figure']}")
+        self.assertEqual(st_f, 200)
+        self.assertIn("image/png", ct_f)
+        self.assertTrue(body_f.startswith(b"\x89PNG"))
+
     def test_preview_code_endpoint(self):
         status, payload = self._post_json(
             "/api/preview/code/",

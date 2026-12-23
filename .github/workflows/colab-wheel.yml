@@ -68,6 +68,7 @@ jobs:
 
           forbidden_prefixes = (
               "playground/benchmark/",
+              "playground/cases/",
               "playground/models/",
               "lectures/",
               "examples/",

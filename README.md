@@ -10,6 +10,7 @@
 </p>
 
 <p align="center">
+  <a href="https://netmanaiops.github.io/libraryts/cases/"><img src="https://img.shields.io/badge/Case%20Studies-36%20Visual%20Colab%20Labs-0d0d0d?style=flat-square" alt="Case Studies Gallery" /></a>
   <a href="https://netmanaiops.github.io/libraryts/course/"><img src="https://img.shields.io/badge/Course%20Hub-Free%20Google%20Colab%20Studio-ff6f00?style=flat-square" alt="Course Hub & Colab Studio" /></a>
   <a href="https://netmanaiops.github.io/libraryts/benchmark/"><img src="https://img.shields.io/badge/Benchmark%20Leaderboard-910%20claims%20%C2%B7%2092.2%25%20reproduced-10b981?style=flat-square" alt="Benchmark Leaderboard" /></a>
   <a href="playground/benchmark/state.json"><img src="https://img.shields.io/badge/Catalog-315%2F327%20covered%20(96.3%25)%20%C2%B7%206%20tasks-3b82f6?style=flat-square" alt="Catalog Algorithms" /></a>
@@ -38,16 +39,15 @@
 
 ---
 
-## Interactive Teaching & Free Google Colab Studio
+## Interactive Case Studies & Free Google Colab Studio
 
-Explore *Time Series Intelligence* with zero local setup through the static **[Course Hub](https://netmanaiops.github.io/libraryts/course/)** and free **Google Colab Studio** notebooks (fast ~10-second bootstrap via the prebuilt [`colab-latest`](https://github.com/NetManAIOps/libraryts/releases/tag/colab-latest) wheel, running the live Playground Studio right inside your Colab CPU/GPU VM):
+Browse all **36 visual lecture case studies** (Lectures 1–9) with preview figures, built-in `sktime.datasets` loaders, exact parameters, runnable snippets, and 1-click Google Colab + Playground Studio launch:
 
-- **Flagship Free-Colab Studio:** [`examples/course/00_LibraryTS_Studio_Colab.ipynb`](examples/course/00_LibraryTS_Studio_Colab.ipynb) — [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/NetManAIOps/libraryts/blob/main/examples/course/00_LibraryTS_Studio_Colab.ipynb)
-- **Interactive Forecasting Arena:** [`examples/course/01_Forecasting_Arena_Colab.ipynb`](examples/course/01_Forecasting_Arena_Colab.ipynb) — [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/NetManAIOps/libraryts/blob/main/examples/course/01_Forecasting_Arena_Colab.ipynb)
-- **Interactive Anomaly Detection & Change-Point Arena:** [`examples/course/02_Anomaly_Detection_Arena_Colab.ipynb`](examples/course/02_Anomaly_Detection_Arena_Colab.ipynb) — [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/NetManAIOps/libraryts/blob/main/examples/course/02_Anomaly_Detection_Arena_Colab.ipynb)
-- **Distances, Clustering, Classification & Causal Discovery Lab:** [`examples/course/03_Distances_Clustering_Classification_Causal_Colab.ipynb`](examples/course/03_Distances_Clustering_Classification_Causal_Colab.ipynb) — [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/NetManAIOps/libraryts/blob/main/examples/course/03_Distances_Clustering_Classification_Causal_Colab.ipynb)
+- **Visual Case Studies Gallery:** **[https://netmanaiops.github.io/libraryts/cases/](https://netmanaiops.github.io/libraryts/cases/)** — click any case card to inspect its figure & parameters and jump straight into Google Colab.
+- **Minimal General Playground Studio (1-Click Colab):** [`examples/course/00_LibraryTS_Studio_Colab.ipynb`](examples/course/00_LibraryTS_Studio_Colab.ipynb) — [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/NetManAIOps/libraryts/blob/main/examples/course/00_LibraryTS_Studio_Colab.ipynb)
+- **Full Per-Case Colab Index:** [`examples/course/README.md`](examples/course/README.md) · **Course Hub:** [https://netmanaiops.github.io/libraryts/course/](https://netmanaiops.github.io/libraryts/course/)
 
-See [`examples/course/README.md`](examples/course/README.md) for the bilingual course guide and **[https://netmanaiops.github.io/libraryts/course/](https://netmanaiops.github.io/libraryts/course/)** for the filterable recipe gallery. All legacy course notebooks under [`lectures/`](lectures/) remain preserved for backward compatibility.
+All legacy course notebooks under [`lectures/`](lectures/) remain preserved for backward compatibility.
 
 ---
 

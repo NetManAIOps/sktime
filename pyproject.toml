@@ -398,6 +398,8 @@ playground = [
 playground = [
   "benchmark/*",
   "benchmark/**/*",
+  "cases/*",
+  "cases/**/*",
   "models/*",
   "models/**/*",
 ]
@@ -408,6 +410,8 @@ exclude = [
   "tests.*",
   "playground.benchmark",
   "playground.benchmark.*",
+  "playground.cases",
+  "playground.cases.*",
   "playground.models",
   "playground.models.*",
   "lectures",
