@@ -17,7 +17,10 @@ from urllib.parse import parse_qs, urlparse
 # Serialize catalog builds and API computations so Numba's workqueue backend
 # cannot be entered concurrently by the warm-up thread and request handlers.
 COMPUTE_LOCK = threading.Lock()
+_CATALOG_BUILD_LOCK = threading.Lock()
 _SERVER_LOCK = threading.Lock()
+_WARM_LOCK = threading.Lock()
+_FULL_CATALOG_STATUS = "idle"  # idle | loading | ready
 _BACKGROUND_SERVERS: dict[tuple[str, int], tuple[ThreadingHTTPServer, str, threading.Thread]] = {}
 
 HERE = Path(__file__).resolve().parent
@@ -25,7 +28,13 @@ STATIC_ROOT = HERE / "static"
 if str(HERE) not in sys.path:
     sys.path.insert(0, str(HERE))
 
-from catalog import REPO_ROOT, build_catalog, register_custom_dataset, write_snapshot
+from catalog import (
+    REPO_ROOT,
+    build_catalog,
+    is_full_catalog_warm,
+    register_custom_dataset,
+    write_snapshot,
+)
 from runners import (
     RUNS,
     PlaygroundError,
@@ -338,6 +347,40 @@ def start_background_server(
         return httpd, url
 
 
+def _catalog_status() -> str:
+    global _FULL_CATALOG_STATUS
+    if is_full_catalog_warm():
+        _FULL_CATALOG_STATUS = "ready"
+    return _FULL_CATALOG_STATUS
+
+
+def _start_full_catalog_warmup(refresh_snapshot: bool = False) -> str:
+    """Trigger full 300+ catalog discovery in a background thread without blocking HTTP."""
+    global _FULL_CATALOG_STATUS
+    with _WARM_LOCK:
+        if is_full_catalog_warm():
+            _FULL_CATALOG_STATUS = "ready"
+            return _FULL_CATALOG_STATUS
+        if _FULL_CATALOG_STATUS == "loading":
+            return _FULL_CATALOG_STATUS
+        _FULL_CATALOG_STATUS = "loading"
+
+    def _worker():
+        global _FULL_CATALOG_STATUS
+        try:
+            with _CATALOG_BUILD_LOCK:
+                build_catalog(include_registered=True)
+                if refresh_snapshot:
+                    sys.stderr.write(f"Catalog snapshot refreshed: {write_snapshot()}\n")
+            _FULL_CATALOG_STATUS = "ready"
+        except Exception as exc:
+            _FULL_CATALOG_STATUS = "idle"
+            sys.stderr.write(f"Catalog warm-up skipped: {type(exc).__name__}: {exc}\n")
+
+    threading.Thread(target=_worker, daemon=True, name="libraryts-catalog-warm").start()
+    return _FULL_CATALOG_STATUS
+
+
 class PlaygroundHandler(BaseHTTPRequestHandler):
     server_version = "LibraryTSPlayground/1.0"
 
@@ -345,11 +388,22 @@ class PlaygroundHandler(BaseHTTPRequestHandler):
         parsed = urlparse(self.path)
         path = _normalize_route_path(parsed.path)
         if path == "/api/health":
-            self._json({"status": "ok"})
+            self._json({"status": "ok", "full_catalog_status": _catalog_status()})
             return
         if path == "/api/catalog":
-            with COMPUTE_LOCK:
+            qs = parse_qs(parsed.query)
+            fast = qs.get("fast", [""])[0] in {"1", "true", "yes"}
+            if fast:
+                # Never block behind COMPUTE_LOCK for the fast course/core catalog:
+                # returns in <50 ms even on a cold Colab VM so the page is never blank.
+                # Once full discovery is warm in memory, returns the full 300+ catalog immediately.
+                catalog = build_catalog(include_registered=True, fast=True)
+                catalog["full_catalog_status"] = _catalog_status()
+                self._json(catalog)
+                return
+            with _CATALOG_BUILD_LOCK:
                 catalog = build_catalog(include_registered=True)
+            catalog["full_catalog_status"] = _catalog_status()
             self._json(catalog)
             return
         if path == "/api/export/script":
@@ -409,6 +463,10 @@ class PlaygroundHandler(BaseHTTPRequestHandler):
     def do_POST(self):
         parsed = urlparse(self.path)
         path = _normalize_route_path(parsed.path)
+        if path == "/api/catalog/warm":
+            status = _start_full_catalog_warmup(refresh_snapshot=False)
+            self._json({"status": "ok", "full_catalog_status": status})
+            return
         if path not in {
             "/api/run",
             "/api/train",
@@ -425,8 +483,11 @@ class PlaygroundHandler(BaseHTTPRequestHandler):
             length = int(self.headers.get("Content-Length", "0"))
             body = self.rfile.read(length).decode("utf-8")
             spec = json.loads(body) if body else {}
-            with COMPUTE_LOCK:
+            if path == "/api/preview/code":
                 result = self._compute(path, spec)
+            else:
+                with COMPUTE_LOCK:
+                    result = self._compute(path, spec)
             self._json(result)
         except PlaygroundError as exc:
             self._json({"status": "blocked", "error": str(exc)}, status=200)
@@ -580,18 +641,7 @@ def main():
     httpd = _ReusableThreadingHTTPServer((args.host, args.port), PlaygroundHandler)
     url = f"http://{args.host}:{args.port}"
 
-    def _warm_catalog():
-        # Build the catalog (disk-cached) in the background so the first
-        # page load does not pay for discovery.
-        try:
-            with COMPUTE_LOCK:
-                build_catalog(include_registered=True)
-                if args.refresh_snapshot:
-                    sys.stderr.write(f"Catalog snapshot refreshed: {write_snapshot()}\n")
-        except Exception as exc:
-            sys.stderr.write(f"Catalog warm-up skipped: {type(exc).__name__}: {exc}\n")
-
-    threading.Thread(target=_warm_catalog, daemon=True).start()
+    _start_full_catalog_warmup(refresh_snapshot=bool(args.refresh_snapshot))
 
     print(f"LibraryTS Playground running at {url}")
     print("Press Ctrl+C to stop.")

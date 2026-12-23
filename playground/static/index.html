@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>LibraryTS | Playground Studio</title>
-  <link rel="stylesheet" href="styles.css?v=20261223">
+  <link rel="stylesheet" href="styles.css?v=20261223c">
 </head>
 <body>
   <div id="progressBar" class="progress-bar" hidden><div class="progress-bar-inner"></div></div>
@@ -178,11 +178,17 @@
           <p class="eyebrow">LibraryTS</p>
           <h2>Playground Studio</h2>
         </div>
-        <div class="status-pill" id="statusPill">Ready</div>
+        <div class="hero-actions">
+          <button type="button" class="catalog-pill" id="catalogPill" hidden>Core models</button>
+          <div class="status-pill" id="statusPill">Loading…</div>
+        </div>
       </div>
 
-      <section class="panel preset-bar" aria-label="Course Presets">
-        <span class="preset-label">Time Series Intelligence</span>
+      <section class="panel preset-bar" aria-label="Lecture Presets">
+        <div class="preset-bar-top">
+          <span class="preset-label">Lecture Presets</span>
+          <select id="presetSelect" class="preset-select" aria-label="Choose a lecture preset"></select>
+        </div>
         <div class="preset-chips" id="presetChips"></div>
       </section>
 
@@ -255,6 +261,6 @@
       </div>
     </aside>
   </main>
-  <script src="app.js?v=20261223"></script>
+  <script src="app.js?v=20261223c"></script>
 </body>
 </html>

@@ -123,6 +123,7 @@ def launch_studio(
     height: int = 860,
     host: str = "127.0.0.1",
     timeout: float = 15.0,
+    autorun: bool = True,
 ) -> str:
     """Start the LibraryTS Playground Studio server and open it in Colab or Jupyter.
 
@@ -135,7 +136,12 @@ def launch_studio(
     actual_port = int(httpd.server_address[1])
     _wait_for_health(base_url, timeout=timeout)
 
-    query = f"?preset={urllib.parse.quote(str(preset))}" if preset else ""
+    params: dict[str, str] = {}
+    if preset:
+        params["preset"] = str(preset)
+    if not autorun:
+        params["autorun"] = "0"
+    query = f"?{urllib.parse.urlencode(params)}" if params else ""
     rel_path = f"/{query}"
     full_url = f"{base_url}{rel_path}"
 
@@ -151,7 +157,14 @@ def launch_studio(
                 actual_port, path=rel_path, height=str(height)
             )
         else:
-            colab_output.serve_kernel_port_as_window(actual_port, path=rel_path)
+            try:
+                colab_output.serve_kernel_port_as_window(
+                    actual_port,
+                    path=rel_path,
+                    anchor_text="Open LibraryTS Studio ->",
+                )
+            except TypeError:
+                colab_output.serve_kernel_port_as_window(actual_port, path=rel_path)
         return full_url
 
     displayed = False

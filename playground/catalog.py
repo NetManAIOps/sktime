@@ -316,15 +316,15 @@ _HF_METADATA_CACHE: dict | None = None
 _HF_CACHE_TTL_S = 7 * 24 * 3600
 
 
-def hf_dataset_configs() -> list[str]:
+def hf_dataset_configs(allow_network: bool = True) -> list[str]:
     """Return THU-ANM configs discovered from Hugging Face, with fallback."""
-    metadata = hf_metadata()
+    metadata = hf_metadata(allow_network=allow_network)
     configs = metadata.get("configs") or HF_CONFIGS_FALLBACK
     clean = sorted({str(config) for config in configs if str(config).strip()})
     return clean or list(HF_CONFIGS_FALLBACK)
 
 
-def hf_datasets() -> list[dict]:
+def hf_datasets(allow_network: bool = True) -> list[dict]:
     """Build dataset entries for all discovered THU-ANM Hugging Face configs."""
     return [
         {
@@ -337,18 +337,20 @@ def hf_datasets() -> list[dict]:
             "enabled": True,
             "online": True,
         }
-        for config in hf_dataset_configs()
+        for config in hf_dataset_configs(allow_network=allow_network)
     ]
 
 
-def all_datasets() -> list[dict]:
+def all_datasets(allow_network: bool = True, include_ucr: bool = True) -> list[dict]:
     """Return local, session custom/synthetic, and dynamically discovered online datasets."""
-    return (
+    datasets = (
         list(DATASETS)
         + list_custom_datasets(public=True)
-        + hf_datasets()
-        + ucr_classification_datasets()
+        + hf_datasets(allow_network=allow_network)
     )
+    if include_ucr:
+        datasets.extend(ucr_classification_datasets())
+    return datasets
 
 TASKS = [
     {
@@ -1254,7 +1256,547 @@ def discover_registered_preprocessors() -> list[dict]:
     return discovered
 
 
-def hf_metadata() -> dict:
+# Lightweight static catalog of course / lecture algorithms & preprocessors.
+# Checked via importlib.util.find_spec ONLY (zero heavy torch/numba/statsmodels
+# imports), so cold Colab Studio page loads finish in <50 ms instead of timing
+# out on the full 500-class sktime registry walk.
+FAST_REGISTERED_ALGORITHMS: list[dict] = [
+    # --- Forecasting (Lectures 2 & 7) ---
+    {
+        "id": "registered-forecasting-PolynomialTrendForecaster",
+        "name": "PolynomialTrendForecaster",
+        "task": "forecasting",
+        "module": "sktime.forecasting.trend.PolynomialTrendForecaster",
+        "class_name": "PolynomialTrendForecaster",
+        "curated": False,
+        "python_dependencies": None,
+        "params": {"horizon": 12, "context_window": 36, "degree": 2},
+        "extra_params": {"with_intercept": {"type": "bool", "default": True}},
+    },
+    {
+        "id": "registered-forecasting-STLForecaster",
+        "name": "STLForecaster",
+        "task": "forecasting",
+        "module": "sktime.forecasting.trend.STLForecaster",
+        "class_name": "STLForecaster",
+        "curated": False,
+        "python_dependencies": ["statsmodels"],
+        "params": {"horizon": 12, "context_window": 36, "sp": 12},
+        "extra_params": {"robust": {"type": "bool", "default": False}},
+    },
+    {
+        "id": "registered-forecasting-StatsModelsARIMA",
+        "name": "StatsModelsARIMA",
+        "task": "forecasting",
+        "module": "sktime.forecasting.arima.StatsModelsARIMA",
+        "class_name": "StatsModelsARIMA",
+        "curated": False,
+        "python_dependencies": ["statsmodels"],
+        "params": {"horizon": 12, "context_window": 36},
+        "extra_params": {},
+    },
+    {
+        "id": "registered-forecasting-ExponentialSmoothing",
+        "name": "ExponentialSmoothing",
+        "task": "forecasting",
+        "module": "sktime.forecasting.exp_smoothing.ExponentialSmoothing",
+        "class_name": "ExponentialSmoothing",
+        "curated": False,
+        "python_dependencies": ["statsmodels"],
+        "params": {"horizon": 12, "context_window": 36, "sp": 12},
+        "extra_params": {
+            "trend": {"type": "optional", "default": None},
+            "seasonal": {"type": "optional", "default": None},
+            "damped_trend": {"type": "bool", "default": False},
+        },
+    },
+    {
+        "id": "registered-forecasting-ThetaForecaster",
+        "name": "ThetaForecaster",
+        "task": "forecasting",
+        "module": "sktime.forecasting.theta.ThetaForecaster",
+        "class_name": "ThetaForecaster",
+        "curated": False,
+        "python_dependencies": ["statsmodels"],
+        "params": {"horizon": 12, "context_window": 36, "sp": 12},
+        "extra_params": {"deseasonalize": {"type": "bool", "default": True}},
+    },
+    {
+        "id": "registered-forecasting-LTSFLinearForecaster",
+        "name": "LTSFLinearForecaster",
+        "task": "forecasting",
+        "module": "sktime.forecasting.ltsf.LTSFLinearForecaster",
+        "class_name": "LTSFLinearForecaster",
+        "curated": False,
+        "python_dependencies": ["torch"],
+        "params": {
+            "horizon": 12,
+            "context_window": 36,
+            "seq_len": 24,
+            "pred_len": 12,
+            "num_epochs": 15,
+            "batch_size": 8,
+            "lr": 0.001,
+        },
+        "extra_params": {},
+    },
+    {
+        "id": "registered-forecasting-LTSFDLinearForecaster",
+        "name": "LTSFDLinearForecaster",
+        "task": "forecasting",
+        "module": "sktime.forecasting.ltsf.LTSFDLinearForecaster",
+        "class_name": "LTSFDLinearForecaster",
+        "curated": False,
+        "python_dependencies": ["torch"],
+        "params": {
+            "horizon": 12,
+            "context_window": 36,
+            "seq_len": 24,
+            "pred_len": 12,
+            "num_epochs": 15,
+            "batch_size": 8,
+            "lr": 0.001,
+        },
+        "extra_params": {},
+    },
+    {
+        "id": "registered-forecasting-LTSFTransformerForecaster",
+        "name": "LTSFTransformerForecaster",
+        "task": "forecasting",
+        "module": "sktime.forecasting.ltsf.LTSFTransformerForecaster",
+        "class_name": "LTSFTransformerForecaster",
+        "curated": False,
+        "python_dependencies": ["torch"],
+        "params": {
+            "horizon": 12,
+            "context_window": 36,
+            "seq_len": 24,
+            "context_len": 12,
+            "pred_len": 12,
+            "d_model": 64,
+            "n_heads": 4,
+            "d_ff": 128,
+            "e_layers": 2,
+            "d_layers": 1,
+            "num_epochs": 10,
+            "batch_size": 8,
+            "lr": 0.001,
+        },
+        "extra_params": {},
+    },
+    {
+        "id": "registered-forecasting-DLinearForecaster",
+        "name": "DLinearForecaster",
+        "task": "forecasting",
+        "module": "sktime.forecasting.tslib.DLinearForecaster",
+        "class_name": "DLinearForecaster",
+        "curated": False,
+        "python_dependencies": ["torch"],
+        "params": {
+            "horizon": 12,
+            "context_window": 36,
+            "seq_len": 36,
+            "pred_len": 12,
+            "num_epochs": 5,
+            "batch_size": 16,
+            "lr": 0.001,
+        },
+        "extra_params": {},
+    },
+    {
+        "id": "registered-forecasting-TimesNetForecaster",
+        "name": "TimesNetForecaster",
+        "task": "forecasting",
+        "module": "sktime.forecasting.tslib.TimesNetForecaster",
+        "class_name": "TimesNetForecaster",
+        "curated": False,
+        "python_dependencies": ["torch"],
+        "params": {
+            "horizon": 12,
+            "context_window": 36,
+            "seq_len": 36,
+            "pred_len": 12,
+            "d_model": 32,
+            "d_ff": 64,
+            "e_layers": 1,
+            "num_epochs": 3,
+            "batch_size": 16,
+            "lr": 0.001,
+        },
+        "extra_params": {},
+    },
+    {
+        "id": "registered-forecasting-ITransformerForecaster",
+        "name": "ITransformerForecaster",
+        "task": "forecasting",
+        "module": "sktime.forecasting.tslib.ITransformerForecaster",
+        "class_name": "ITransformerForecaster",
+        "curated": False,
+        "python_dependencies": ["torch"],
+        "params": {
+            "horizon": 12,
+            "context_window": 36,
+            "seq_len": 36,
+            "pred_len": 12,
+            "d_model": 32,
+            "d_ff": 64,
+            "e_layers": 1,
+            "num_epochs": 3,
+            "batch_size": 16,
+            "lr": 0.001,
+        },
+        "extra_params": {},
+    },
+    # --- Clustering (Lecture 4) ---
+    {
+        "id": "registered-clustering-TimeSeriesKShapes",
+        "name": "TimeSeriesKShapes",
+        "task": "clustering",
+        "module": "sktime.clustering.k_shapes.TimeSeriesKShapes",
+        "class_name": "TimeSeriesKShapes",
+        "curated": False,
+        "python_dependencies": ["tslearn"],
+        "params": {"n_clusters": 3, "max_iter": 50, "n_init": 1, "random_state": 42},
+        "extra_params": {},
+    },
+    # --- Change-Point & Anomaly Detection (Lectures 5 & 8) ---
+    {
+        "id": "registered-anomaly_detection-ClaSPSegmentation",
+        "name": "ClaSPSegmentation",
+        "task": "anomaly_detection",
+        "subtype": "change_point",
+        "module": "sktime.detection.clasp.ClaSPSegmentation",
+        "class_name": "ClaSPSegmentation",
+        "curated": False,
+        "python_dependencies": ["numba"],
+        "params": {"period_length": 24, "n_cps": 3, "exclusion_radius": 0.05},
+        "extra_params": {},
+    },
+    {
+        "id": "registered-anomaly_detection-MLEBinSeg",
+        "name": "MLEBinSeg",
+        "task": "anomaly_detection",
+        "subtype": "change_point",
+        "module": "sktime.detection.mle_binseg.MLEBinSeg",
+        "class_name": "MLEBinSeg",
+        "curated": False,
+        "python_dependencies": None,
+        "params": {"beta": 40},
+        "extra_params": {},
+    },
+    {
+        "id": "registered-anomaly_detection-OptimalPartitioning",
+        "name": "OptimalPartitioning",
+        "task": "anomaly_detection",
+        "subtype": "change_point",
+        "module": "sktime.detection.optimal_partitioning.OptimalPartitioning",
+        "class_name": "OptimalPartitioning",
+        "curated": False,
+        "python_dependencies": None,
+        "params": {"beta": 40},
+        "extra_params": {},
+    },
+    {
+        "id": "registered-anomaly_detection-SubPCA",
+        "name": "SubPCA",
+        "task": "anomaly_detection",
+        "subtype": "point_anomaly",
+        "module": "sktime.detection.sub_pca.SubPCA",
+        "class_name": "SubPCA",
+        "curated": False,
+        "python_dependencies": ["scikit-learn"],
+        "params": {"win_len": 16, "seed": 42},
+        "extra_params": {},
+    },
+    {
+        "id": "registered-anomaly_detection-IForest",
+        "name": "IForest",
+        "task": "anomaly_detection",
+        "subtype": "point_anomaly",
+        "module": "sktime.detection.iforest.IForest",
+        "class_name": "IForest",
+        "curated": False,
+        "python_dependencies": ["scikit-learn"],
+        "params": {"win_len": 16, "n_estimators": 50, "contamination": 0.1, "seed": 42},
+        "extra_params": {},
+    },
+    {
+        "id": "registered-anomaly_detection-FITS",
+        "name": "FITS",
+        "task": "anomaly_detection",
+        "subtype": "point_anomaly",
+        "module": "sktime.detection.fits.FITS",
+        "class_name": "FITS",
+        "curated": False,
+        "python_dependencies": ["torch"],
+        "params": {
+            "win_len": 32,
+            "downsample_rate": 2,
+            "cut_freq": 8,
+            "epochs": 5,
+            "batch_size": 64,
+            "lr": 0.0001,
+            "seed": 42,
+        },
+        "extra_params": {"device": {"type": "str", "default": "cpu"}},
+    },
+    {
+        "id": "registered-anomaly_detection-ECOD",
+        "name": "ECOD",
+        "task": "anomaly_detection",
+        "subtype": "point_anomaly",
+        "module": "sktime.detection.ecod.ECOD",
+        "class_name": "ECOD",
+        "curated": False,
+        "python_dependencies": ["pyod"],
+        "params": {"contamination": 0.05},
+        "extra_params": {},
+    },
+    {
+        "id": "registered-anomaly_detection-COPOD",
+        "name": "COPOD",
+        "task": "anomaly_detection",
+        "subtype": "point_anomaly",
+        "module": "sktime.detection.copod.COPOD",
+        "class_name": "COPOD",
+        "curated": False,
+        "python_dependencies": ["pyod"],
+        "params": {"contamination": 0.05},
+        "extra_params": {},
+    },
+    {
+        "id": "registered-anomaly_detection-LOF",
+        "name": "LOF",
+        "task": "anomaly_detection",
+        "subtype": "point_anomaly",
+        "module": "sktime.detection.lof.LOF",
+        "class_name": "LOF",
+        "curated": False,
+        "python_dependencies": ["pyod"],
+        "params": {"n_neighbors": 20, "contamination": 0.05},
+        "extra_params": {},
+    },
+    # --- Classification (Lecture 6) ---
+    {
+        "id": "registered-classification-KNeighborsTimeSeriesClassifier",
+        "name": "KNeighborsTimeSeriesClassifier",
+        "task": "classification",
+        "module": "sktime.classification.distance_based.KNeighborsTimeSeriesClassifier",
+        "class_name": "KNeighborsTimeSeriesClassifier",
+        "curated": False,
+        "python_dependencies": None,
+        "params": {"n_neighbors": 1},
+        "extra_params": {
+            "distance": {"type": "str", "default": "dtw"},
+            "weights": {"type": "str", "default": "uniform"},
+        },
+    },
+    {
+        "id": "registered-classification-TimeSeriesForestClassifier",
+        "name": "TimeSeriesForestClassifier",
+        "task": "classification",
+        "module": "sktime.classification.interval_based.TimeSeriesForestClassifier",
+        "class_name": "TimeSeriesForestClassifier",
+        "curated": False,
+        "python_dependencies": ["joblib"],
+        "params": {"min_interval": 3, "n_estimators": 25, "random_state": 42},
+        "extra_params": {},
+    },
+    {
+        "id": "registered-classification-DrCIF",
+        "name": "DrCIF",
+        "task": "classification",
+        "module": "sktime.classification.interval_based.DrCIF",
+        "class_name": "DrCIF",
+        "curated": False,
+        "python_dependencies": ["numba", "joblib"],
+        "params": {"n_estimators": 10, "min_interval": 4, "random_state": 42},
+        "extra_params": {},
+    },
+    {
+        "id": "registered-classification-RocketClassifier",
+        "name": "RocketClassifier",
+        "task": "classification",
+        "module": "sktime.classification.kernel_based.RocketClassifier",
+        "class_name": "RocketClassifier",
+        "curated": False,
+        "python_dependencies": ["numba"],
+        "params": {"num_kernels": 500, "random_state": 42},
+        "extra_params": {"rocket_transform": {"type": "str", "default": "rocket"}},
+    },
+    # --- Regression ---
+    {
+        "id": "registered-regression-KNeighborsTimeSeriesRegressor",
+        "name": "KNeighborsTimeSeriesRegressor",
+        "task": "regression",
+        "module": "sktime.regression.distance_based.KNeighborsTimeSeriesRegressor",
+        "class_name": "KNeighborsTimeSeriesRegressor",
+        "curated": False,
+        "python_dependencies": None,
+        "params": {"n_neighbors": 3},
+        "extra_params": {"distance": {"type": "str", "default": "dtw"}},
+    },
+    {
+        "id": "registered-regression-RocketRegressor",
+        "name": "RocketRegressor",
+        "task": "regression",
+        "module": "sktime.regression.kernel_based.RocketRegressor",
+        "class_name": "RocketRegressor",
+        "curated": False,
+        "python_dependencies": ["numba"],
+        "params": {"num_kernels": 500, "random_state": 42},
+        "extra_params": {"rocket_transform": {"type": "str", "default": "rocket"}},
+    },
+]
+
+FAST_REGISTERED_PREPROCESSORS: list[dict] = [
+    {
+        "id": "registered-preprocessor-LogTransformer",
+        "name": "LogTransformer",
+        "task": "all",
+        "module": "sktime.transformations.series.boxcox.LogTransformer",
+        "class_name": "LogTransformer",
+        "curated": False,
+        "python_dependencies": None,
+        "compatible_tasks": ["forecasting", "anomaly_detection", "classification", "regression", "clustering"],
+        "params": {"offset": 0, "scale": 1},
+    },
+    {
+        "id": "registered-preprocessor-BoxCoxTransformer",
+        "name": "BoxCoxTransformer",
+        "task": "all",
+        "module": "sktime.transformations.series.boxcox.BoxCoxTransformer",
+        "class_name": "BoxCoxTransformer",
+        "curated": False,
+        "python_dependencies": ["scipy"],
+        "compatible_tasks": ["forecasting", "anomaly_detection"],
+        "params": {},
+    },
+    {
+        "id": "registered-preprocessor-Detrender",
+        "name": "Detrender",
+        "task": "all",
+        "module": "sktime.transformations.series.detrend.Detrender",
+        "class_name": "Detrender",
+        "curated": False,
+        "python_dependencies": None,
+        "compatible_tasks": ["forecasting", "anomaly_detection"],
+        "params": {},
+    },
+    {
+        "id": "registered-preprocessor-Deseasonalizer",
+        "name": "Deseasonalizer",
+        "task": "all",
+        "module": "sktime.transformations.series.detrend.Deseasonalizer",
+        "class_name": "Deseasonalizer",
+        "curated": False,
+        "python_dependencies": ["statsmodels"],
+        "compatible_tasks": ["forecasting", "anomaly_detection"],
+        "params": {"sp": 12},
+    },
+    {
+        "id": "registered-preprocessor-Differencer",
+        "name": "Differencer",
+        "task": "all",
+        "module": "sktime.transformations.series.difference.Differencer",
+        "class_name": "Differencer",
+        "curated": False,
+        "python_dependencies": None,
+        "compatible_tasks": ["forecasting", "anomaly_detection"],
+        "params": {"lags": 1},
+    },
+    {
+        "id": "registered-preprocessor-MovingAverageTransformer",
+        "name": "MovingAverageTransformer",
+        "task": "all",
+        "module": "sktime.transformations.series.moving_average.MovingAverageTransformer",
+        "class_name": "MovingAverageTransformer",
+        "curated": False,
+        "python_dependencies": None,
+        "compatible_tasks": ["forecasting", "anomaly_detection"],
+        "params": {"window_length": 5, "mode": "same"},
+    },
+    {
+        "id": "registered-preprocessor-Imputer",
+        "name": "Imputer",
+        "task": "all",
+        "module": "sktime.transformations.series.impute.Imputer",
+        "class_name": "Imputer",
+        "curated": False,
+        "python_dependencies": None,
+        "compatible_tasks": ["forecasting", "anomaly_detection", "classification", "regression", "clustering"],
+        "params": {},
+    },
+    {
+        "id": "registered-preprocessor-StandardScaler",
+        "name": "StandardScaler",
+        "task": "all",
+        "module": "sktime.transformations.series.scale.StandardScaler",
+        "class_name": "StandardScaler",
+        "curated": False,
+        "python_dependencies": None,
+        "compatible_tasks": ["forecasting", "anomaly_detection", "classification", "regression", "clustering"],
+        "params": {},
+    },
+    {
+        "id": "registered-preprocessor-MinMaxScaler",
+        "name": "MinMaxScaler",
+        "task": "all",
+        "module": "sktime.transformations.series.scale.MinMaxScaler",
+        "class_name": "MinMaxScaler",
+        "curated": False,
+        "python_dependencies": None,
+        "compatible_tasks": ["forecasting", "anomaly_detection", "classification", "regression", "clustering"],
+        "params": {},
+    },
+]
+
+
+def fast_registered_algorithms() -> list[dict]:
+    """Return course/core registered algorithms without importing heavy modules."""
+    rows: list[dict] = []
+    for template in FAST_REGISTERED_ALGORITHMS:
+        entry = {
+            **template,
+            "params": dict(template.get("params") or {}),
+            "extra_params": dict(template.get("extra_params") or {}),
+        }
+        missing = _missing_python_dependency(entry.get("python_dependencies"))
+        if missing is not None:
+            entry["enabled"] = False
+            entry["disabled_reason"] = f"Missing dependency `{missing}`"
+            entry["params"] = {}
+        else:
+            entry["enabled"] = True
+        rows.append(entry)
+    return rows
+
+
+def fast_registered_preprocessors() -> list[dict]:
+    """Return core lecture preprocessors without probing the full transformer registry."""
+    rows: list[dict] = []
+    for template in FAST_REGISTERED_PREPROCESSORS:
+        entry = {
+            **template,
+            "params": dict(template.get("params") or {}),
+            "compatible_tasks": list(template.get("compatible_tasks") or []),
+        }
+        missing = _missing_python_dependency(entry.get("python_dependencies"))
+        if missing is not None:
+            entry["enabled"] = False
+            entry["disabled_reason"] = f"Missing dependency `{missing}`"
+        else:
+            entry["enabled"] = True
+        rows.append(entry)
+    return rows
+
+
+def is_full_catalog_warm() -> bool:
+    """True when full sktime registry discovery is already cached in memory."""
+    return _DISCOVERED_CACHE is not None and _PREPROCESSOR_CACHE is not None
+
+
+def hf_metadata(allow_network: bool = True) -> dict:
     """Fetch lightweight Hugging Face dataset metadata without optional deps."""
     global _HF_METADATA_CACHE
     if _HF_METADATA_CACHE is not None:
@@ -1274,6 +1816,15 @@ def hf_metadata() -> dict:
                 return stale
         except (OSError, ValueError):
             stale = None
+
+    if not allow_network:
+        if stale and stale.get("configs"):
+            return {**stale, "available": True, "stale": True}
+        return {
+            "available": False,
+            "dataset": HF_DATASET_ID,
+            "configs": list(HF_CONFIGS_FALLBACK),
+        }
 
     url = f"https://datasets-server.huggingface.co/splits?dataset={HF_DATASET_ID}"
     try:
@@ -1302,20 +1853,44 @@ def hf_metadata() -> dict:
     return _HF_METADATA_CACHE
 
 
-def build_catalog(include_registered: bool = True) -> dict:
-    """Return the Playground catalog consumed by the front end."""
+def build_catalog(include_registered: bool = True, fast: bool = False) -> dict:
+    """Return the Playground catalog consumed by the front end.
+
+    When ``fast=True`` and full registry discovery is not yet cached in memory,
+    returns curated + course/lecture algorithms and core preprocessors in
+    <50 ms (zero heavy imports or network calls) so Studio opens instantly on
+    cold Colab runtimes while full 300+ discovery warms in the background.
+    """
     from metrics import all_metrics
 
+    use_fast = fast and not is_full_catalog_warm()
+    allow_network = not use_fast
+
     algorithms = list(ENABLED_ALGORITHMS)
-    if include_registered:
+    if use_fast:
+        # Stay 100% free of heavy sktime/user_algos imports so cold Colab boot
+        # answers GET /api/catalog?fast=1 in <50 ms.
+        algorithms.extend(fast_registered_algorithms())
+    elif include_registered:
         algorithms.extend(discover_registered_algorithms())
         from user_algos import discover_user_algorithms
 
         algorithms.extend(discover_user_algorithms())
+
     preprocessors = list(PREPROCESSORS)
-    if include_registered:
-        preprocessors.extend(discover_registered_preprocessors())
-    datasets = all_datasets()
+    if use_fast:
+        preprocessors.extend(fast_registered_preprocessors())
+    elif include_registered:
+        discovered_pre = discover_registered_preprocessors()
+        seen_pre = {p["id"] for p in preprocessors} | {p["id"] for p in discovered_pre}
+        preprocessors.extend(discovered_pre)
+        # Ensure course preprocessors requiring explicit defaults (e.g. MovingAverageTransformer)
+        # remain available even after full discovery.
+        for fp in fast_registered_preprocessors():
+            if fp["id"] not in seen_pre and fp.get("enabled"):
+                preprocessors.append(fp)
+
+    datasets = all_datasets(allow_network=allow_network, include_ucr=not use_fast)
 
     compatibility = []
     for algorithm in algorithms:
@@ -1332,6 +1907,7 @@ def build_catalog(include_registered: bool = True) -> dict:
                 )
 
     return {
+        "catalog_mode": "fast" if use_fast else "full",
         "tasks": TASKS,
         "algorithms": algorithms,
         "preprocessors": preprocessors,
@@ -1342,7 +1918,7 @@ def build_catalog(include_registered: bool = True) -> dict:
         "distances": _distances_section(),
         "compatibility": compatibility,
         "dependencies": dependency_status(),
-        "hf": hf_metadata(),
+        "hf": hf_metadata(allow_network=allow_network),
     }
 
 
@@ -1378,6 +1954,12 @@ def get_enabled_algorithm(algorithm_id: str) -> dict | None:
     for item in ENABLED_ALGORITHMS:
         if item["id"] == algorithm_id:
             return item
+    # Fast-path course/core registered estimators without paying the ~50s cold
+    # registry walk when discovery is not yet warm.
+    if _DISCOVERED_CACHE is None:
+        for item in fast_registered_algorithms():
+            if item["id"] == algorithm_id and item.get("enabled"):
+                return item
     for item in discover_registered_algorithms():
         if item["id"] == algorithm_id and item.get("enabled"):
             return item
@@ -1428,6 +2010,11 @@ def get_enabled_preprocessor(preprocessor_id: str | None) -> dict | None:
         return PREPROCESSORS[0]
     for item in PREPROCESSORS:
         if item["id"] == preprocessor_id:
+            return item
+    # Check fast-path lecture preprocessors first (including MovingAverageTransformer
+    # which needs default window_length/mode and avoids a cold 50s scan).
+    for item in fast_registered_preprocessors():
+        if item["id"] == preprocessor_id and item.get("enabled"):
             return item
     for item in discover_registered_preprocessors():
         if item["id"] == preprocessor_id and item.get("enabled"):

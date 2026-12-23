@@ -1,7 +1,10 @@
 const COURSE_PRESETS = [
+  // Lecture 2: Preprocessing & Fitting
   {
     id: "lec2-preprocessing",
-    label: "Lec 2 · Preprocessing Chain",
+    group: "Lec 2 · Preprocessing & Fitting",
+    label: "Lec 2 · Log + Detrend + Naive",
+    quick: true,
     task: "forecasting",
     dataset: "airline",
     algorithm: "naive-seasonal-last",
@@ -9,32 +12,12 @@ const COURSE_PRESETS = [
       "registered-preprocessor-LogTransformer",
       "registered-preprocessor-Detrender",
     ],
+    params: { horizon: 12, seasonal_period: 12 },
   },
   {
-    id: "lec4-clustering",
-    label: "Lec 4 · Clustering",
-    task: "clustering",
-    dataset: "unit-test-cl",
-    algorithm: "ts-kmeans",
-  },
-  {
-    id: "lec5-changepoint",
-    label: "Lec 5 · Change-Point",
-    task: "anomaly_detection",
-    dataset: "yahoo",
-    algorithm: "registered-anomaly_detection-ClaSPSegmentation",
-    fallbackAlgorithm: "threshold-detector",
-  },
-  {
-    id: "lec6-classification",
-    label: "Lec 6 · Classification",
-    task: "classification",
-    dataset: "unit-test",
-    algorithm: "summary-random-forest",
-  },
-  {
-    id: "lec7-forecasting",
-    label: "Lec 7 · Forecasting",
+    id: "lec2-poly-fitting",
+    group: "Lec 2 · Preprocessing & Fitting",
+    label: "Lec 2 · Polynomial Trend Fitting",
     task: "forecasting",
     dataset: "airline",
     algorithm: "registered-forecasting-PolynomialTrendForecaster",
@@ -42,20 +25,317 @@ const COURSE_PRESETS = [
     params: { horizon: 12, degree: 2 },
   },
   {
+    id: "lec2-smoothing",
+    group: "Lec 2 · Preprocessing & Fitting",
+    label: "Lec 2 · Moving Average Smoothing",
+    task: "forecasting",
+    dataset: "airline",
+    algorithm: "naive-seasonal-last",
+    preprocessors: ["registered-preprocessor-MovingAverageTransformer"],
+    params: { horizon: 12, seasonal_period: 12 },
+  },
+  // Lecture 3: Distances
+  {
+    id: "lec3-distances",
+    group: "Lec 3 · Time-Series Distances",
+    label: "Lec 3 · DTW / SBD / Euclidean",
+    quick: true,
+    tool: "dist",
+    task: "classification",
+    dataset: "unit-test",
+    algorithm: "summary-random-forest",
+    distanceMetrics: ["euclidean", "dtw", "sbd"],
+    maxInstances: 10,
+  },
+  // Lecture 4: Clustering
+  {
+    id: "lec4-clustering",
+    group: "Lec 4 · Clustering",
+    label: "Lec 4 · TimeSeriesKMeans",
+    quick: true,
+    task: "clustering",
+    dataset: "unit-test-cl",
+    algorithm: "ts-kmeans",
+    params: { n_clusters: 2, random_state: 42 },
+  },
+  {
+    id: "lec4-kshape",
+    group: "Lec 4 · Clustering",
+    label: "Lec 4 · k-Shape (TimeSeriesKShapes)",
+    task: "clustering",
+    dataset: "unit-test-cl",
+    algorithm: "registered-clustering-TimeSeriesKShapes",
+    fallbackAlgorithm: "ts-kmeans",
+    params: { n_clusters: 2, max_iter: 30, n_init: 1, random_state: 42 },
+  },
+  // Lecture 5: Change-Point & Segmentation
+  {
+    id: "lec5-changepoint",
+    group: "Lec 5 · Change-Point & Segmentation",
+    label: "Lec 5 · ClaSP Change-Point",
+    quick: true,
+    task: "anomaly_detection",
+    dataset: "yahoo",
+    algorithm: "registered-anomaly_detection-ClaSPSegmentation",
+    fallbackAlgorithm: "threshold-detector",
+    params: { period_length: 24, n_cps: 3 },
+  },
+  {
+    id: "lec5-mle-binseg",
+    group: "Lec 5 · Change-Point & Segmentation",
+    label: "Lec 5 · MLE Binary Segmentation",
+    task: "anomaly_detection",
+    dataset: "yahoo",
+    algorithm: "registered-anomaly_detection-MLEBinSeg",
+    fallbackAlgorithm: "threshold-detector",
+    params: { beta: 40 },
+  },
+  {
+    id: "lec5-opt-part",
+    group: "Lec 5 · Change-Point & Segmentation",
+    label: "Lec 5 · Optimal Partitioning",
+    task: "anomaly_detection",
+    dataset: "yahoo",
+    algorithm: "registered-anomaly_detection-OptimalPartitioning",
+    fallbackAlgorithm: "threshold-detector",
+    params: { beta: 40 },
+  },
+  // Lecture 6: Classification
+  {
+    id: "lec6-classification",
+    group: "Lec 6 · Classification",
+    label: "Lec 6 · 1-NN DTW Classifier",
+    quick: true,
+    task: "classification",
+    dataset: "unit-test",
+    algorithm: "registered-classification-KNeighborsTimeSeriesClassifier",
+    fallbackAlgorithm: "summary-random-forest",
+    params: { n_neighbors: 1, distance: "dtw" },
+  },
+  {
+    id: "lec6-tsf",
+    group: "Lec 6 · Classification",
+    label: "Lec 6 · TimeSeriesForest",
+    task: "classification",
+    dataset: "unit-test",
+    algorithm: "registered-classification-TimeSeriesForestClassifier",
+    fallbackAlgorithm: "summary-random-forest",
+    params: { n_estimators: 25, min_interval: 3, random_state: 42 },
+  },
+  {
+    id: "lec6-drcif",
+    group: "Lec 6 · Classification",
+    label: "Lec 6 · DrCIF",
+    task: "classification",
+    dataset: "unit-test",
+    algorithm: "registered-classification-DrCIF",
+    fallbackAlgorithm: "summary-random-forest",
+    params: { n_estimators: 3, n_intervals: 3, min_interval: 4, random_state: 42 },
+  },
+  {
+    id: "lec6-summary",
+    group: "Lec 6 · Classification",
+    label: "Lec 6 · SummaryClassifier (RF)",
+    task: "classification",
+    dataset: "unit-test",
+    algorithm: "summary-random-forest",
+    params: { n_estimators: 25, random_state: 42 },
+  },
+  // Lecture 7: Forecasting (Statistical & Deep Learning)
+  {
+    id: "lec7-forecasting",
+    group: "Lec 7 · Forecasting",
+    label: "Lec 7 · Polynomial Trend",
+    quick: true,
+    task: "forecasting",
+    dataset: "airline",
+    algorithm: "registered-forecasting-PolynomialTrendForecaster",
+    fallbackAlgorithm: "naive-seasonal-last",
+    params: { horizon: 12, degree: 2 },
+  },
+  {
+    id: "lec7-stl",
+    group: "Lec 7 · Forecasting",
+    label: "Lec 7 · STL Forecaster",
+    task: "forecasting",
+    dataset: "airline",
+    algorithm: "registered-forecasting-STLForecaster",
+    fallbackAlgorithm: "naive-seasonal-last",
+    params: { horizon: 12, sp: 12 },
+  },
+  {
+    id: "lec7-arima",
+    group: "Lec 7 · Forecasting",
+    label: "Lec 7 · StatsModels ARIMA",
+    task: "forecasting",
+    dataset: "airline",
+    algorithm: "registered-forecasting-StatsModelsARIMA",
+    fallbackAlgorithm: "naive-seasonal-last",
+    params: { horizon: 12 },
+  },
+  {
+    id: "lec7-ets",
+    group: "Lec 7 · Forecasting",
+    label: "Lec 7 · Exponential Smoothing",
+    task: "forecasting",
+    dataset: "airline",
+    algorithm: "registered-forecasting-ExponentialSmoothing",
+    fallbackAlgorithm: "naive-seasonal-last",
+    params: { horizon: 12, sp: 12, trend: "add", seasonal: "mul" },
+  },
+  {
+    id: "lec7-theta",
+    group: "Lec 7 · Forecasting",
+    label: "Lec 7 · Theta Forecaster",
+    task: "forecasting",
+    dataset: "airline",
+    algorithm: "registered-forecasting-ThetaForecaster",
+    fallbackAlgorithm: "naive-seasonal-last",
+    params: { horizon: 12, sp: 12 },
+  },
+  {
+    id: "lec7-ltsf-linear",
+    group: "Lec 7 · Forecasting",
+    label: "Lec 7 · LTSF-Linear (PyTorch)",
+    task: "forecasting",
+    dataset: "airline",
+    algorithm: "registered-forecasting-LTSFLinearForecaster",
+    fallbackAlgorithm: "naive-seasonal-last",
+    params: { horizon: 12, seq_len: 24, pred_len: 12, num_epochs: 15, batch_size: 8 },
+  },
+  {
+    id: "lec7-ltsf-dlinear",
+    group: "Lec 7 · Forecasting",
+    label: "Lec 7 · LTSF-DLinear (PyTorch)",
+    task: "forecasting",
+    dataset: "airline",
+    algorithm: "registered-forecasting-LTSFDLinearForecaster",
+    fallbackAlgorithm: "naive-seasonal-last",
+    params: { horizon: 12, seq_len: 24, pred_len: 12, num_epochs: 15, batch_size: 8 },
+  },
+  {
+    id: "lec7-ltsf-transformer",
+    group: "Lec 7 · Forecasting",
+    label: "Lec 7 · LTSF-Transformer (PyTorch)",
+    task: "forecasting",
+    dataset: "airline",
+    algorithm: "registered-forecasting-LTSFTransformerForecaster",
+    fallbackAlgorithm: "naive-seasonal-last",
+    params: {
+      horizon: 12,
+      seq_len: 24,
+      context_len: 12,
+      pred_len: 12,
+      d_model: 64,
+      n_heads: 4,
+      d_ff: 128,
+      e_layers: 2,
+      d_layers: 1,
+      num_epochs: 10,
+      batch_size: 8,
+    },
+  },
+  {
+    id: "lec7-dlinear",
+    group: "Lec 7 · Forecasting",
+    label: "Lec 7 · TSLib DLinear (PyTorch)",
+    task: "forecasting",
+    dataset: "airline",
+    algorithm: "registered-forecasting-DLinearForecaster",
+    fallbackAlgorithm: "naive-seasonal-last",
+    params: { horizon: 12, seq_len: 36, pred_len: 12, num_epochs: 5, batch_size: 16 },
+  },
+  // Lecture 8: Anomaly Detection
+  {
     id: "lec8-anomaly",
-    label: "Lec 8 · Anomaly Detection",
+    group: "Lec 8 · Anomaly Detection",
+    label: "Lec 8 · ThresholdDetector",
+    quick: true,
     task: "anomaly_detection",
     dataset: "yahoo",
     algorithm: "threshold-detector",
     params: { threshold: 2.5, window: 24 },
   },
   {
+    id: "lec8-subpca",
+    group: "Lec 8 · Anomaly Detection",
+    label: "Lec 8 · SubPCA (Subspace)",
+    task: "anomaly_detection",
+    dataset: "yahoo",
+    algorithm: "registered-anomaly_detection-SubPCA",
+    fallbackAlgorithm: "threshold-detector",
+    params: { win_len: 16, seed: 42 },
+  },
+  {
+    id: "lec8-iforest",
+    group: "Lec 8 · Anomaly Detection",
+    label: "Lec 8 · IForest (Windowed)",
+    task: "anomaly_detection",
+    dataset: "yahoo",
+    algorithm: "registered-anomaly_detection-IForest",
+    fallbackAlgorithm: "threshold-detector",
+    params: { win_len: 16, n_estimators: 50, contamination: 0.1, seed: 42 },
+  },
+  {
+    id: "lec8-fits",
+    group: "Lec 8 · Anomaly Detection",
+    label: "Lec 8 · FITS (PyTorch AD)",
+    task: "anomaly_detection",
+    dataset: "yahoo",
+    algorithm: "registered-anomaly_detection-FITS",
+    fallbackAlgorithm: "threshold-detector",
+    params: { win_len: 32, downsample_rate: 2, cut_freq: 8, epochs: 5, batch_size: 64, seed: 42 },
+  },
+  {
+    id: "lec8-ecod",
+    group: "Lec 8 · Anomaly Detection",
+    label: "Lec 8 · ECOD (PyOD)",
+    task: "anomaly_detection",
+    dataset: "yahoo",
+    algorithm: "registered-anomaly_detection-ECOD",
+    fallbackAlgorithm: "threshold-detector",
+    params: { contamination: 0.05 },
+  },
+  // Lecture 9: Causal Discovery
+  {
     id: "lec9-causal",
-    label: "Lec 9 · Causal Discovery",
+    group: "Lec 9 · Causal Discovery",
+    label: "Lec 9 · NOTEARS (Sachs)",
+    quick: true,
     task: "causal",
     dataset: "causal-sachs",
     algorithm: "causal-notears",
     params: { max_samples: 1000 },
+  },
+  {
+    id: "lec9-pc",
+    group: "Lec 9 · Causal Discovery",
+    label: "Lec 9 · PC Algorithm",
+    task: "causal",
+    dataset: "causal-sachs",
+    algorithm: "causal-pc",
+    fallbackAlgorithm: "causal-notears",
+    params: { max_samples: 1000 },
+  },
+  {
+    id: "lec9-ges",
+    group: "Lec 9 · Causal Discovery",
+    label: "Lec 9 · GES Algorithm",
+    task: "causal",
+    dataset: "causal-sachs",
+    algorithm: "causal-ges",
+    fallbackAlgorithm: "causal-notears",
+    params: { max_samples: 1000 },
+  },
+  {
+    id: "lec9-pcmci",
+    group: "Lec 9 · Causal Discovery",
+    label: "Lec 9 · PCMCI (Lagged)",
+    task: "causal",
+    dataset: "causal-sachs",
+    algorithm: "causal-pcmci",
+    fallbackAlgorithm: "causal-notears",
+    params: { max_samples: 500 },
   },
 ];
 
@@ -106,9 +386,13 @@ async function init() {
     history.scrollRestoration = "manual";
   }
   window.scrollTo(0, 0);
-  setStatus("Loading catalog");
-  const response = await fetch("api/catalog");
+  setStatus("Loading studio");
+  const response = await fetch("api/catalog?fast=1");
+  if (!response.ok) {
+    throw new Error(`Failed to load catalog (HTTP ${response.status})`);
+  }
   state.catalog = await response.json();
+  updateCatalogPill();
   renderPresets();
   renderCatalog();
   renderTools();
@@ -116,17 +400,125 @@ async function init() {
   window.scrollTo(0, 0);
   setTimeout(() => window.scrollTo(0, 0), 0);
   bindEvents();
-  const { shouldAutorun } = applyUrlParams();
+  const { shouldAutorun, activePresetObj } = applyUrlParams();
   updateCompareControls();
   await fetchCodePreview({ highlightDiff: false });
   if (shouldAutorun) {
-    await runExperiment();
+    if (activePresetObj?.tool === "dist") {
+      await runDistancePreset(activePresetObj);
+    } else {
+      await runExperiment();
+    }
   } else {
     setStatus("Ready");
+  }
+  if (state.catalog?.catalog_mode === "fast" && state.catalog?.full_catalog_status === "loading") {
+    pollFullCatalogUntilReady();
+  }
+}
+
+function updateCatalogPill() {
+  const pill = el("catalogPill");
+  if (!pill || !state.catalog) return;
+  const enabledCount = (state.catalog.algorithms || []).filter((a) => a.enabled && !a.legacy).length;
+  pill.hidden = false;
+  if (state.catalog.catalog_mode === "full") {
+    pill.textContent = `${enabledCount} models ready`;
+    pill.disabled = true;
+    pill.title = "Full estimator catalog loaded";
+  } else if (state.catalog.full_catalog_status === "loading") {
+    pill.textContent = `${enabledCount} core models · loading full catalog…`;
+    pill.disabled = true;
+    pill.title = "Discovering full 300+ sktime estimator catalog in the background";
+  } else {
+    pill.textContent = `${enabledCount} core models · Load all 300+`;
+    pill.disabled = false;
+    pill.title = "Click to load all 300+ sktime estimators (~45s on Colab)";
+  }
+}
+
+let _catalogPollTimer = null;
+
+function pollFullCatalogUntilReady() {
+  if (_catalogPollTimer) return;
+  _catalogPollTimer = setInterval(async () => {
+    try {
+      const res = await fetch("api/health");
+      if (!res.ok) return;
+      const payload = await res.json();
+      if (payload.full_catalog_status === "ready") {
+        clearInterval(_catalogPollTimer);
+        _catalogPollTimer = null;
+        await upgradeToFullCatalog();
+      }
+    } catch (_err) {
+      // Retry silently on transient network blips
+    }
+  }, 3000);
+}
+
+async function warmFullCatalogInBackground() {
+  try {
+    if (state.catalog) {
+      state.catalog.full_catalog_status = "loading";
+      updateCatalogPill();
+    }
+    const warmResp = await fetch("api/catalog/warm", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: "{}",
+    });
+    if (!warmResp.ok) return;
+    const warm = await warmResp.json();
+    if (state.catalog) {
+      state.catalog.full_catalog_status = warm.full_catalog_status || "loading";
+      updateCatalogPill();
+    }
+    if (warm.full_catalog_status === "ready") {
+      await upgradeToFullCatalog();
+      return;
+    }
+    pollFullCatalogUntilReady();
+  } catch (_err) {
+    // Keep using the fast catalog smoothly
+  }
+}
+
+async function upgradeToFullCatalog() {
+  try {
+    const response = await fetch("api/catalog");
+    if (!response.ok) return;
+    const fullCatalog = await response.json();
+    const prevTask = el("taskSelect").value;
+    const prevDataset = el("datasetSelect").value;
+    const prevAlgorithm = el("algorithmSelect").value;
+    const prevSource = el("sourceSelect").value;
+    state.catalog = fullCatalog;
+    updateCatalogPill();
+    renderDependencies();
+    renderPreprocessorOptions();
+    el("taskSelect").value = prevTask;
+    el("sourceSelect").value = prevSource;
+    refreshOptions();
+    if ([...el("algorithmSelect").options].some((o) => o.value === prevAlgorithm && !o.disabled)) {
+      el("algorithmSelect").value = prevAlgorithm;
+      refreshOptions();
+    }
+    if ([...el("datasetSelect").options].some((o) => o.value === prevDataset)) {
+      el("datasetSelect").value = prevDataset;
+    }
+    renderPipeline(state.result);
+  } catch (_err) {
+    // Keep current catalog if upgrade fails
   }
 }
 
 function bindEvents() {
+  el("catalogPill")?.addEventListener("click", () => {
+    if (state.catalog?.catalog_mode === "fast" && state.catalog?.full_catalog_status !== "loading") {
+      warmFullCatalogInBackground();
+    }
+  });
   ["taskSelect", "sourceSelect", "datasetSelect", "preprocessorSelect", "algorithmSelect"].forEach((id) => {
     el(id).addEventListener("change", () => {
       if (id !== "preprocessorSelect") {
@@ -200,8 +592,15 @@ function bindEvents() {
   el("presetChips").addEventListener("click", (event) => {
     const button = event.target.closest("[data-preset]");
     if (!button) return;
-    applyPreset(button.dataset.preset);
+    applyPreset(button.dataset.preset, { preview: true, run: true });
   });
+
+  if (el("presetSelect")) {
+    el("presetSelect").addEventListener("change", () => {
+      const id = el("presetSelect").value;
+      if (id) applyPreset(id, { preview: true, run: true });
+    });
+  }
 
   el("copyCodeButton").addEventListener("click", copyCurrentCode);
   el("downloadIpynbButton").addEventListener("click", downloadNotebook);
@@ -242,12 +641,33 @@ function bindEvents() {
 }
 
 function renderPresets() {
+  const select = el("presetSelect");
+  if (select) {
+    const groups = new Map();
+    COURSE_PRESETS.forEach((preset) => {
+      const group = preset.group || "Presets";
+      if (!groups.has(group)) groups.set(group, []);
+      groups.get(group).push(preset);
+    });
+    select.innerHTML =
+      `<option value="">— Select any lecture algorithm preset (auto-runs) —</option>` +
+      [...groups.entries()]
+        .map(
+          ([group, items]) =>
+            `<optgroup label="${escapeHtml(group)}">${items
+              .map((p) => `<option value="${escapeHtml(p.id)}">${escapeHtml(p.label)}</option>`)
+              .join("")}</optgroup>`
+        )
+        .join("");
+  }
   const wrap = el("presetChips");
   if (!wrap) return;
-  wrap.innerHTML = COURSE_PRESETS.map(
-    (preset) =>
-      `<button type="button" class="preset-chip" data-preset="${escapeHtml(preset.id)}">${escapeHtml(preset.label)}</button>`
-  ).join("");
+  wrap.innerHTML = COURSE_PRESETS.filter((preset) => preset.quick)
+    .map(
+      (preset) =>
+        `<button type="button" class="preset-chip" data-preset="${escapeHtml(preset.id)}">${escapeHtml(preset.label)}</button>`
+    )
+    .join("");
 }
 
 function setActivePreset(presetId) {
@@ -255,6 +675,24 @@ function setActivePreset(presetId) {
   document.querySelectorAll(".preset-chip").forEach((chip) => {
     chip.classList.toggle("active", chip.dataset.preset === state.activePreset);
   });
+  if (el("presetSelect")) {
+    el("presetSelect").value = state.activePreset || "";
+  }
+}
+
+async function runDistancePreset(preset) {
+  const select = el("distanceSelect");
+  if (select && Array.isArray(preset.distanceMetrics)) {
+    const wanted = new Set(preset.distanceMetrics);
+    [...select.options].forEach((opt) => {
+      opt.selected = wanted.has(opt.value);
+    });
+  }
+  if (el("distMaxInstances") && preset.maxInstances) {
+    el("distMaxInstances").value = String(preset.maxInstances);
+  }
+  if (el("toolsPanel")) el("toolsPanel").open = true;
+  await computeDistances();
 }
 
 function resolveEnabledAlgorithm(primaryId, fallbackId = null) {
@@ -288,9 +726,9 @@ function applyParamValues(paramMap) {
   });
 }
 
-function applyPreset(presetId, { preview = true } = {}) {
+function applyPreset(presetId, { preview = true, run = false } = {}) {
   const preset = COURSE_PRESETS.find((item) => item.id === presetId);
-  if (!preset) return false;
+  if (!preset) return null;
 
   setActivePreset(preset.id);
   el("algoSearch").value = "";
@@ -315,8 +753,14 @@ function applyPreset(presetId, { preview = true } = {}) {
     refreshOptions();
   }
 
-  if (preset.dataset && [...el("datasetSelect").options].some((opt) => opt.value === preset.dataset)) {
-    el("datasetSelect").value = preset.dataset;
+  const datasetTarget = preset.dataset;
+  if (datasetTarget && [...el("datasetSelect").options].some((opt) => opt.value === datasetTarget)) {
+    el("datasetSelect").value = datasetTarget;
+  } else if (
+    preset.fallbackDataset &&
+    [...el("datasetSelect").options].some((opt) => opt.value === preset.fallbackDataset)
+  ) {
+    el("datasetSelect").value = preset.fallbackDataset;
   }
 
   state.chain = [];
@@ -338,7 +782,14 @@ function applyPreset(presetId, { preview = true } = {}) {
   if (preview) {
     scheduleCodePreview(true);
   }
-  return true;
+  if (run) {
+    if (preset.tool === "dist") {
+      runDistancePreset(preset);
+    } else {
+      runExperiment();
+    }
+  }
+  return preset;
 }
 
 function applyUrlParams() {
@@ -350,8 +801,12 @@ function applyUrlParams() {
   const pre = qs.get("pre");
   const autorun = qs.get("autorun");
 
+  let activePresetObj = null;
   if (presetId) {
-    applyPreset(presetId, { preview: false });
+    activePresetObj = applyPreset(presetId, { preview: false, run: false });
+  } else if (!task && !dataset && !algorithm) {
+    // Default initial experience: load Lec 7 Forecasting preset so Studio is never blank.
+    activePresetObj = applyPreset("lec7-forecasting", { preview: false, run: false });
   }
 
   let algorithmOrTaskChanged = false;
@@ -422,8 +877,10 @@ function applyUrlParams() {
     renderPipeline();
   }
 
-  const shouldAutorun = autorun === "1" || autorun === "true";
-  return { shouldAutorun };
+  // Auto-run by default so students immediately see a live chart and Python code
+  // unless explicitly disabled with ?autorun=0.
+  const shouldAutorun = autorun !== "0" && autorun !== "false";
+  return { shouldAutorun, activePresetObj };
 }
 
 function renderCatalog() {
@@ -824,7 +1281,7 @@ function toNotebookSource(code) {
 function downloadNotebook() {
   const code = state.currentCode || el("codeBlock").textContent || "";
   const installCell = [
-    "# Fast LibraryTS setup for Google Colab (~10s; keeps preinstalled numpy/pandas/torch)",
+    "#@title Setup",
     "import importlib.util, subprocess, sys",
     "",
     'if importlib.util.find_spec("playground.colab") is None:',
@@ -833,7 +1290,7 @@ function downloadNotebook() {
     "    if rc != 0:",
     '        subprocess.check_call([sys.executable, "-m", "pip", "install", "-q", "--no-deps", "git+https://github.com/NetManAIOps/libraryts.git"])',
     '    subprocess.check_call([sys.executable, "-m", "pip", "install", "-q", "scikit-base>=0.6.1,<0.14.0"])',
-    'print("LibraryTS ready!")',
+    'print("LibraryTS ready.")',
   ].join("\n");
 
   const notebook = {
@@ -858,7 +1315,7 @@ function downloadNotebook() {
         cell_type: "code",
         id: "libraryts-colab-install",
         execution_count: null,
-        metadata: {},
+        metadata: { cellView: "form" },
         outputs: [],
         source: toNotebookSource(installCell),
       },
@@ -2208,7 +2665,11 @@ function renderChain() {
     .map((step, index) => {
       const entry = chainEntry(step.id);
       const inputs = Object.entries(step.params)
-        .map(([key, value]) => `<label>${escapeHtml(key.replaceAll("_", " "))}<input data-step="${index}" data-key="${escapeHtml(key)}" type="number" step="any" value="${escapeHtml(value)}"></label>`)
+        .map(([key, value]) => {
+          const isNum = typeof value === "number";
+          const inputType = isNum ? 'type="number" step="any"' : 'type="text"';
+          return `<label>${escapeHtml(key.replaceAll("_", " "))}<input data-step="${index}" data-key="${escapeHtml(key)}" data-ptype="${isNum ? "number" : "text"}" ${inputType} value="${escapeHtml(value)}"></label>`;
+        })
         .join("");
       return `<div class="chain-step"><header><span>${index + 1}. ${escapeHtml(entry?.name || step.id)}</span>`
         + `<button type="button" class="secondary" data-remove="${index}" title="remove step">×</button></header>`
@@ -2220,9 +2681,14 @@ function renderChain() {
 function onChainInput(event) {
   const input = event.target;
   if (input.dataset.step === undefined) return;
-  const num = Number(input.value);
-  if (!Number.isNaN(num)) {
-    state.chain[Number(input.dataset.step)].params[input.dataset.key] = num;
+  if (input.dataset.ptype === "number") {
+    const num = Number(input.value);
+    if (!Number.isNaN(num)) {
+      state.chain[Number(input.dataset.step)].params[input.dataset.key] = num;
+      scheduleCodePreview();
+    }
+  } else {
+    state.chain[Number(input.dataset.step)].params[input.dataset.key] = input.value;
     scheduleCodePreview();
   }
 }

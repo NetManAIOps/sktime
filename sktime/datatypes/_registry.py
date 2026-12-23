@@ -91,7 +91,7 @@ def generate_mtype_cls_list(soft_deps="present"):
 @lru_cache(maxsize=3)
 def _generate_mtype_cls_list(soft_deps="present"):
     """Generate list of scitype classes using lookup, cached function."""
-    from skbase.utils.dependencies import _check_estimator_deps
+    from sktime.utils.dependencies import _check_estimator_deps
 
     from sktime.datatypes._base import BaseDatatype
     from sktime.utils.retrieval import _all_classes

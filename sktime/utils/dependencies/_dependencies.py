@@ -364,16 +364,22 @@ def _get_installed_packages_private():
     """
     from importlib.metadata import distributions, version
 
-    dists = distributions()
-    package_names = {_normalize_pkg_name(dist.metadata["Name"]) for dist in dists}
-    package_versions = {pkg_name: version(pkg_name) for pkg_name in package_names}
-    # developer note:
-    # we cannot just use distributions naively,
-    # because the same top level package name may appear *twice*,
-    # e.g., in a situation where a virtual env overrides a base env,
-    # such as in deployment environments like databricks.
-    # the "version" contract ensures we always get the version that corresponds
-    # to the importable distribution, i.e., the top one in the sys.path.
+    package_versions = {}
+    duplicates = set()
+    for dist in distributions():
+        meta = dist.metadata
+        if meta is None or "Name" not in meta:
+            continue
+        pkg_name = _normalize_pkg_name(meta["Name"])
+        if pkg_name in package_versions:
+            duplicates.add(pkg_name)
+        else:
+            package_versions[pkg_name] = dist.version
+    # Only fall back to ``version(pkg_name)`` for duplicate distribution names
+    # (e.g., when a virtualenv overrides a base environment), preserving exact
+    # top-of-sys.path semantics without O(N^2) site-packages scans.
+    for pkg_name in duplicates:
+        package_versions[pkg_name] = version(pkg_name)
     return package_versions
 
 

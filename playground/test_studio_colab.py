@@ -401,7 +401,23 @@ class PlaygroundHttpEndpointsTests(unittest.TestCase):
         for route in ("/api/health", "/api/health/"):
             status, _ct, body = self._get(route)
             self.assertEqual(status, 200, route)
-            self.assertEqual(json.loads(body.decode("utf-8")), {"status": "ok"})
+            payload = json.loads(body.decode("utf-8"))
+            self.assertEqual(payload["status"], "ok")
+            self.assertIn(payload.get("full_catalog_status"), {"idle", "loading", "ready"})
+
+    def test_fast_catalog_endpoint(self):
+        status, _ct, body = self._get("/api/catalog?fast=1")
+        self.assertEqual(status, 200)
+        payload = json.loads(body.decode("utf-8"))
+        self.assertIn(payload.get("catalog_mode"), {"fast", "full"})
+        algo_ids = {a["id"] for a in payload.get("algorithms", [])}
+        pre_ids = {p["id"] for p in payload.get("preprocessors", [])}
+        self.assertIn("registered-forecasting-PolynomialTrendForecaster", algo_ids)
+        self.assertIn("registered-anomaly_detection-MLEBinSeg", algo_ids)
+        self.assertIn("registered-anomaly_detection-FITS", algo_ids)
+        self.assertIn("registered-classification-KNeighborsTimeSeriesClassifier", algo_ids)
+        self.assertIn("registered-preprocessor-MovingAverageTransformer", pre_ids)
+        self.assertIn("registered-preprocessor-LogTransformer", pre_ids)
 
     def test_course_route(self):
         course_html = HERE / "course" / "index.html"
