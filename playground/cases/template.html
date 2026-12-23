@@ -1,0 +1,566 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>LibraryTS · Case Studies</title>
+<meta name="description" content="36 interactive Time Series Intelligence case studies with real preview figures, built-in LibraryTS datasets, exact parameters, and 1-click Google Colab + Playground Studio notebooks." />
+<style>
+  :root {
+    --bg: #ffffff;
+    --surface: #fbfbfa;
+    --text: #0d0d0d;
+    --text-2: #5f5f5f;
+    --text-3: #9b9b9b;
+    --hairline: #e7e7e7;
+    --hairline-2: #f0f0f0;
+    --hover: #f7f7f7;
+    --code-bg: #f4f4f4;
+    --green: #10a37f;
+    --amber: #b45309;
+    --blue: #2563eb;
+    --violet: #7c3aed;
+    --red: #dc2626;
+    --teal: #0f766e;
+    --mono: ui-monospace, "SF Mono", "Cascadia Code", Menlo, Consolas, monospace;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; scroll-behavior: smooth; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font: 15px/1.55 "Inter", -apple-system, "SF Pro Text", "Segoe UI", Roboto,
+      "Helvetica Neue", Arial, "PingFang SC", "Microsoft YaHei", sans-serif;
+  }
+  a { color: inherit; text-decoration: none; }
+  .wrap { max-width: 1120px; margin: 0 auto; padding: 0 32px; }
+
+  /* ---------- top bar ---------- */
+  .topbar {
+    position: sticky; top: 0; z-index: 30;
+    background: rgba(255,255,255,.88); backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    border-bottom: 1px solid var(--hairline);
+  }
+  .topbar .wrap { display: flex; align-items: center; height: 56px; gap: 16px; }
+  .brand { display: flex; align-items: baseline; gap: 10px; font-weight: 600; letter-spacing: -.01em; }
+  .brand .mark { width: 10px; height: 10px; border-radius: 3px; background: var(--text); align-self: center; }
+  .brand .sub { color: var(--text-3); font-weight: 400; }
+  .topbar .right { margin-left: auto; display: flex; align-items: center; gap: 22px; color: var(--text-2); font-size: 13px; }
+  .topbar .right a:hover { color: var(--text); }
+  .topbar .right a.pill-cta {
+    padding: 5px 12px; border-radius: 7px; border: 1px solid var(--hairline);
+    color: var(--text); font-weight: 500; background: #fff;
+    transition: border-color .14s ease, background .14s ease;
+  }
+  .topbar .right a.pill-cta:hover { border-color: var(--text-3); background: var(--hover); }
+
+  /* ---------- hero ---------- */
+  .hero { padding: 68px 0 42px; border-bottom: 1px solid var(--hairline); }
+  .eyebrow {
+    font-size: 12px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase;
+    color: var(--text-3); margin-bottom: 16px;
+  }
+  .hero h1 {
+    font-size: 46px; font-weight: 500; letter-spacing: -.025em; line-height: 1.12;
+    max-width: 720px;
+  }
+  .hero p { margin-top: 16px; color: var(--text-2); max-width: 680px; font-size: 16px; }
+  .hero-actions { margin-top: 26px; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    padding: 10px 18px; border-radius: 8px; font: inherit; font-size: 13.5px; font-weight: 500;
+    cursor: pointer; border: 1px solid transparent; transition: all .14s ease;
+  }
+  .btn-primary { background: var(--text); color: #fff; }
+  .btn-primary:hover { background: #262626; transform: translateY(-1px); }
+  .btn-outline { background: #fff; color: var(--text); border-color: var(--hairline); }
+  .btn-outline:hover { border-color: var(--text-3); background: var(--hover); }
+
+  /* ---------- stats ---------- */
+  .stats { display: grid; grid-template-columns: repeat(5, 1fr); border-bottom: 1px solid var(--hairline); }
+  .stat { padding: 24px 12px 24px 22px; border-left: 1px solid var(--hairline); }
+  .stat:first-child { border-left: none; padding-left: 0; }
+  .stat .num { font-size: 28px; font-weight: 500; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+  .stat .lbl { margin-top: 4px; font-size: 11.5px; letter-spacing: .09em; text-transform: uppercase; color: var(--text-3); }
+
+  /* ---------- lecture tabs ---------- */
+  .tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--hairline); overflow-x: auto; }
+  .tab {
+    display: inline-flex; align-items: center; padding: 14px 13px 13px; font-size: 13.5px;
+    color: var(--text-2); border-bottom: 2px solid transparent; margin-bottom: -1px;
+    white-space: nowrap; cursor: pointer; background: none; border-top: 0; border-left: 0; border-right: 0;
+    font-family: inherit; transition: color .14s ease;
+  }
+  .tab:hover { color: var(--text); }
+  .tab.active { color: var(--text); border-bottom-color: var(--text); font-weight: 500; }
+  .tab .cnt { color: var(--text-3); font-size: 11.5px; margin-left: 6px; font-variant-numeric: tabular-nums; }
+
+  /* ---------- toolbar ---------- */
+  .toolbar {
+    display: flex; align-items: center; justify-content: space-between; gap: 14px;
+    flex-wrap: wrap; padding: 24px 0 18px;
+  }
+  .toolbar-left { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; flex: 1 1 auto; }
+  .filter {
+    width: 280px; max-width: 100%; padding: 8px 12px; font: inherit; font-size: 13px;
+    border: 1px solid var(--hairline); border-radius: 8px; outline: none; background: #fff;
+  }
+  .filter:focus { border-color: var(--text-3); }
+  .task-pills { display: flex; gap: 6px; flex-wrap: wrap; }
+  .task-pill {
+    padding: 5px 10px; border-radius: 999px; font-size: 12px; color: var(--text-2);
+    border: 1px solid var(--hairline); background: #fff; cursor: pointer; font-family: inherit;
+    transition: all .12s ease;
+  }
+  .task-pill:hover { color: var(--text); border-color: var(--text-3); }
+  .task-pill.active { background: var(--text); color: #fff; border-color: var(--text); }
+  .showing { font-size: 12.5px; color: var(--text-3); font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+  /* ---------- lecture group header ---------- */
+  .lec-group { padding: 10px 0 32px; }
+  .lec-group[hidden] { display: none; }
+  .lec-head {
+    display: flex; align-items: baseline; justify-content: space-between; gap: 14px;
+    padding-bottom: 12px; margin-bottom: 18px; border-bottom: 1px solid var(--hairline-2);
+  }
+  .lec-head h2 { font-size: 18px; font-weight: 500; letter-spacing: -.01em; }
+  .lec-head .lec-meta { font-size: 12.5px; color: var(--text-3); font-variant-numeric: tabular-nums; }
+
+  /* ---------- case cards grid ---------- */
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 20px;
+  }
+  .card {
+    display: flex; flex-direction: column;
+    background: var(--bg); border: 1px solid var(--hairline); border-radius: 10px;
+    overflow: hidden; cursor: pointer;
+    transition: transform .15s ease, border-color .15s ease, box-shadow .15s ease;
+  }
+  .card:hover {
+    transform: translateY(-2px);
+    border-color: #c8c8c8;
+    box-shadow: 0 10px 28px rgba(0, 0, 0, .06);
+  }
+  .card[hidden] { display: none; }
+  .card-fig {
+    position: relative; aspect-ratio: 16 / 10; background: var(--surface);
+    border-bottom: 1px solid var(--hairline-2); overflow: hidden;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .card-fig img {
+    width: 100%; height: 100%; object-fit: contain; display: block;
+    background: #ffffff; transition: transform .22s ease;
+  }
+  .card:hover .card-fig img { transform: scale(1.015); }
+  .card-body {
+    padding: 14px 16px 12px; display: flex; flex-direction: column; gap: 7px; flex: 1 1 auto;
+  }
+  .card-meta {
+    display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+    font-size: 11.5px; color: var(--text-3);
+  }
+  .lec-tag {
+    font-family: var(--mono); font-size: 11px; color: var(--text-2);
+    background: var(--code-bg); border: 1px solid var(--hairline);
+    padding: 1px 6px; border-radius: 4px;
+  }
+  .task-dot-wrap { display: inline-flex; align-items: center; gap: 5px; color: var(--text-2); font-weight: 500; }
+  .dot { width: 6px; height: 6px; border-radius: 50%; flex: none; }
+  .studio-badge {
+    margin-left: auto; font-size: 10.5px; font-weight: 500; color: var(--green);
+    background: rgba(16, 163, 127, .08); border: 1px solid rgba(16, 163, 127, .22);
+    padding: 1px 6px; border-radius: 999px;
+  }
+  .card-title { font-size: 15px; font-weight: 600; letter-spacing: -.01em; line-height: 1.32; color: var(--text); }
+  .card-desc {
+    font-size: 13px; color: var(--text-2); line-height: 1.48;
+    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+  }
+  .card-kv {
+    margin-top: auto; padding-top: 6px;
+    font-family: var(--mono); font-size: 11.5px; color: var(--text-3);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .card-foot {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    padding: 10px 16px; border-top: 1px solid var(--hairline-2); background: #fdfdfc;
+    font-size: 12px;
+  }
+  .inspect-hint { color: var(--text-3); transition: color .12s ease; }
+  .card:hover .inspect-hint { color: var(--text); }
+  .colab-link {
+    display: inline-flex; align-items: center; gap: 4px;
+    padding: 4px 10px; border-radius: 6px; font-weight: 500;
+    color: var(--text); border: 1px solid var(--hairline); background: #fff;
+    transition: all .12s ease;
+  }
+  .colab-link:hover { background: var(--text); color: #fff; border-color: var(--text); }
+
+  .empty { text-align: center; padding: 56px 20px; color: var(--text-2); font-size: 14px; border: 1px dashed var(--hairline); border-radius: 10px; margin-bottom: 40px; }
+  .empty[hidden] { display: none; }
+
+  /* ---------- detail modal ---------- */
+  .modal-backdrop {
+    position: fixed; inset: 0; z-index: 60;
+    background: rgba(13, 13, 13, .42); backdrop-filter: blur(4px);
+    display: flex; align-items: center; justify-content: center; padding: 24px;
+    opacity: 0; pointer-events: none; transition: opacity .15s ease;
+  }
+  .modal-backdrop.open { opacity: 1; pointer-events: auto; }
+  .modal {
+    width: 100%; max-width: 840px; max-height: 90vh;
+    background: #fff; border: 1px solid var(--hairline); border-radius: 12px;
+    box-shadow: 0 24px 64px rgba(0, 0, 0, .18);
+    display: flex; flex-direction: column; overflow: hidden;
+  }
+  .modal-head {
+    display: flex; align-items: center; justify-content: space-between; gap: 14px;
+    padding: 16px 22px; border-bottom: 1px solid var(--hairline);
+  }
+  .modal-head-left { display: flex; align-items: center; gap: 10px; min-width: 0; flex-wrap: wrap; }
+  .modal-title { font-size: 17px; font-weight: 600; letter-spacing: -.01em; }
+  .modal-nav { display: flex; align-items: center; gap: 6px; flex: none; }
+  .icon-btn {
+    width: 30px; height: 30px; border-radius: 7px; border: 1px solid var(--hairline);
+    background: #fff; color: var(--text-2); cursor: pointer; font-size: 15px;
+    display: inline-flex; align-items: center; justify-content: center;
+  }
+  .icon-btn:hover { color: var(--text); border-color: var(--text-3); background: var(--hover); }
+  .modal-body { padding: 20px 22px 24px; overflow-y: auto; display: flex; flex-direction: column; gap: 18px; }
+  .modal-fig {
+    border: 1px solid var(--hairline); border-radius: 8px; overflow: hidden;
+    background: #fff; text-align: center;
+  }
+  .modal-fig img { width: 100%; max-height: 410px; object-fit: contain; display: block; margin: 0 auto; }
+  .modal-desc { font-size: 14px; color: var(--text-2); }
+  .detail-grid {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 16px 22px;
+    padding: 16px; border: 1px solid var(--hairline); border-radius: 8px; background: var(--surface);
+  }
+  .detail-grid .full { grid-column: 1 / -1; }
+  .kv-label { font-size: 10.5px; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; color: var(--text-3); margin-bottom: 4px; }
+  .kv { font-size: 13px; color: var(--text); font-family: var(--mono); word-break: break-word; }
+  .kv.plain { font-family: inherit; color: var(--text-2); }
+  .cmd-wrap { position: relative; }
+  .cmd {
+    background: var(--code-bg); border: 1px solid var(--hairline); border-radius: 8px;
+    padding: 13px 64px 13px 14px; font-family: var(--mono); font-size: 12px;
+    line-height: 1.55; white-space: pre; overflow-x: auto; color: var(--text); max-height: 220px;
+  }
+  .copy {
+    position: absolute; top: 9px; right: 9px; border: 1px solid var(--hairline);
+    background: #fff; border-radius: 6px; font-size: 11px; color: var(--text-2);
+    padding: 3px 9px; cursor: pointer; font-family: inherit;
+  }
+  .copy:hover { color: var(--text); border-color: var(--text-3); }
+  .modal-foot {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+    padding: 14px 22px; border-top: 1px solid var(--hairline); background: #fdfdfc;
+  }
+  .modal-foot-links { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+
+  /* ---------- footer ---------- */
+  footer { border-top: 1px solid var(--hairline); padding: 26px 0 44px; color: var(--text-3); font-size: 12.5px; }
+  footer code { font-family: var(--mono); font-size: 11.5px; background: var(--code-bg); padding: 1px 5px; border-radius: 4px; }
+
+  @media (max-width: 980px) {
+    .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .stats { grid-template-columns: repeat(3, 1fr); }
+  }
+  @media (max-width: 680px) {
+    .wrap { padding: 0 18px; }
+    .grid { grid-template-columns: 1fr; }
+    .stats { grid-template-columns: repeat(2, 1fr); }
+    .stat { padding-left: 14px; }
+    .hero h1 { font-size: 32px; }
+    .detail-grid { grid-template-columns: 1fr; }
+    .topbar .right a.hide-sm { display: none; }
+  }
+</style>
+</head>
+<body class="no-js">
+
+<header class="topbar">
+  <div class="wrap">
+    <a class="brand" href="./"><span class="mark"></span>LibraryTS <span class="sub">case studies</span></a>
+    <nav class="right">
+      <a href="../benchmark/">Benchmark</a>
+      <a class="hide-sm" href="../course/">Course Hub</a>
+      <a class="hide-sm" href="https://github.com/NetManAIOps/libraryts" target="_blank" rel="noopener">GitHub</a>
+      <a class="pill-cta" href="https://colab.research.google.com/github/NetManAIOps/libraryts/blob/main/examples/course/00_LibraryTS_Studio_Colab.ipynb" target="_blank" rel="noopener">Studio (Colab) →</a>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="hero">
+    <div class="eyebrow">Interactive Case Studies · Lectures 1–9</div>
+    <h1>Time series cases, ready to run.</h1>
+    <p>Every lecture case study ships with built-in <span style="font-family:var(--mono);font-size:13.5px;">sktime.datasets</span> loaders, exact parameters, preview figures, and a 2-step Google Colab notebook paired 1-to-1 with LibraryTS Playground Studio. Click any card to inspect the figure, parameters, and code — or jump straight into Colab.</p>
+    <div class="hero-actions">
+      <a class="btn btn-primary" href="https://colab.research.google.com/github/NetManAIOps/libraryts/blob/main/examples/course/00_LibraryTS_Studio_Colab.ipynb" target="_blank" rel="noopener">Launch Playground Studio (Colab) →</a>
+      <a class="btn btn-outline" href="../benchmark/">Benchmark Leaderboard →</a>
+      <a class="btn btn-outline" href="https://github.com/NetManAIOps/libraryts/blob/main/examples/course/README.md" target="_blank" rel="noopener">Course Index (README)</a>
+    </div>
+  </section>
+
+  <section class="stats"><!--CASES:STATS--></section>
+
+  <nav class="tabs" id="lecTabs" aria-label="Filter by lecture"><!--CASES:TABS--></nav>
+
+  <div class="toolbar">
+    <div class="toolbar-left">
+      <input class="filter" id="searchInput" type="search" placeholder="Filter by title, algorithm, dataset, parameter..." autocomplete="off" aria-label="Search case studies" />
+      <div class="task-pills" id="taskPills"><!--CASES:TASK_PILLS--></div>
+    </div>
+    <span class="showing" id="showingCount"><!--CASES:SHOWING--></span>
+  </div>
+
+  <div id="gallery"><!--CASES:GALLERY--></div>
+
+  <div class="empty" id="emptyState" hidden>
+    No case studies match this filter. Try clearing the search box or switching back to <strong>All</strong>.
+  </div>
+
+  <footer>
+    Built by LibraryTS · <!--CASES:GENERATED--> · notebooks under
+    <code>examples/course/</code> · built-in datasets under
+    <code>sktime/datasets/data/</code> · rebuild with
+    <code>python playground/cases/build_cases.py</code>
+  </footer>
+</main>
+
+<div class="modal-backdrop" id="modalBackdrop" role="dialog" aria-modal="true" aria-labelledby="modalTitle" aria-hidden="true">
+  <div class="modal">
+    <div class="modal-head">
+      <div class="modal-head-left">
+        <span class="lec-tag" id="mLec"></span>
+        <span class="task-dot-wrap" id="mTask"></span>
+        <span class="modal-title" id="modalTitle"></span>
+      </div>
+      <div class="modal-nav">
+        <button type="button" class="icon-btn" id="mPrev" title="Previous case (←)">‹</button>
+        <button type="button" class="icon-btn" id="mNext" title="Next case (→)">›</button>
+        <button type="button" class="icon-btn" id="mClose" title="Close (Esc)">×</button>
+      </div>
+    </div>
+    <div class="modal-body">
+      <div class="modal-fig"><img id="mImg" alt="" /></div>
+      <p class="modal-desc" id="mDesc"></p>
+      <div class="detail-grid">
+        <div>
+          <div class="kv-label">Dataset &amp; Slice</div>
+          <div class="kv" id="mDataset"></div>
+        </div>
+        <div>
+          <div class="kv-label">Algorithm &amp; Key Parameters</div>
+          <div class="kv" id="mAlgo"></div>
+        </div>
+        <div>
+          <div class="kv-label">Playground Studio Mapping</div>
+          <div class="kv" id="mStudio"></div>
+        </div>
+        <div>
+          <div class="kv-label">Notebook</div>
+          <div class="kv" id="mPath"></div>
+        </div>
+      </div>
+      <div>
+        <div class="kv-label">Runnable Case Snippet</div>
+        <div class="cmd-wrap">
+          <pre class="cmd" id="mCode"></pre>
+          <button type="button" class="copy" id="mCopy">Copy</button>
+        </div>
+      </div>
+    </div>
+    <div class="modal-foot">
+      <div class="modal-foot-links">
+        <a class="btn btn-primary" id="mColab" href="#" target="_blank" rel="noopener">Open in Google Colab →</a>
+        <a class="btn btn-outline" id="mGithub" href="#" target="_blank" rel="noopener">View .ipynb on GitHub</a>
+        <a class="btn btn-outline" id="mOrig" href="#" target="_blank" rel="noopener" hidden>Original Lecture</a>
+      </div>
+      <span class="showing" id="mIndex"></span>
+    </div>
+  </div>
+</div>
+
+<script id="casesData" type="application/json"><!--CASES:JSON--></script>
+<script>
+(function () {
+  document.body.classList.remove("no-js");
+
+  var CASES = JSON.parse(document.getElementById("casesData").textContent || "[]");
+  var byId = {};
+  CASES.forEach(function (c, idx) { byId[c.id] = { item: c, idx: idx }; });
+
+  var activeLec = "all";
+  var activeTask = "all";
+  var query = "";
+
+  var lecTabs = Array.prototype.slice.call(document.querySelectorAll("#lecTabs .tab"));
+  var taskPills = Array.prototype.slice.call(document.querySelectorAll("#taskPills .task-pill"));
+  var searchInput = document.getElementById("searchInput");
+  var groups = Array.prototype.slice.call(document.querySelectorAll(".lec-group"));
+  var cards = Array.prototype.slice.call(document.querySelectorAll(".card"));
+  var showingEl = document.getElementById("showingCount");
+  var emptyEl = document.getElementById("emptyState");
+
+  function applyFilters() {
+    var tokens = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
+    var visible = 0;
+
+    groups.forEach(function (grp) {
+      var grpLec = grp.dataset.lec;
+      var lecMatch = activeLec === "all" || grpLec === activeLec;
+      var grpVisible = 0;
+      var grpCards = Array.prototype.slice.call(grp.querySelectorAll(".card"));
+      grpCards.forEach(function (card) {
+        var taskMatch = activeTask === "all" || card.dataset.task === activeTask;
+        var hay = (card.dataset.search || "").toLowerCase();
+        var textMatch = !tokens.length || tokens.every(function (t) { return hay.indexOf(t) !== -1; });
+        var show = lecMatch && taskMatch && textMatch;
+        card.hidden = !show;
+        if (show) { grpVisible += 1; visible += 1; }
+      });
+      grp.hidden = grpVisible === 0;
+    });
+
+    showingEl.textContent = "Showing " + visible + " of " + CASES.length + " cases";
+    emptyEl.hidden = visible > 0;
+  }
+
+  lecTabs.forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      activeLec = btn.dataset.lec || "all";
+      lecTabs.forEach(function (b) { b.classList.toggle("active", b === btn); });
+      applyFilters();
+    });
+  });
+
+  taskPills.forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      activeTask = btn.dataset.task || "all";
+      taskPills.forEach(function (b) { b.classList.toggle("active", b === btn); });
+      applyFilters();
+    });
+  });
+
+  searchInput.addEventListener("input", function () {
+    query = searchInput.value || "";
+    applyFilters();
+  });
+
+  /* ---------- Modal ---------- */
+  var backdrop = document.getElementById("modalBackdrop");
+  var mLec = document.getElementById("mLec");
+  var mTask = document.getElementById("mTask");
+  var mTitle = document.getElementById("modalTitle");
+  var mImg = document.getElementById("mImg");
+  var mDesc = document.getElementById("mDesc");
+  var mDataset = document.getElementById("mDataset");
+  var mAlgo = document.getElementById("mAlgo");
+  var mStudio = document.getElementById("mStudio");
+  var mPath = document.getElementById("mPath");
+  var mCode = document.getElementById("mCode");
+  var mCopy = document.getElementById("mCopy");
+  var mColab = document.getElementById("mColab");
+  var mGithub = document.getElementById("mGithub");
+  var mOrig = document.getElementById("mOrig");
+  var mIndex = document.getElementById("mIndex");
+  var currentIdx = -1;
+
+  function visibleCaseIds() {
+    return cards.filter(function (c) { return !c.hidden; }).map(function (c) { return c.dataset.id; });
+  }
+
+  function openModal(id, pushHash) {
+    var rec = byId[id];
+    if (!rec) return;
+    var c = rec.item;
+    currentIdx = rec.idx;
+    mLec.textContent = c.lec_label;
+    mTask.innerHTML = '<span class="dot" style="background:' + c.task_color + '"></span>' + c.task_label;
+    mTitle.textContent = c.short_title;
+    mImg.src = c.figure;
+    mImg.alt = c.short_title;
+    mDesc.textContent = c.summary;
+    mDataset.textContent = c.dataset_summary;
+    mAlgo.textContent = c.algorithm_summary;
+    mStudio.textContent = c.studio_summary;
+    mPath.textContent = "examples/course/" + c.notebook_rel;
+    mCode.textContent = c.code_snippet;
+    mColab.href = c.colab_url;
+    mGithub.href = c.github_url;
+    if (c.orig_colab_url) {
+      mOrig.href = c.orig_colab_url;
+      mOrig.hidden = false;
+    } else {
+      mOrig.hidden = true;
+    }
+    mIndex.textContent = (rec.idx + 1) + " / " + CASES.length;
+    backdrop.classList.add("open");
+    backdrop.setAttribute("aria-hidden", "false");
+    document.body.style.overflow = "hidden";
+    if (pushHash && history.replaceState) history.replaceState(null, "", "#" + c.id);
+  }
+
+  function closeModal() {
+    backdrop.classList.remove("open");
+    backdrop.setAttribute("aria-hidden", "true");
+    document.body.style.overflow = "";
+    currentIdx = -1;
+    if (history.replaceState && location.hash) history.replaceState(null, "", location.pathname + location.search);
+  }
+
+  function stepModal(delta) {
+    var vis = visibleCaseIds();
+    if (!vis.length) return;
+    var curId = currentIdx >= 0 ? CASES[currentIdx].id : vis[0];
+    var pos = vis.indexOf(curId);
+    if (pos === -1) pos = 0;
+    var nxt = vis[(pos + delta + vis.length) % vis.length];
+    openModal(nxt, true);
+  }
+
+  cards.forEach(function (card) {
+    card.addEventListener("click", function (ev) {
+      if (ev.target.closest("a.colab-link")) return;
+      openModal(card.dataset.id, true);
+    });
+    card.addEventListener("keydown", function (ev) {
+      if (ev.key === "Enter" || ev.key === " ") {
+        ev.preventDefault();
+        openModal(card.dataset.id, true);
+      }
+    });
+  });
+
+  document.getElementById("mClose").addEventListener("click", closeModal);
+  document.getElementById("mPrev").addEventListener("click", function () { stepModal(-1); });
+  document.getElementById("mNext").addEventListener("click", function () { stepModal(1); });
+  backdrop.addEventListener("click", function (ev) { if (ev.target === backdrop) closeModal(); });
+
+  document.addEventListener("keydown", function (ev) {
+    if (!backdrop.classList.contains("open")) return;
+    if (ev.key === "Escape") closeModal();
+    else if (ev.key === "ArrowLeft") stepModal(-1);
+    else if (ev.key === "ArrowRight") stepModal(1);
+  });
+
+  mCopy.addEventListener("click", function () {
+    if (navigator.clipboard) navigator.clipboard.writeText(mCode.textContent || "").catch(function () {});
+    mCopy.textContent = "Copied";
+    setTimeout(function () { mCopy.textContent = "Copy"; }, 1200);
+  });
+
+  if (location.hash && byId[location.hash.slice(1)]) {
+    openModal(location.hash.slice(1), false);
+  }
+  applyFilters();
+})();
+</script>
+</body>
+</html>

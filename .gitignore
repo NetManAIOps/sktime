@@ -170,6 +170,8 @@ envs/
 *.html
 !playground/static/index.html
 !playground/course/index.html
+!playground/cases/index.html
+!playground/cases/template.html
 sktime/_contrib/debug.py
 sktime/_contrib/local_code.py
 sktime/_contrib/main.py
