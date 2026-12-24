@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>LibraryTS · Playground Studio</title>
-  <link rel="stylesheet" href="styles.css?v=20261223g">
+  <link rel="stylesheet" href="styles.css?v=20261224a">
 </head>
 <body>
   <div id="progressBar" class="progress-bar" hidden><div class="progress-bar-inner"></div></div>
@@ -237,6 +237,66 @@
         <div id="pipeline" class="pipeline"></div>
       </section>
 
+      <section class="panel split-studio" id="splitStudioCard" aria-label="Interactive data range and train/test split">
+        <div class="split-studio-head">
+          <div class="split-studio-title">
+            <h3>Data Range &amp; Train / Test Split</h3>
+            <div class="split-legend" id="splitLegend"></div>
+          </div>
+          <div class="split-studio-actions">
+            <div class="chip-row" id="studioQuickPresets"></div>
+            <button type="button" class="secondary small-btn" id="studioResetSplitBtn" title="Reset slice, split, and chart display start">Reset</button>
+            <button type="button" class="btn-apply-split" id="studioApplyRunBtn" hidden>Apply &amp; Run →</button>
+          </div>
+        </div>
+
+        <div class="split-timeline-wrap" id="seriesTimelineWrap">
+          <div class="split-timeline-stage" id="splitTimelineStage">
+            <canvas id="splitSparkline" width="900" height="86"></canvas>
+            <div class="drag-handle handle-slice-start" id="handleSliceStart" data-handle="sliceStart" role="slider" tabindex="0" aria-label="Slice start">
+              <span class="handle-bar"></span>
+              <span class="handle-pill" id="tagSliceStart">0</span>
+            </div>
+            <div class="drag-handle handle-view-start" id="handleViewStart" data-handle="viewStart" role="slider" tabindex="0" aria-label="Curve display start">
+              <span class="handle-view-tag" id="tagViewStart">VIEW</span>
+              <span class="handle-view-line"></span>
+            </div>
+            <div class="drag-handle handle-split" id="handleSplit" data-handle="split" role="slider" tabindex="0" aria-label="Train / Test split">
+              <span class="handle-split-line"></span>
+              <span class="handle-split-knob" id="tagSplit">⇄</span>
+            </div>
+            <div class="drag-handle handle-slice-end" id="handleSliceEnd" data-handle="sliceEnd" role="slider" tabindex="0" aria-label="Slice end">
+              <span class="handle-bar"></span>
+              <span class="handle-pill" id="tagSliceEnd">end</span>
+            </div>
+            <div class="drag-tooltip" id="dragTooltip" hidden></div>
+          </div>
+        </div>
+
+        <div class="panel-split-wrap" id="panelSplitWrap" hidden>
+          <div class="panel-split-track" id="panelSplitTrack">
+            <div class="panel-split-train" id="panelSplitTrain"></div>
+            <div class="panel-split-test" id="panelSplitTest"></div>
+            <div class="drag-handle handle-panel-split" id="handlePanelSplit" data-handle="panelSplit" role="slider" tabindex="0" aria-label="Panel Train / Test split">
+              <span class="handle-split-knob">⇄</span>
+            </div>
+            <div class="drag-tooltip" id="panelDragTooltip" hidden></div>
+          </div>
+        </div>
+
+        <div class="split-studio-foot">
+          <div class="split-readout" id="splitReadout"></div>
+          <div class="view-start-controls" id="viewStartControls">
+            <label class="inline-num-label" title="Index where the Evaluation View curve begins displaying">
+              Curve starts at
+              <input id="chartStartInput" type="number" min="0" step="1" value="0">
+            </label>
+            <button type="button" class="chip-btn" id="viewStartFullBtn" title="Show entire sliced series">Full</button>
+            <button type="button" class="chip-btn" id="viewStartFocusBtn" title="Zoom to recent context + test region">Focus Test</button>
+          </div>
+        </div>
+      </section>
+
       <div class="error-banner" id="errorBanner" role="alert" hidden>
         <div class="error-banner-body">
           <strong id="errorBannerTitle">Run blocked</strong>
@@ -329,6 +389,6 @@
     </aside>
   </main>
 
-  <script src="app.js?v=20261223g"></script>
+  <script src="app.js?v=20261224a"></script>
 </body>
 </html>

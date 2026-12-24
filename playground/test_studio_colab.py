@@ -775,11 +775,13 @@ class PlaygroundHttpEndpointsTests(unittest.TestCase):
         self.assertAlmostEqual(res_cl["metrics"]["ARI"], 1.0, places=3)
 
     def test_dataset_info_and_unified_slice_split_endpoints(self):
-        # 1) Lightweight /api/dataset/info metadata without network downloads
+        # 1) Lightweight /api/dataset/info metadata + downsampled waveform preview without network downloads
         st_fc, _, body_fc = self._get("/api/dataset/info?dataset_id=airline")
         self.assertEqual(st_fc, 200)
         info_fc = json.loads(body_fc.decode("utf-8"))
         self.assertEqual(info_fc["length"], 144)
+        self.assertEqual(len(info_fc.get("preview", [])), 144)
+        self.assertEqual(len(info_fc.get("preview_x", [])), 144)
 
         st_gp, _, body_gp = self._get("/api/dataset/info?dataset_id=gunpoint")
         self.assertEqual(st_gp, 200)
@@ -799,6 +801,8 @@ class PlaygroundHttpEndpointsTests(unittest.TestCase):
         info_seg = json.loads(body_seg.decode("utf-8"))
         self.assertEqual(info_seg["length"], 336)
         self.assertEqual(info_seg["positives"], 7)
+        self.assertGreaterEqual(len(info_seg.get("preview", [])), 200)
+        self.assertEqual(info_seg.get("preview_markers"), [42, 84, 126, 168, 210, 252, 294])
 
         # 2) Forecasting slice + test_fraction in single mode (curated + registered) + executable code
         for algo_id in (

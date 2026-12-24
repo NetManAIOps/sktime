@@ -389,8 +389,36 @@ def _start_full_catalog_warmup(refresh_snapshot: bool = False) -> str:
     return _FULL_CATALOG_STATUS
 
 
+def _downsample_preview(values, labels=None, max_points: int = 260) -> dict:
+    """Downsample a 1-D series for the interactive Split & Range sparkline."""
+    import numpy as np
+
+    arr = np.asarray(values, dtype=float).ravel()
+    n = int(arr.size)
+    if n == 0:
+        return {"preview": [], "preview_x": []}
+    if n <= max_points:
+        idxs = np.arange(n, dtype=int)
+    else:
+        idxs = np.linspace(0, n - 1, num=max_points, dtype=int)
+        idxs = np.unique(idxs)
+    out: dict = {
+        "preview": [_clean_number(arr[i]) for i in idxs],
+        "preview_x": [int(i) for i in idxs],
+    }
+    if labels is not None:
+        lab = np.asarray(labels, dtype=int).ravel()
+        if lab.size == n:
+            markers = np.where(lab != 0)[0]
+            if markers.size > 120:
+                step = max(1, markers.size // 120)
+                markers = markers[::step]
+            out["preview_markers"] = [int(i) for i in markers]
+    return out
+
+
 def _dataset_info(dataset_id: str) -> dict:
-    """Return lightweight shape metadata for a dataset without triggering downloads."""
+    """Return lightweight shape metadata + sparkline preview without triggering downloads."""
     ds = get_dataset(dataset_id)
     if ds is None:
         return {"status": "error", "error": f"Unknown dataset: {dataset_id}"}
@@ -415,7 +443,11 @@ def _dataset_info(dataset_id: str) -> dict:
         return info
     if source in {"synthetic", "custom"}:
         vals = ds.get("values") or ds.get("series") or []
+        labs = ds.get("labels")
         info["length"] = int(len(vals))
+        if labs is not None:
+            info["positives"] = int(sum(1 for v in labs if v))
+        info.update(_downsample_preview(vals, labs))
         return info
     if source in {"huggingface", "tsb_uad"}:
         return info
@@ -424,13 +456,16 @@ def _dataset_info(dataset_id: str) -> dict:
             from runners import _load_forecasting_series
 
             y = _load_forecasting_series(ds, [])
-            info["length"] = int(len(y))
+            vals = y.dropna().to_numpy(dtype=float)
+            info["length"] = int(len(vals))
+            info.update(_downsample_preview(vals))
         elif task in {"anomaly_detection", "segmentation"}:
             from runners import _load_anomaly_series_raw
 
             raw, y_true, _ = _load_anomaly_series_raw(ds, {}, [])
             info["length"] = int(len(raw))
             info["positives"] = int(y_true.sum())
+            info.update(_downsample_preview(raw.to_numpy(dtype=float), y_true))
         elif task in {"classification", "regression", "clustering"}:
             from runners import _load_panel_xy
 
@@ -449,12 +484,15 @@ def _dataset_info(dataset_id: str) -> dict:
             from course_runners import _load_transformation_series
 
             y, _ = _load_transformation_series(ds, [])
-            info["length"] = int(len(y))
+            vals = y.to_numpy(dtype=float)
+            info["length"] = int(len(vals))
+            info.update(_downsample_preview(vals))
         elif task == "pairwise_distance":
             from course_runners import _load_pairwise_dataset
 
             data = _load_pairwise_dataset(ds, [])
             info["length"] = int(len(data["x1"]))
+            info.update(_downsample_preview(data["x1"]))
         elif task == "causal":
             from domain_runners import _load_causal_dataset
 

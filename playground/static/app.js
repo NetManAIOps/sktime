@@ -57,6 +57,9 @@ const state = {
   lastRunId: null,
   datasetInfo: null,
   datasetInfoCache: {},
+  chartDisplayStart: 0,
+  splitDirty: false,
+  dragActive: null,
   view: { start: 0, length: 0 },
   viewKey: null,
   extraParamOverrides: {},
@@ -248,6 +251,11 @@ function bindEvents() {
       if (id !== "datasetSelect" && id !== "preprocessorSelect") {
         renderParams();
       }
+      if (id === "taskSelect" || id === "datasetSelect") {
+        state.chartDisplayStart = 0;
+        state.splitDirty = false;
+        updateApplyButton();
+      }
       if (id === "taskSelect" || id === "datasetSelect" || id === "sourceSelect") {
         fetchDatasetInfo(el("datasetSelect").value);
       }
@@ -273,20 +281,43 @@ function bindEvents() {
   ["params", "sliceParams", "splitParams", "evalParams"].forEach((id) => {
     const container = el(id);
     if (!container) return;
-    container.addEventListener("input", () => {
+    const onFieldChange = (ev) => {
+      if (id === "sliceParams" || id === "splitParams") {
+        state.splitDirty = Boolean(state.result);
+      }
+      if (ev.target?.dataset?.eval === "context_window") {
+        const g = getSplitStudioGeometry();
+        const cw = Number(ev.target.value || 0);
+        if (g.mode === "series") {
+          state.chartDisplayStart = cw > 0 ? Math.max(0, g.splitIdx - cw - g.sliceStart) : 0;
+        }
+        updateDataConfigSummary();
+        applyLiveChartDisplayStart();
+        renderPipeline();
+        scheduleCodePreview();
+        return;
+      }
       updateDataConfigSummary();
       renderPipeline();
       scheduleCodePreview();
-    });
-    container.addEventListener("change", () => {
-      updateDataConfigSummary();
-      renderPipeline();
-      scheduleCodePreview();
-    });
+    };
+    container.addEventListener("input", onFieldChange);
+    container.addEventListener("change", onFieldChange);
   });
   el("slicePresets")?.addEventListener("click", onSlicePresetClick);
   el("splitPresets")?.addEventListener("click", onSplitPresetClick);
   el("resetDataConfigButton")?.addEventListener("click", resetDataConfig);
+  el("studioQuickPresets")?.addEventListener("click", onStudioQuickPresetClick);
+  el("studioResetSplitBtn")?.addEventListener("click", resetDataConfig);
+  el("studioApplyRunBtn")?.addEventListener("click", () => {
+    state.splitDirty = false;
+    updateApplyButton();
+    runExperiment();
+  });
+  el("chartStartInput")?.addEventListener("input", onChartStartInput);
+  el("viewStartFullBtn")?.addEventListener("click", () => setChartViewStartMode("full"));
+  el("viewStartFocusBtn")?.addEventListener("click", () => setChartViewStartMode("focus"));
+  bindSplitStudioDragHandles();
   el("metricsSelect").addEventListener("change", () => scheduleCodePreview());
 
   el("runButton").addEventListener("click", runExperiment);
@@ -353,19 +384,24 @@ function bindEvents() {
 
   el("viewStart").addEventListener("input", () => {
     state.view.start = Number(el("viewStart").value);
+    syncViewStartFromMainChart();
     renderChart();
+    renderSplitStudio();
   });
   el("viewLength").addEventListener("input", () => {
     const total = state.result?.series?.points?.length || 1;
     state.view.length = Math.max(1, Math.min(Number(el("viewLength").value) || 1, total));
     state.view.start = Math.min(state.view.start, total - state.view.length);
+    syncViewStartFromMainChart();
     renderChart();
+    renderSplitStudio();
   });
 
   let resizeTimer;
   window.addEventListener("resize", () => {
     clearTimeout(resizeTimer);
     resizeTimer = setTimeout(() => {
+      renderSplitStudio();
       if (state.result) renderChart();
     }, 120);
   });
@@ -972,6 +1008,7 @@ function onSlicePresetClick(event) {
   } else if (preset.startsWith("cap:")) {
     setEvalInput("max_samples", preset.split(":")[1]);
   }
+  state.splitDirty = Boolean(state.result);
   updateDataConfigSummary();
   renderPipeline();
   scheduleCodePreview();
@@ -1003,6 +1040,7 @@ function onSplitPresetClick(event) {
   } else if (preset === "ad:50/50" || preset === "ad:70/30") {
     setEvalInput("train_fraction", preset === "ad:50/50" ? 0.5 : 0.7);
   }
+  state.splitDirty = Boolean(state.result);
   updateDataConfigSummary();
   renderPipeline();
   scheduleCodePreview();
@@ -1012,9 +1050,13 @@ function resetDataConfig() {
   document.querySelectorAll("#sliceParams [data-eval], #splitParams [data-eval]").forEach((inp) => {
     inp.value = inp.dataset.default ?? "";
   });
+  setEvalInput("context_window", 0);
+  state.chartDisplayStart = 0;
   state.chain = [];
+  state.splitDirty = Boolean(state.result);
   renderChain();
   updateDataConfigSummary();
+  applyLiveChartDisplayStart();
   renderPipeline();
   scheduleCodePreview();
 }
@@ -1140,6 +1182,828 @@ function updateDataConfigSummary() {
     preview.textContent = previewText;
     preview.hidden = !previewText;
   }
+  renderSplitStudio();
+}
+
+// ---------------------------------------------------------------------------
+// Prominent Interactive Draggable Data Range & Train/Test Split Studio Bar
+// ---------------------------------------------------------------------------
+
+function updateApplyButton() {
+  const btn = el("studioApplyRunBtn");
+  if (!btn) return;
+  btn.hidden = !state.splitDirty;
+}
+
+function getSplitStudioGeometry() {
+  const task = el("taskSelect")?.value || "forecasting";
+  const info = state.datasetInfo;
+  const isPanel = task === "classification" || task === "regression" || task === "clustering";
+  const isSeries =
+    task === "forecasting" ||
+    task === "anomaly_detection" ||
+    task === "segmentation" ||
+    task === "transformation" ||
+    task === "pairwise_distance";
+
+  const ev = collectEvalParams();
+  if (isPanel) {
+    const officialTrain = info?.train_instances ?? 80;
+    const officialTest = info?.test_instances ?? 20;
+    const total = info?.total_instances ?? officialTrain + officialTest;
+    const isCustom = ev.split_mode === "custom" || ev.test_fraction !== undefined;
+    const fitAll = task === "clustering" && ev.fit_on === "all";
+    const cappedTotal = ev.max_samples ? Math.min(total, ev.max_samples) : total;
+    let trainCount = officialTrain;
+    let testCount = officialTest;
+    let trainRatio = total > 0 ? officialTrain / total : 0.8;
+    if (fitAll) {
+      trainCount = cappedTotal;
+      testCount = 0;
+      trainRatio = 1.0;
+    } else if (isCustom) {
+      const tf = ev.test_fraction ?? 0.2;
+      trainRatio = Math.max(0.05, Math.min(0.95, 1 - tf));
+      testCount = Math.max(1, Math.round(cappedTotal * tf));
+      trainCount = Math.max(1, cappedTotal - testCount);
+    } else if (ev.max_samples && total > ev.max_samples) {
+      trainCount = Math.max(2, Math.round(cappedTotal * trainRatio));
+      testCount = Math.max(1, cappedTotal - trainCount);
+    }
+    return {
+      mode: "panel",
+      task,
+      total: cappedTotal,
+      officialTotal: total,
+      trainCount,
+      testCount,
+      trainRatio,
+      isCustom,
+      fitAll,
+    };
+  }
+
+  if (!isSeries) {
+    return { mode: "hidden", task };
+  }
+
+  // Fallback length for uncached online HF datasets until first run provides actual points
+  const runOrig =
+    state.result?.dataset?.id === el("datasetSelect")?.value
+      ? state.result?.data_summary?.original_length || state.result?.series?.meta?.total
+      : null;
+  const total = info?.length || runOrig || 100;
+  const isNormalized = !(info?.length || runOrig);
+
+  const rawS = ev.slice_start;
+  const rawE = ev.slice_end;
+  const sliceStart =
+    rawS === undefined
+      ? 0
+      : rawS < 0
+      ? Math.max(0, total + rawS)
+      : Math.min(Math.max(0, total - 4), rawS);
+  const sliceEnd =
+    rawE === undefined
+      ? total
+      : rawE < 0
+      ? Math.max(sliceStart + 4, total + rawE)
+      : Math.min(total, Math.max(sliceStart + 4, rawE));
+  const activeLen = Math.max(4, sliceEnd - sliceStart);
+
+  const hasSplit = task === "forecasting" || task === "anomaly_detection";
+  let splitIdx = sliceEnd;
+  let splitModeLabel = "Full";
+
+  if (task === "forecasting") {
+    if (ev.test_start_fraction !== undefined) {
+      const ts = Math.max(2, Math.min(activeLen - 1, Math.round(activeLen * ev.test_start_fraction)));
+      splitIdx = sliceStart + ts;
+      splitModeLabel = "Region";
+    } else if (ev.test_fraction !== undefined) {
+      const te = Math.max(1, Math.min(activeLen - 2, Math.round(activeLen * ev.test_fraction)));
+      splitIdx = sliceEnd - te;
+      splitModeLabel = `${Math.round((1 - ev.test_fraction) * 100)}/${Math.round(ev.test_fraction * 100)}`;
+    } else if (ev.train_fraction !== undefined) {
+      const tr = Math.max(2, Math.min(activeLen - 1, Math.round(activeLen * ev.train_fraction)));
+      splitIdx = sliceStart + tr;
+      splitModeLabel = `${Math.round(ev.train_fraction * 100)}/${Math.round((1 - ev.train_fraction) * 100)}`;
+    } else {
+      const hInput = Number(document.querySelector('[data-eval="horizon"]')?.value || 12);
+      const effH = activeLen <= hInput + 1 ? Math.max(1, Math.floor(activeLen / 4)) : Math.max(1, hInput);
+      splitIdx = Math.max(sliceStart + 2, sliceEnd - effH);
+      splitModeLabel = `h=${sliceEnd - splitIdx}`;
+    }
+  } else if (task === "anomaly_detection") {
+    if (ev.train_fraction !== undefined && ev.train_fraction < 1) {
+      const tr = Math.max(4, Math.min(activeLen - 2, Math.round(activeLen * ev.train_fraction)));
+      splitIdx = sliceStart + tr;
+      splitModeLabel = `fit ${Math.round(ev.train_fraction * 100)}%`;
+    } else {
+      splitIdx = sliceEnd;
+      splitModeLabel = "Full unsupervised";
+    }
+  }
+
+  // Resolve chart display start index inside [sliceStart, maxView]
+  const maxViewIdx =
+    task === "forecasting"
+      ? Math.max(sliceStart, splitIdx - 1)
+      : Math.max(sliceStart, sliceEnd - Math.min(10, Math.floor(activeLen / 4)));
+  let viewIdx = sliceStart;
+  if (task === "forecasting") {
+    const cwRaw = document.querySelector('[data-eval="context_window"]')?.value;
+    const cw = cwRaw !== undefined && cwRaw !== "" ? Number(cwRaw) : 0;
+    if (cw > 0) {
+      viewIdx = Math.max(sliceStart, Math.min(maxViewIdx, splitIdx - cw));
+    } else {
+      viewIdx = sliceStart + Math.max(0, Math.min(maxViewIdx - sliceStart, state.chartDisplayStart || 0));
+    }
+  } else {
+    viewIdx = sliceStart + Math.max(0, Math.min(maxViewIdx - sliceStart, state.chartDisplayStart || 0));
+  }
+
+  return {
+    mode: "series",
+    task,
+    total,
+    isNormalized,
+    sliceStart,
+    sliceEnd,
+    activeLen,
+    hasSplit,
+    splitIdx,
+    trainLen: Math.max(0, splitIdx - sliceStart),
+    testLen: Math.max(0, sliceEnd - splitIdx),
+    viewIdx,
+    maxViewIdx,
+    splitModeLabel,
+  };
+}
+
+function renderSplitStudio() {
+  const card = el("splitStudioCard");
+  if (!card) return;
+  const g = getSplitStudioGeometry();
+  if (g.mode === "hidden") {
+    card.hidden = true;
+    return;
+  }
+  card.hidden = false;
+
+  const seriesWrap = el("seriesTimelineWrap");
+  const panelWrap = el("panelSplitWrap");
+  const viewControls = el("viewStartControls");
+  const legend = el("splitLegend");
+  const presets = el("studioQuickPresets");
+
+  if (g.mode === "panel") {
+    if (seriesWrap) seriesWrap.hidden = true;
+    if (panelWrap) panelWrap.hidden = false;
+    if (viewControls) viewControls.hidden = true;
+
+    if (legend) {
+      legend.innerHTML =
+        `<span class="legend-chip"><span class="legend-swatch train"></span>Train</span>` +
+        `<span class="legend-chip"><span class="legend-swatch test"></span>Test</span>`;
+    }
+    if (presets) {
+      presets.innerHTML = [
+        `<button type="button" class="chip-btn${!g.isCustom && !g.fitAll ? " active" : ""}" data-studio-preset="panel:official">Official</button>`,
+        `<button type="button" class="chip-btn${g.isCustom && Math.round(g.trainRatio * 100) === 80 ? " active" : ""}" data-studio-preset="panel:80/20">80 / 20</button>`,
+        `<button type="button" class="chip-btn${g.isCustom && Math.round(g.trainRatio * 100) === 70 ? " active" : ""}" data-studio-preset="panel:70/30">70 / 30</button>`,
+        `<button type="button" class="chip-btn${g.isCustom && Math.round(g.trainRatio * 100) === 60 ? " active" : ""}" data-studio-preset="panel:60/40">60 / 40</button>`,
+      ].join("");
+    }
+    const pctTrain = Math.round(g.trainRatio * 100);
+    const pctTest = 100 - pctTrain;
+    const trEl = el("panelSplitTrain");
+    const teEl = el("panelSplitTest");
+    const handle = el("handlePanelSplit");
+    if (trEl) {
+      trEl.style.width = `${pctTrain}%`;
+      trEl.textContent = g.fitAll
+        ? `All ${g.trainCount} series (unsupervised)`
+        : `Train · ${g.trainCount} (${pctTrain}%)`;
+    }
+    if (teEl) {
+      teEl.hidden = g.fitAll;
+      teEl.textContent = `Test · ${g.testCount} (${pctTest}%)`;
+    }
+    if (handle) {
+      handle.hidden = g.fitAll;
+      handle.style.left = `${pctTrain}%`;
+    }
+    if (el("splitReadout")) {
+      el("splitReadout").innerHTML = g.fitAll
+        ? `<span><strong>Cluster all ${g.trainCount} series</strong> (fit_on=all)</span>`
+        : `<span>Mode: <strong>${g.isCustom ? "Custom split" : "Official split"}</strong></span>` +
+          `<span>· Train <strong>${g.trainCount}</strong> (${pctTrain}%)</span>` +
+          `<span>· Test <strong>${g.testCount}</strong> (${pctTest}%)</span>`;
+    }
+    updateApplyButton();
+    return;
+  }
+
+  // Mode A: Series waveform timeline
+  const supportsViewStart = g.task !== "pairwise_distance";
+  if (seriesWrap) seriesWrap.hidden = false;
+  if (panelWrap) panelWrap.hidden = true;
+  if (viewControls) viewControls.hidden = !supportsViewStart;
+
+  if (legend) {
+    const items = [`<span class="legend-chip"><span class="legend-swatch excluded"></span>Excluded</span>`];
+    if (g.task === "forecasting") {
+      items.push(`<span class="legend-chip"><span class="legend-swatch train"></span>Train</span>`);
+      items.push(`<span class="legend-chip"><span class="legend-swatch test"></span>Test / Forecast</span>`);
+    } else if (g.task === "anomaly_detection") {
+      items.push(`<span class="legend-chip"><span class="legend-swatch train"></span>Fit</span>`);
+      items.push(`<span class="legend-chip"><span class="legend-swatch test"></span>Score / Eval</span>`);
+    } else {
+      items.push(`<span class="legend-chip"><span class="legend-swatch train"></span>Active slice</span>`);
+    }
+    if (supportsViewStart) {
+      items.push(`<span class="legend-chip"><span class="legend-swatch view"></span>Curve display start</span>`);
+    }
+    legend.innerHTML = items.join("");
+  }
+
+  if (presets) {
+    if (g.task === "forecasting") {
+      presets.innerHTML = [
+        `<button type="button" class="chip-btn" data-studio-preset="fc:h12">h=12</button>`,
+        `<button type="button" class="chip-btn" data-studio-preset="fc:h24">h=24</button>`,
+        `<button type="button" class="chip-btn" data-studio-preset="fc:80/20">80 / 20</button>`,
+        `<button type="button" class="chip-btn" data-studio-preset="fc:70/30">70 / 30</button>`,
+        `<button type="button" class="chip-btn" data-studio-preset="slice:last50">Last 50%</button>`,
+      ].join("");
+    } else if (g.task === "anomaly_detection") {
+      presets.innerHTML = [
+        `<button type="button" class="chip-btn" data-studio-preset="ad:full">Full series</button>`,
+        `<button type="button" class="chip-btn" data-studio-preset="ad:50/50">50 / 50</button>`,
+        `<button type="button" class="chip-btn" data-studio-preset="ad:70/30">70 / 30</button>`,
+        `<button type="button" class="chip-btn" data-studio-preset="slice:last50">Last 50%</button>`,
+      ].join("");
+    } else {
+      presets.innerHTML = [
+        `<button type="button" class="chip-btn" data-studio-preset="slice:full">Full</button>`,
+        `<button type="button" class="chip-btn" data-studio-preset="slice:first50">First 50%</button>`,
+        `<button type="button" class="chip-btn" data-studio-preset="slice:last50">Last 50%</button>`,
+      ].join("");
+    }
+  }
+
+  const pct = (idx) => `${Math.max(0, Math.min(100, (idx / Math.max(1, g.total)) * 100))}%`;
+  const hStart = el("handleSliceStart");
+  const hEnd = el("handleSliceEnd");
+  const hSplit = el("handleSplit");
+  const hView = el("handleViewStart");
+
+  if (hStart) {
+    hStart.style.left = pct(g.sliceStart);
+    if (el("tagSliceStart")) el("tagSliceStart").textContent = g.isNormalized ? `${g.sliceStart}%` : String(g.sliceStart);
+  }
+  if (hEnd) {
+    hEnd.style.left = pct(g.sliceEnd);
+    if (el("tagSliceEnd")) el("tagSliceEnd").textContent = g.isNormalized ? `${g.sliceEnd}%` : String(g.sliceEnd);
+  }
+  if (hSplit) {
+    hSplit.hidden = !g.hasSplit;
+    if (g.hasSplit) {
+      hSplit.style.left = pct(g.splitIdx);
+    }
+  }
+  if (hView) {
+    hView.hidden = !supportsViewStart;
+    if (supportsViewStart) {
+      hView.style.left = pct(g.viewIdx);
+      if (el("tagViewStart")) {
+        el("tagViewStart").textContent = g.viewIdx <= g.sliceStart ? "VIEW 0" : `VIEW ${g.viewIdx}`;
+      }
+    }
+  }
+
+  // Update inline Curve starts at input
+  const startInp = el("chartStartInput");
+  if (startInp && document.activeElement !== startInp) {
+    startInp.min = g.sliceStart;
+    startInp.max = g.maxViewIdx;
+    startInp.value = g.viewIdx;
+  }
+  if (el("viewStartFocusBtn")) {
+    el("viewStartFocusBtn").hidden = g.task !== "forecasting";
+  }
+
+  // Draw sparkline canvas
+  drawSplitSparkline(g);
+
+  // Update readout line
+  if (el("splitReadout")) {
+    const unit = g.isNormalized ? "%" : " pts";
+    const sliceText = `Slice <strong>[${g.sliceStart} : ${g.sliceEnd}]</strong> (${g.activeLen}${unit})`;
+    let splitText = "";
+    if (g.task === "forecasting") {
+      const trPct = Math.round((g.trainLen / Math.max(1, g.activeLen)) * 100);
+      const tePct = 100 - trPct;
+      splitText =
+        ` · Train <strong>${g.trainLen}</strong> (${trPct}%)` +
+        ` · Test <strong>${g.testLen}</strong> (${tePct}%)`;
+    } else if (g.task === "anomaly_detection") {
+      if (g.testLen > 0) {
+        const trPct = Math.round((g.trainLen / Math.max(1, g.activeLen)) * 100);
+        splitText = ` · Fit <strong>${g.trainLen}</strong> (${trPct}%) · Score <strong>${g.testLen}</strong> (${100 - trPct}%)`;
+      } else {
+        splitText = ` · <strong>Full unsupervised</strong> (drag ⇄ left for train/test split)`;
+      }
+    }
+    const viewNote = !supportsViewStart
+      ? ""
+      : g.viewIdx > g.sliceStart
+      ? ` · Showing from <strong>idx ${g.viewIdx}</strong>`
+      : ` · Showing <strong>full slice</strong>`;
+    el("splitReadout").innerHTML = `${sliceText}${splitText}${viewNote}`;
+  }
+  updateApplyButton();
+}
+
+function drawSplitSparkline(g) {
+  const canvas = el("splitSparkline");
+  if (!canvas) return;
+  const dpr = window.devicePixelRatio || 1;
+  const cssW = Math.max(240, canvas.clientWidth || canvas.parentElement?.clientWidth || 720);
+  const cssH = 86;
+  canvas.width = Math.round(cssW * dpr);
+  canvas.height = Math.round(cssH * dpr);
+  const ctx = canvas.getContext("2d");
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+  const toX = (idx) => (idx / Math.max(1, g.total)) * cssW;
+  const xStart = toX(g.sliceStart);
+  const xEnd = toX(g.sliceEnd);
+  const xSplit = toX(g.splitIdx);
+  const xView = toX(g.viewIdx);
+
+  // Base background
+  ctx.fillStyle = "#fbfbfa";
+  ctx.fillRect(0, 0, cssW, cssH);
+
+  // Excluded left/right regions (subtle hatched gray)
+  ctx.fillStyle = "#efefef";
+  if (xStart > 0) ctx.fillRect(0, 0, xStart, cssH);
+  if (xEnd < cssW) ctx.fillRect(xEnd, 0, cssW - xEnd, cssH);
+
+  // Active regions: Train (blue) + Test (emerald)
+  if (g.hasSplit && g.testLen > 0) {
+    ctx.fillStyle = "rgba(37, 99, 235, 0.11)";
+    ctx.fillRect(xStart, 0, Math.max(0, xSplit - xStart), cssH);
+    ctx.fillStyle = "rgba(16, 163, 127, 0.14)";
+    ctx.fillRect(xSplit, 0, Math.max(0, xEnd - xSplit), cssH);
+  } else {
+    ctx.fillStyle = "rgba(37, 99, 235, 0.09)";
+    ctx.fillRect(xStart, 0, Math.max(0, xEnd - xStart), cssH);
+  }
+
+  // Subtle highlight showing curve display window [viewIdx .. sliceEnd]
+  if (xView > xStart + 1) {
+    ctx.fillStyle = "rgba(255, 255, 255, 0.45)";
+    ctx.fillRect(xStart, 0, xView - xStart, cssH);
+  }
+
+  // Get preview waveform (from /api/dataset/info or fallback to latest run's points)
+  let vals = state.datasetInfo?.preview;
+  let xs = state.datasetInfo?.preview_x;
+  const markers = state.datasetInfo?.preview_markers || [];
+  if ((!vals || vals.length < 2) && state.result?.dataset?.id === el("datasetSelect")?.value) {
+    const pts = state.result?.series?.points || [];
+    if (pts.length >= 2) {
+      const stride = Math.max(1, Math.floor(pts.length / 240));
+      vals = [];
+      xs = [];
+      for (let i = 0; i < pts.length; i += stride) {
+        const v = pts[i].actual ?? pts[i].value;
+        if (typeof v === "number") {
+          vals.push(v);
+          xs.push(i);
+        }
+      }
+    }
+  }
+
+  if (vals && vals.length >= 2) {
+    const finite = vals.filter((v) => typeof v === "number" && Number.isFinite(v));
+    const mn = finite.length ? Math.min(...finite) : 0;
+    const mx = finite.length ? Math.max(...finite) : 1;
+    const span = mx - mn || 1;
+    const padY = 12;
+    const drawH = cssH - padY * 2;
+    const toY = (v) => padY + drawH - ((v - mn) / span) * drawH;
+
+    // Draw muted full waveform first
+    ctx.beginPath();
+    ctx.strokeStyle = "#bdbdbd";
+    ctx.lineWidth = 1.25;
+    vals.forEach((v, i) => {
+      if (typeof v !== "number") return;
+      const px = toX(xs ? xs[i] : (i / (vals.length - 1)) * g.total);
+      const py = toY(v);
+      if (i === 0) ctx.moveTo(px, py);
+      else ctx.lineTo(px, py);
+    });
+    ctx.stroke();
+
+    // Draw active slice waveform clipped to [xStart, xEnd]
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(xStart, 0, Math.max(0, xEnd - xStart), cssH);
+    ctx.clip();
+    ctx.beginPath();
+    ctx.strokeStyle = "#0d0d0d";
+    ctx.lineWidth = 1.55;
+    vals.forEach((v, i) => {
+      if (typeof v !== "number") return;
+      const px = toX(xs ? xs[i] : (i / (vals.length - 1)) * g.total);
+      const py = toY(v);
+      if (i === 0) ctx.moveTo(px, py);
+      else ctx.lineTo(px, py);
+    });
+    ctx.stroke();
+    ctx.restore();
+
+    // Draw anomaly / change-point markers on sparkline
+    if (markers.length) {
+      markers.forEach((mIdx) => {
+        const mxPos = toX(mIdx);
+        if (g.task === "segmentation") {
+          ctx.strokeStyle = "rgba(220, 38, 38, 0.55)";
+          ctx.lineWidth = 1.2;
+          ctx.beginPath();
+          ctx.moveTo(mxPos, 6);
+          ctx.lineTo(mxPos, cssH - 6);
+          ctx.stroke();
+        } else {
+          ctx.fillStyle = "rgba(220, 38, 38, 0.72)";
+          ctx.beginPath();
+          ctx.arc(mxPos, cssH - 9, 2.3, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      });
+    }
+  } else {
+    ctx.fillStyle = "#8e8e93";
+    ctx.font = '11px ui-monospace, "SF Mono", Menlo, monospace';
+    ctx.fillText(
+      g.isNormalized
+        ? "Online series — drag handles by percentage (waveform renders after first run)"
+        : "Drag handles to configure data slice, train/test split, and chart display start",
+      14,
+      cssH / 2 + 4
+    );
+  }
+
+  // Inline subtle zone labels
+  ctx.font = '600 10px ui-monospace, "SF Mono", Menlo, monospace';
+  if (g.hasSplit && g.testLen > 0) {
+    if (xSplit - xStart > 64) {
+      ctx.fillStyle = "#1d4ed8";
+      ctx.fillText(g.task === "forecasting" ? "TRAIN" : "FIT", xStart + 8, 15);
+    }
+    if (xEnd - xSplit > 54) {
+      ctx.fillStyle = "#0b7a5e";
+      ctx.fillText(g.task === "forecasting" ? "TEST" : "SCORE", xSplit + 8, 15);
+    }
+  } else if (xEnd - xStart > 80) {
+    ctx.fillStyle = "#1d4ed8";
+    ctx.fillText("ACTIVE SLICE", xStart + 8, 15);
+  }
+}
+
+function bindSplitStudioDragHandles() {
+  const handles = [
+    el("handleSliceStart"),
+    el("handleSliceEnd"),
+    el("handleSplit"),
+    el("handleViewStart"),
+    el("handlePanelSplit"),
+  ].filter(Boolean);
+
+  handles.forEach((handle) => {
+    handle.addEventListener("pointerdown", (ev) => {
+      ev.preventDefault();
+      const kind = handle.dataset.handle;
+      state.dragActive = { kind, handle, pointerId: ev.pointerId };
+      handle.classList.add("dragging");
+      try {
+        handle.setPointerCapture(ev.pointerId);
+      } catch (_err) {
+        // Fallback when synthetic events are dispatched
+      }
+      onSplitPointerMove(ev);
+    });
+    handle.addEventListener("pointermove", (ev) => {
+      if (!state.dragActive || state.dragActive.handle !== handle) return;
+      onSplitPointerMove(ev);
+    });
+    const finish = (ev) => {
+      if (!state.dragActive || state.dragActive.handle !== handle) return;
+      handle.classList.remove("dragging");
+      try {
+        handle.releasePointerCapture(ev.pointerId);
+      } catch (_err) {
+        // ignore
+      }
+      const kind = state.dragActive.kind;
+      state.dragActive = null;
+      if (el("dragTooltip")) el("dragTooltip").hidden = true;
+      if (el("panelDragTooltip")) el("panelDragTooltip").hidden = true;
+      if (kind !== "viewStart") {
+        scheduleCodePreview(true);
+      }
+    };
+    handle.addEventListener("pointerup", finish);
+    handle.addEventListener("pointercancel", finish);
+    handle.addEventListener("keydown", (ev) => {
+      if (ev.key !== "ArrowLeft" && ev.key !== "ArrowRight") return;
+      ev.preventDefault();
+      const kind = handle.dataset.handle;
+      const g = getSplitStudioGeometry();
+      const dir = ev.key === "ArrowRight" ? 1 : -1;
+      const step = ev.shiftKey ? 10 : 1;
+      if (kind === "panelSplit" && g.mode === "panel") {
+        const nextTrainPct = Math.max(20, Math.min(95, Math.round(g.trainRatio * 100) + dir * (ev.shiftKey ? 5 : 1)));
+        setEvalInput("split_mode", "custom");
+        setEvalInput("test_fraction", Number(((100 - nextTrainPct) / 100).toFixed(2)));
+        state.splitDirty = true;
+        updateDataConfigSummary();
+        renderPipeline();
+        scheduleCodePreview();
+        return;
+      }
+      if (g.mode !== "series") return;
+      const delta = dir * Math.max(1, Math.round((g.total / 100) * step));
+      if (kind === "sliceStart") {
+        const maxStart = Math.min(g.sliceEnd - 6, g.hasSplit && g.testLen > 0 ? g.splitIdx - 2 : g.sliceEnd - 6);
+        const nextStart = Math.max(0, Math.min(Math.max(0, maxStart), g.sliceStart + delta));
+        setEvalInput("slice_start", nextStart === 0 ? "" : nextStart);
+        state.chartDisplayStart = Math.max(0, Math.min(state.chartDisplayStart || 0, Math.max(0, g.sliceEnd - nextStart - 4)));
+        state.splitDirty = true;
+        updateDataConfigSummary();
+        renderPipeline();
+        scheduleCodePreview();
+      } else if (kind === "sliceEnd") {
+        const minEnd = Math.max(g.sliceStart + 6, g.hasSplit && g.testLen > 0 ? g.splitIdx + 1 : g.sliceStart + 6);
+        const nextEnd = Math.max(Math.min(g.total, minEnd), Math.min(g.total, g.sliceEnd + delta));
+        setEvalInput("slice_end", nextEnd >= g.total ? "" : nextEnd);
+        state.chartDisplayStart = Math.max(0, Math.min(state.chartDisplayStart || 0, Math.max(0, nextEnd - g.sliceStart - 4)));
+        state.splitDirty = true;
+        updateDataConfigSummary();
+        renderPipeline();
+        scheduleCodePreview();
+      } else if (kind === "split" && g.task === "forecasting") {
+        const nextSplit = Math.max(g.sliceStart + 2, Math.min(g.sliceEnd - 1, g.splitIdx + delta));
+        setEvalInput("horizon", g.sliceEnd - nextSplit);
+        setEvalInput("test_fraction", "");
+        setEvalInput("train_fraction", "");
+        setEvalInput("test_start_fraction", "");
+        setEvalInput("test_end_fraction", "");
+        state.splitDirty = true;
+        updateDataConfigSummary();
+        renderPipeline();
+        scheduleCodePreview();
+      } else if (kind === "split" && g.task === "anomaly_detection") {
+        const nextSplit = Math.max(g.sliceStart + 4, Math.min(g.sliceEnd, g.splitIdx + delta));
+        setEvalInput("train_fraction", nextSplit >= g.sliceEnd ? "" : Number(((nextSplit - g.sliceStart) / Math.max(1, g.activeLen)).toFixed(2)));
+        state.splitDirty = true;
+        updateDataConfigSummary();
+        renderPipeline();
+        scheduleCodePreview();
+      } else if (kind === "viewStart") {
+        applyViewStartIndex(g.viewIdx + delta, g);
+      }
+    });
+  });
+}
+
+function onSplitPointerMove(ev) {
+  if (!state.dragActive) return;
+  const kind = state.dragActive.kind;
+  const g = getSplitStudioGeometry();
+
+  if (kind === "panelSplit") {
+    const track = el("panelSplitTrack");
+    if (!track) return;
+    const rect = track.getBoundingClientRect();
+    const frac = Math.max(0.2, Math.min(0.95, (ev.clientX - rect.left) / Math.max(1, rect.width)));
+    const trainPct = Math.round(frac * 100);
+    const testFrac = Number(((100 - trainPct) / 100).toFixed(2));
+    setEvalInput("split_mode", "custom");
+    setEvalInput("test_fraction", testFrac);
+    state.splitDirty = true;
+    updateDataConfigSummary();
+    renderPipeline();
+    const tip = el("panelDragTooltip");
+    if (tip) {
+      const updated = getSplitStudioGeometry();
+      tip.hidden = false;
+      tip.style.left = `${trainPct}%`;
+      tip.textContent = `Train ${updated.trainCount} (${trainPct}%) / Test ${updated.testCount} (${100 - trainPct}%)`;
+    }
+    return;
+  }
+
+  const stage = el("splitTimelineStage");
+  if (!stage || g.mode !== "series") return;
+  const rect = stage.getBoundingClientRect();
+  const frac = Math.max(0, Math.min(1, (ev.clientX - rect.left) / Math.max(1, rect.width)));
+  const idx = Math.round(frac * g.total);
+  const tip = el("dragTooltip");
+
+  if (kind === "sliceStart") {
+    const maxStart = Math.min(g.sliceEnd - 6, g.hasSplit && g.testLen > 0 ? g.splitIdx - 2 : g.sliceEnd - 6);
+    const nextStart = Math.max(0, Math.min(Math.max(0, maxStart), idx));
+    setEvalInput("slice_start", nextStart === 0 ? "" : nextStart);
+    state.chartDisplayStart = Math.max(0, Math.min(state.chartDisplayStart || 0, Math.max(0, g.sliceEnd - nextStart - 4)));
+    state.splitDirty = true;
+    updateDataConfigSummary();
+    renderPipeline();
+    if (tip) {
+      tip.hidden = false;
+      tip.style.left = `${(nextStart / Math.max(1, g.total)) * 100}%`;
+      tip.textContent = `Slice Start: ${nextStart}`;
+    }
+  } else if (kind === "sliceEnd") {
+    const minEnd = Math.max(g.sliceStart + 6, g.hasSplit && g.testLen > 0 ? g.splitIdx + 1 : g.sliceStart + 6);
+    const nextEnd = Math.max(Math.min(g.total, minEnd), Math.min(g.total, idx));
+    setEvalInput("slice_end", nextEnd >= g.total ? "" : nextEnd);
+    state.chartDisplayStart = Math.max(0, Math.min(state.chartDisplayStart || 0, Math.max(0, nextEnd - g.sliceStart - 4)));
+    state.splitDirty = true;
+    updateDataConfigSummary();
+    renderPipeline();
+    if (tip) {
+      tip.hidden = false;
+      tip.style.left = `${(nextEnd / Math.max(1, g.total)) * 100}%`;
+      tip.textContent = `Slice End: ${nextEnd}`;
+    }
+  } else if (kind === "split") {
+    if (g.task === "forecasting") {
+      const nextSplit = Math.max(g.sliceStart + 2, Math.min(g.sliceEnd - 1, idx));
+      const newTestLen = g.sliceEnd - nextSplit;
+      const newTrainLen = nextSplit - g.sliceStart;
+      if (g.isNormalized) {
+        const tf = Number((newTestLen / Math.max(1, g.activeLen)).toFixed(2));
+        setEvalInput("test_fraction", Math.max(0.05, Math.min(0.8, tf)));
+        setEvalInput("train_fraction", "");
+      } else {
+        setEvalInput("horizon", newTestLen);
+        setEvalInput("test_fraction", "");
+        setEvalInput("train_fraction", "");
+        setEvalInput("test_start_fraction", "");
+        setEvalInput("test_end_fraction", "");
+      }
+      state.splitDirty = true;
+      updateDataConfigSummary();
+      renderPipeline();
+      if (tip) {
+        const pctTr = Math.round((newTrainLen / Math.max(1, g.activeLen)) * 100);
+        tip.hidden = false;
+        tip.style.left = `${(nextSplit / Math.max(1, g.total)) * 100}%`;
+        tip.textContent = `Train ${newTrainLen} (${pctTr}%) | Test ${newTestLen} (${100 - pctTr}%)`;
+      }
+    } else if (g.task === "anomaly_detection") {
+      const nextSplit = Math.max(g.sliceStart + 4, Math.min(g.sliceEnd, idx));
+      const snapFull = nextSplit >= g.sliceEnd - Math.max(2, Math.round(g.activeLen * 0.03));
+      if (snapFull) {
+        setEvalInput("train_fraction", "");
+      } else {
+        const trf = Number(((nextSplit - g.sliceStart) / Math.max(1, g.activeLen)).toFixed(2));
+        setEvalInput("train_fraction", Math.max(0.05, Math.min(0.95, trf)));
+      }
+      state.splitDirty = true;
+      updateDataConfigSummary();
+      renderPipeline();
+      if (tip) {
+        tip.hidden = false;
+        tip.style.left = `${((snapFull ? g.sliceEnd : nextSplit) / Math.max(1, g.total)) * 100}%`;
+        tip.textContent = snapFull
+          ? "Full series (100% unsupervised)"
+          : `Fit ${nextSplit - g.sliceStart} / Score ${g.sliceEnd - nextSplit}`;
+      }
+    }
+  } else if (kind === "viewStart") {
+    const nextView = Math.max(g.sliceStart, Math.min(g.maxViewIdx, idx));
+    applyViewStartIndex(nextView, g);
+    if (tip) {
+      tip.hidden = false;
+      tip.style.left = `${(nextView / Math.max(1, g.total)) * 100}%`;
+      tip.textContent =
+        nextView <= g.sliceStart
+          ? "Curve starts at beginning (Full)"
+          : `Curve starts at idx ${nextView}`;
+    }
+  }
+}
+
+function applyViewStartIndex(absIdx, gOverride = null) {
+  const g = gOverride || getSplitStudioGeometry();
+  if (g.mode !== "series") return;
+  const clamped = Math.max(g.sliceStart, Math.min(g.maxViewIdx, Math.round(absIdx)));
+  state.chartDisplayStart = Math.max(0, clamped - g.sliceStart);
+  if (g.task === "forecasting") {
+    if (clamped <= g.sliceStart) {
+      setEvalInput("context_window", 0);
+    } else {
+      setEvalInput("context_window", Math.max(1, g.splitIdx - clamped));
+    }
+  }
+  updateDataConfigSummary();
+  applyLiveChartDisplayStart();
+}
+
+function applyLiveChartDisplayStart() {
+  const series = state.result?.series;
+  if (!series) return;
+  const g = getSplitStudioGeometry();
+  const relStart = Math.max(0, state.chartDisplayStart || 0);
+  if (series.kind === "forecast" || series.kind === "anomaly" || series.kind === "regression") {
+    const totalPts = (series.points || []).length;
+    if (totalPts > 1) {
+      const start = Math.max(0, Math.min(totalPts - 2, relStart));
+      state.view = { start, length: Math.max(2, totalPts - start) };
+      state.viewKey = state.result.run_id;
+    }
+  }
+  renderChart();
+}
+
+function syncViewStartFromMainChart() {
+  const g = getSplitStudioGeometry();
+  if (g.mode !== "series") return;
+  state.chartDisplayStart = Math.max(0, state.view.start || 0);
+  if (g.task === "forecasting") {
+    const absIdx = g.sliceStart + state.chartDisplayStart;
+    setEvalInput("context_window", absIdx <= g.sliceStart ? 0 : Math.max(1, g.splitIdx - absIdx));
+  }
+}
+
+function onChartStartInput(ev) {
+  const val = Number(ev.target.value);
+  if (Number.isNaN(val)) return;
+  applyViewStartIndex(val);
+}
+
+function setChartViewStartMode(mode) {
+  const g = getSplitStudioGeometry();
+  if (g.mode !== "series") return;
+  if (mode === "full") {
+    applyViewStartIndex(g.sliceStart, g);
+  } else if (mode === "focus") {
+    const focusContext = Math.max(12, Math.min(g.trainLen, g.testLen * 2));
+    applyViewStartIndex(Math.max(g.sliceStart, g.splitIdx - focusContext), g);
+  }
+}
+
+function onStudioQuickPresetClick(event) {
+  const btn = event.target.closest("[data-studio-preset]");
+  if (!btn) return;
+  const preset = btn.dataset.studioPreset;
+  const g = getSplitStudioGeometry();
+  if (preset === "fc:h12" || preset === "fc:h24") {
+    setEvalInput("horizon", preset === "fc:h12" ? 12 : 24);
+    setEvalInput("test_fraction", "");
+    setEvalInput("train_fraction", "");
+    setEvalInput("test_start_fraction", "");
+    setEvalInput("test_end_fraction", "");
+  } else if (preset === "fc:80/20" || preset === "fc:70/30") {
+    setEvalInput("test_fraction", preset === "fc:80/20" ? 0.2 : 0.3);
+    setEvalInput("train_fraction", "");
+    setEvalInput("test_start_fraction", "");
+    setEvalInput("test_end_fraction", "");
+  } else if (preset === "ad:full") {
+    setEvalInput("train_fraction", "");
+  } else if (preset === "ad:50/50" || preset === "ad:70/30") {
+    setEvalInput("train_fraction", preset === "ad:50/50" ? 0.5 : 0.7);
+  } else if (preset === "panel:official") {
+    setEvalInput("split_mode", "official");
+    setEvalInput("test_fraction", "");
+  } else if (preset.startsWith("panel:")) {
+    const ratio = preset === "panel:80/20" ? 0.2 : preset === "panel:70/30" ? 0.3 : 0.4;
+    setEvalInput("split_mode", "custom");
+    setEvalInput("test_fraction", ratio);
+  } else if (preset === "slice:full") {
+    setEvalInput("slice_start", "");
+    setEvalInput("slice_end", "");
+  } else if (preset === "slice:first50") {
+    const half = Math.max(10, Math.floor(g.total / 2));
+    setEvalInput("slice_start", 0);
+    setEvalInput("slice_end", half);
+  } else if (preset === "slice:last50") {
+    const half = Math.max(10, Math.floor(g.total / 2));
+    setEvalInput("slice_start", g.total - half);
+    setEvalInput("slice_end", "");
+  }
+  state.splitDirty = true;
+  updateDataConfigSummary();
+  renderPipeline();
+  scheduleCodePreview(true);
 }
 
 function renderMetricOptions() {
@@ -2135,12 +2999,15 @@ function renderResult(result) {
   }
 
   el("runMeta").textContent = `${result.dataset.name} · ${result.algorithm.name} · ${result.duration_ms} ms`;
+  state.splitDirty = false;
+  updateApplyButton();
   renderMetrics(result.metrics);
   renderTable(result.tables);
   state.view = { start: 0, length: 0 };
   state.viewKey = null;
   updateCompareControls();
   renderComparisonTable();
+  renderSplitStudio();
   renderChart();
   updateEmptyOverlay();
   renderPipeline(result);
@@ -2351,15 +3218,21 @@ function ensureView(series) {
   if (series.kind === "forecast") {
     const rawCw = state.result.spec?.params?.context_window ?? meta.context_window;
     const cw = rawCw === undefined || rawCw === null || rawCw === "" ? 0 : Number(rawCw);
-    if (cw <= 0) {
-      start = 0;
-      length = total;
-    } else {
+    if (cw > 0) {
       const hz = meta.horizon || 1;
       length = Math.min(total, cw + hz);
       const testStart = meta.test_start ?? total;
       start = Math.max(0, Math.min(testStart - cw, total - length));
+    } else if (state.chartDisplayStart > 0 && state.chartDisplayStart < total - 2) {
+      start = state.chartDisplayStart;
+      length = total - start;
+    } else {
+      start = 0;
+      length = total;
     }
+  } else if (state.chartDisplayStart > 0 && state.chartDisplayStart < total - 2) {
+    start = state.chartDisplayStart;
+    length = total - start;
   } else {
     length = Math.min(total, 600);
     const firstHit = series.points.findIndex((p) => p.predicted_anomaly);
@@ -2404,13 +3277,41 @@ function drawForecastWindow(ctx, points, w, h) {
   const firstTest = points.findIndex((p) => p.split === "test");
   if (firstTest >= 0) {
     const x0 = pad + (firstTest / Math.max(points.length - 1, 1)) * (w - pad * 2);
-    ctx.fillStyle = "rgba(16, 163, 127, 0.07)";
-    ctx.fillRect(x0, pad, w - pad - x0, h - pad * 2);
+    ctx.fillStyle = "rgba(37, 99, 235, 0.04)";
+    ctx.fillRect(pad, pad, Math.max(0, x0 - pad), h - pad * 2);
+    ctx.fillStyle = "rgba(16, 163, 127, 0.09)";
+    ctx.fillRect(x0, pad, Math.max(0, w - pad - x0), h - pad * 2);
+    ctx.save();
+    ctx.strokeStyle = "#10a37f";
+    ctx.lineWidth = 1.4;
+    ctx.setLineDash([5, 4]);
+    ctx.beginPath();
+    ctx.moveTo(x0, pad);
+    ctx.lineTo(x0, h - pad);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.font = '600 10.5px ui-monospace, "SF Mono", Menlo, monospace';
+    if (x0 - pad > 55) {
+      ctx.fillStyle = "#1d4ed8";
+      ctx.fillText("Train", pad + 6, pad + 14);
+    }
+    if (w - pad - x0 > 46) {
+      ctx.fillStyle = "#0b7a5e";
+      ctx.fillText("Test", x0 + 6, pad + 14);
+    }
+    ctx.restore();
   }
   drawAxes(ctx, w, h, pad);
   drawLine(ctx, points, "actual", "#0d0d0d", min, max, w, h, pad);
   drawLine(ctx, points, "prediction", "#10a37f", min, max, w, h, pad);
-  drawLegend(ctx, [["actual", "#0d0d0d"], ["prediction", "#10a37f"], ["test region", "rgba(16,163,127,0.32)"]], w);
+  if (points.length) {
+    ctx.fillStyle = "#8e8e93";
+    ctx.font = '10.5px ui-monospace, "SF Mono", Menlo, monospace';
+    ctx.fillText(String(points[0].x ?? 0), pad, h - 12);
+    const endLbl = String(points[points.length - 1].x ?? points.length - 1);
+    ctx.fillText(endLbl, Math.max(pad + 60, w - pad - ctx.measureText(endLbl).width), h - 12);
+  }
+  drawLegend(ctx, [["actual", "#0d0d0d"], ["prediction", "#10a37f"], ["train", "rgba(37,99,235,0.28)"], ["test", "rgba(16,163,127,0.34)"]], w);
 }
 
 function drawForecastOverlay(ctx, baseSlice, runs, startIdx, w, h) {
@@ -2453,8 +3354,19 @@ function drawForecastOverlay(ctx, baseSlice, runs, startIdx, w, h) {
 
   if (firstTest >= 0) {
     const x0 = sidePad + (firstTest / Math.max(baseSlice.length - 1, 1)) * (w - sidePad * 2);
-    ctx.fillStyle = "rgba(16, 163, 127, 0.06)";
-    ctx.fillRect(x0, topPad, w - sidePad - x0, h - topPad - bottomPad);
+    ctx.fillStyle = "rgba(37, 99, 235, 0.035)";
+    ctx.fillRect(sidePad, topPad, Math.max(0, x0 - sidePad), h - topPad - bottomPad);
+    ctx.fillStyle = "rgba(16, 163, 127, 0.08)";
+    ctx.fillRect(x0, topPad, Math.max(0, w - sidePad - x0), h - topPad - bottomPad);
+    ctx.save();
+    ctx.strokeStyle = "#10a37f";
+    ctx.lineWidth = 1.3;
+    ctx.setLineDash([5, 4]);
+    ctx.beginPath();
+    ctx.moveTo(x0, topPad);
+    ctx.lineTo(x0, h - bottomPad);
+    ctx.stroke();
+    ctx.restore();
   }
 
   drawAxesBox(ctx, w, h, sidePad, topPad, bottomPad);
@@ -2475,6 +3387,13 @@ function drawForecastOverlay(ctx, baseSlice, runs, startIdx, w, h) {
       run.isCurrent ? 2.4 : 1.9
     );
   });
+  if (baseSlice.length) {
+    ctx.fillStyle = "#8e8e93";
+    ctx.font = '10.5px ui-monospace, "SF Mono", Menlo, monospace';
+    ctx.fillText(String(baseSlice[0].x ?? 0), sidePad, h - 10);
+    const endLbl = String(baseSlice[baseSlice.length - 1].x ?? baseSlice.length - 1);
+    ctx.fillText(endLbl, Math.max(sidePad + 60, w - sidePad - ctx.measureText(endLbl).width), h - 10);
+  }
 }
 
 function drawAnomalyWindow(ctx, points, w, h) {
@@ -2485,6 +3404,13 @@ function drawAnomalyWindow(ctx, points, w, h) {
   drawAxes(ctx, w, h, pad);
   drawLine(ctx, points, "value", "#0d0d0d", min, max, w, h, pad);
   drawAnomalies(ctx, points, min, max, w, h, pad);
+  if (points.length) {
+    ctx.fillStyle = "#8e8e93";
+    ctx.font = '10.5px ui-monospace, "SF Mono", Menlo, monospace';
+    ctx.fillText(String(points[0].x ?? 0), pad, h - 12);
+    const endLbl = String(points[points.length - 1].x ?? points.length - 1);
+    ctx.fillText(endLbl, Math.max(pad + 60, w - pad - ctx.measureText(endLbl).width), h - 12);
+  }
   drawLegend(ctx, [["signal", "#0d0d0d"], ["predicted anomaly", "#dc2626"], ["ground truth", "#10a37f"]], w);
 }
 
@@ -2915,6 +3841,7 @@ function drawChangePointChart(ctx, series, w, h) {
   const trueCps = (series.true_change_points || []).slice().sort((a, b) => a - b);
   const profile = series.profile || [];
   const total = series.meta?.total || points.length || 1;
+  const viewStart = Math.max(0, Math.min(state.chartDisplayStart || 0, Math.max(0, total - 4)));
   const hasProfile = profile.length > 1;
 
   const legendItems = [
@@ -2930,11 +3857,12 @@ function drawChangePointChart(ctx, series, w, h) {
   const topY = legendH + 10;
   const mainH = hasProfile ? Math.floor((h - topY - 28) * 0.62) : h - topY - 24;
 
-  const vals = points.map((p) => p.value).filter((v) => typeof v === "number");
+  const visiblePoints = points.filter((p) => p.x >= viewStart);
+  const vals = visiblePoints.map((p) => p.value).filter((v) => typeof v === "number");
   const mn = vals.length ? Math.min(...vals) : 0;
   const mx = vals.length ? Math.max(...vals) : 1;
   const span = mx - mn || 1;
-  const toX = (xVal) => padL + (xVal / Math.max(total - 1, 1)) * pw;
+  const toX = (xVal) => padL + ((xVal - viewStart) / Math.max(total - 1 - viewStart, 1)) * pw;
   const toY = (v) => topY + mainH - ((v - mn) / span) * mainH;
 
   ctx.strokeStyle = "#e7e7e7";
@@ -2944,8 +3872,9 @@ function drawChangePointChart(ctx, series, w, h) {
   // Colored segments between detected change points
   const bounds = [0, ...cps, total];
   for (let s = 0; s < bounds.length - 1; s++) {
-    const lo = bounds[s];
+    const lo = Math.max(bounds[s], viewStart);
     const hi = bounds[s + 1];
+    if (hi <= viewStart) continue;
     ctx.beginPath();
     ctx.strokeStyle = COMPARE_PALETTE[s % COMPARE_PALETTE.length];
     ctx.lineWidth = 1.9;
@@ -2967,6 +3896,7 @@ function drawChangePointChart(ctx, series, w, h) {
 
   // True change points (green solid subtle line)
   trueCps.forEach((cp) => {
+    if (cp < viewStart) return;
     const px = toX(cp);
     ctx.save();
     ctx.strokeStyle = "rgba(46, 125, 50, 0.55)";
@@ -2980,6 +3910,7 @@ function drawChangePointChart(ctx, series, w, h) {
 
   // Detected change points (red dashed line matching Lec 5 plots)
   cps.forEach((cp) => {
+    if (cp < viewStart) return;
     const px = toX(cp);
     ctx.save();
     ctx.strokeStyle = "#d32f2f";
@@ -2994,8 +3925,9 @@ function drawChangePointChart(ctx, series, w, h) {
 
   if (hasProfile) {
     const pTop = topY + mainH + 16;
-    const pH = Math.max(48, h - pTop - 16);
-    const pVals = profile.map((p) => p.score).filter((v) => typeof v === "number");
+    const pH = Math.max(48, h - pTop - 20);
+    const visProfile = profile.filter((p) => p.x >= viewStart);
+    const pVals = visProfile.map((p) => p.score).filter((v) => typeof v === "number");
     const pMin = pVals.length ? Math.min(...pVals) : 0;
     const pMax = pVals.length ? Math.max(...pVals) : 1;
     const pSpan = pMax - pMin || 1;
@@ -3005,7 +3937,7 @@ function drawChangePointChart(ctx, series, w, h) {
     ctx.strokeStyle = "#2563eb";
     ctx.lineWidth = 1.8;
     let started = false;
-    profile.forEach((pt) => {
+    visProfile.forEach((pt) => {
       if (typeof pt.score !== "number") {
         started = false;
         return;
@@ -3021,6 +3953,7 @@ function drawChangePointChart(ctx, series, w, h) {
     });
     ctx.stroke();
     cps.forEach((cp) => {
+      if (cp < viewStart) return;
       const px = toX(cp);
       ctx.save();
       ctx.strokeStyle = "#d32f2f";
@@ -3033,15 +3966,22 @@ function drawChangePointChart(ctx, series, w, h) {
     });
     drawLabel(ctx, "ClaSP Profile", padL + 6, pTop + 14);
   }
+  ctx.fillStyle = "#8e8e93";
+  ctx.font = '10.5px ui-monospace, "SF Mono", Menlo, monospace';
+  ctx.fillText(String(viewStart), padL, h - 6);
+  const endLbl = String(Math.max(0, total - 1));
+  ctx.fillText(endLbl, Math.max(padL + 60, padL + pw - ctx.measureText(endLbl).width), h - 6);
 }
 
 function drawTransformCompare(ctx, series, w, h) {
-  const pts = series.points || [];
+  const allPts = series.points || [];
+  const viewStart = Math.max(0, Math.min(state.chartDisplayStart || 0, Math.max(0, allPts.length - 4)));
+  const pts = allPts.slice(viewStart);
   const padL = 40;
   const padR = 16;
   const pw = w - padL - padR;
   const panelH = Math.floor((h - 68) / 2);
-  drawLabel(ctx, "Original Series", padL, 18);
+  drawLabel(ctx, viewStart > 0 ? `Original Series (from idx ${viewStart})` : "Original Series", padL, 18);
   _plotSubSeries(ctx, pts.map((p) => p.x), pts.map((p) => p.original), padL, 24, pw, panelH, "#1565c0");
   const y2 = 24 + panelH + 26;
   drawLabel(ctx, series.label || "Transformed Series", padL, y2 - 6);
@@ -3049,7 +3989,9 @@ function drawTransformCompare(ctx, series, w, h) {
 }
 
 function drawTransformOverlay(ctx, series, w, h) {
-  const pts = series.points || [];
+  const allPts = series.points || [];
+  const viewStart = Math.max(0, Math.min(state.chartDisplayStart || 0, Math.max(0, allPts.length - 4)));
+  const pts = allPts.slice(viewStart);
   const curves = series.curves || [];
   const legendH = drawLegend(ctx, curves.map((c) => [c.label, c.color]), w);
   const padL = 40;
@@ -3070,7 +4012,9 @@ function drawTransformOverlay(ctx, series, w, h) {
 }
 
 function drawDecomposition(ctx, series, w, h) {
-  const pts = series.points || [];
+  const allPts = series.points || [];
+  const viewStart = Math.max(0, Math.min(state.chartDisplayStart || 0, Math.max(0, allPts.length - 4)));
+  const pts = allPts.slice(viewStart);
   const panels = [
     ["Original", "original", "#1565c0", false],
     ["Trend", "trend", "#2563eb", false],
@@ -3091,7 +4035,9 @@ function drawDecomposition(ctx, series, w, h) {
 }
 
 function drawFitting(ctx, series, w, h) {
-  const pts = series.points || [];
+  const allPts = series.points || [];
+  const viewStart = Math.max(0, Math.min(state.chartDisplayStart || 0, Math.max(0, allPts.length - 4)));
+  const pts = allPts.slice(viewStart);
   const legendH = drawLegend(ctx, [["Data", "#d32f2f"], ["Fitted", "#1565c0"]], w);
   const padL = 40;
   const padR = 16;
