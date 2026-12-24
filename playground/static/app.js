@@ -55,6 +55,8 @@ const state = {
   models: [],
   result: null,
   lastRunId: null,
+  datasetInfo: null,
+  datasetInfoCache: {},
   view: { start: 0, length: 0 },
   viewKey: null,
   extraParamOverrides: {},
@@ -95,6 +97,8 @@ async function init() {
   bindEvents();
   const { shouldAutorun } = applyUrlParams();
   updateCompareControls();
+  fetchDatasetInfo(el("datasetSelect").value);
+  updateDataConfigSummary();
   await fetchCodePreview({ highlightDiff: false });
   if (shouldAutorun) {
     await runExperiment();
@@ -244,6 +248,10 @@ function bindEvents() {
       if (id !== "datasetSelect" && id !== "preprocessorSelect") {
         renderParams();
       }
+      if (id === "taskSelect" || id === "datasetSelect" || id === "sourceSelect") {
+        fetchDatasetInfo(el("datasetSelect").value);
+      }
+      updateDataConfigSummary();
       renderPipeline();
       if (id === "taskSelect" || id === "datasetSelect") {
         checkCompareContextWarning();
@@ -257,14 +265,28 @@ function bindEvents() {
   el("showLegacyToggle").addEventListener("change", () => {
     refreshOptions();
     renderParams();
+    updateDataConfigSummary();
     renderPipeline();
     scheduleCodePreview();
   });
 
-  el("params").addEventListener("input", () => scheduleCodePreview());
-  el("params").addEventListener("change", () => scheduleCodePreview());
-  el("evalParams").addEventListener("input", () => scheduleCodePreview());
-  el("evalParams").addEventListener("change", () => scheduleCodePreview());
+  ["params", "sliceParams", "splitParams", "evalParams"].forEach((id) => {
+    const container = el(id);
+    if (!container) return;
+    container.addEventListener("input", () => {
+      updateDataConfigSummary();
+      renderPipeline();
+      scheduleCodePreview();
+    });
+    container.addEventListener("change", () => {
+      updateDataConfigSummary();
+      renderPipeline();
+      scheduleCodePreview();
+    });
+  });
+  el("slicePresets")?.addEventListener("click", onSlicePresetClick);
+  el("splitPresets")?.addEventListener("click", onSplitPresetClick);
+  el("resetDataConfigButton")?.addEventListener("click", resetDataConfig);
   el("metricsSelect").addEventListener("change", () => scheduleCodePreview());
 
   el("runButton").addEventListener("click", runExperiment);
@@ -299,6 +321,8 @@ function bindEvents() {
   });
   el("datasetSearch")?.addEventListener("input", () => {
     refreshOptions();
+    fetchDatasetInfo(el("datasetSelect").value);
+    updateDataConfigSummary();
     renderPipeline();
     scheduleCodePreview();
   });
@@ -496,6 +520,7 @@ function applyUrlParams() {
   }
 
   if (customOverride) {
+    updateDataConfigSummary();
     renderPipeline();
   }
 
@@ -543,6 +568,10 @@ function renderPreprocessorOptions() {
     if (!compat || compat.includes("all") || !task) return true;
     return compat.includes(task);
   });
+  const preSec = el("preprocessSection");
+  if (preSec) {
+    preSec.hidden = preprocessors.length <= 1;
+  }
   el("preprocessorSelect").innerHTML = preprocessors
     .map((item) => `<option value="${escapeHtml(item.id)}">${escapeHtml(item.name)}</option>`)
     .join("");
@@ -700,13 +729,115 @@ function refreshOptions() {
   renderPipeline();
 }
 
+async function fetchDatasetInfo(datasetId) {
+  if (!datasetId) {
+    state.datasetInfo = null;
+    renderDatasetInfoBar();
+    updateDataConfigSummary();
+    return;
+  }
+  if (state.datasetInfoCache[datasetId]) {
+    state.datasetInfo = state.datasetInfoCache[datasetId];
+    renderDatasetInfoBar();
+    renderDataPresets();
+    updateDataConfigSummary();
+    return;
+  }
+  try {
+    const resp = await fetch(`api/dataset/info?dataset_id=${encodeURIComponent(datasetId)}`);
+    if (!resp.ok) return;
+    const payload = await resp.json();
+    if (el("datasetSelect")?.value !== datasetId) return;
+    if (payload.status === "ok") {
+      state.datasetInfoCache[datasetId] = payload;
+      state.datasetInfo = payload;
+      renderDatasetInfoBar();
+      renderDataPresets();
+      updateDataConfigSummary();
+      renderPipeline(state.result);
+    }
+  } catch (_err) {
+    // Non-fatal metadata lookup
+  }
+}
+
+function renderDatasetInfoBar() {
+  const box = el("datasetSizeInfo");
+  if (!box) return;
+  const info = state.datasetInfo;
+  if (!info) {
+    box.hidden = true;
+    return;
+  }
+  const parts = [];
+  if (info.length !== undefined) {
+    parts.push(`Length: ${info.length.toLocaleString()} pts`);
+  }
+  if (info.positives !== undefined) {
+    parts.push(info.task === "segmentation" ? `True CPs: ${info.positives}` : `Anomalies: ${info.positives}`);
+  }
+  if (info.train_instances !== undefined && info.test_instances !== undefined) {
+    parts.push(`Official: ${info.train_instances} train / ${info.test_instances} test`);
+  }
+  if (info.series_length !== undefined) {
+    parts.push(`Series len: ${info.series_length}`);
+  }
+  if (info.n_classes !== undefined) {
+    parts.push(`Classes: ${info.n_classes}`);
+  }
+  if (info.n_vars !== undefined) {
+    parts.push(`Vars: ${info.n_vars}`);
+  }
+  if (info.online && !parts.length) {
+    parts.push("Online dataset (fetched on run)");
+  }
+  box.textContent = parts.join(" · ");
+  box.hidden = parts.length === 0;
+}
+
+function renderEvalSpecInput(spec, algorithm) {
+  const label = spec.name.replaceAll("_", " ");
+  const title = escapeHtml(spec.help || "");
+  if (spec.type === "choice") {
+    const options = spec.choices
+      .map(
+        (choice) =>
+          `<option value="${escapeHtml(choice)}"${choice === spec.default ? " selected" : ""}>${escapeHtml(choice)}</option>`
+      )
+      .join("");
+    return `<label title="${title}">${escapeHtml(label)}<select data-eval="${escapeHtml(spec.name)}" data-default="${escapeHtml(spec.default)}">${options}</select></label>`;
+  }
+  let defVal = spec.default;
+  if (
+    algorithm?.params &&
+    Object.prototype.hasOwnProperty.call(algorithm.params, spec.name) &&
+    algorithm.params[spec.name] !== null &&
+    algorithm.params[spec.name] !== undefined
+  ) {
+    defVal = algorithm.params[spec.name];
+  }
+  const shown = defVal === null || defVal === undefined ? "" : defVal;
+  const placeholder = spec.name === "slice_start" ? "0" : spec.name === "slice_end" ? "end" : "unset";
+  return `<label title="${title}">${escapeHtml(label)}<input data-eval="${escapeHtml(spec.name)}" data-default="${escapeHtml(shown)}" type="number" step="any" value="${escapeHtml(shown)}" placeholder="${placeholder}"></label>`;
+}
+
 function renderParams() {
+  const task = el("taskSelect").value;
   const algorithm = currentAlgorithm();
   const algorithmParams = algorithm?.params || {};
-  const algorithmInputs = Object.entries(algorithmParams).map(([key, value]) => {
-    const label = key.replaceAll("_", " ");
-    return `<label>${escapeHtml(label)}<input data-param="${escapeHtml(key)}" data-default="${escapeHtml(value)}" type="number" step="any" value="${escapeHtml(value)}"></label>`;
-  });
+  // Keep slice & split knobs (e.g. horizon, context_window) in their dedicated Data Config
+  // / View panels so they are never duplicated inside Algorithm hyperparameters.
+  const dedicatedEvalNames = new Set(
+    ((state.catalog.eval_param_specs || {})[task] || [])
+      .filter((spec) => spec.group === "slice" || spec.group === "split" || spec.name === "context_window")
+      .map((spec) => spec.name)
+  );
+  const algorithmInputs = Object.entries(algorithmParams)
+    .filter(([key]) => !dedicatedEvalNames.has(key))
+    .map(([key, value]) => {
+      const label = key.replaceAll("_", " ");
+      return `<label>${escapeHtml(label)}<input data-param="${escapeHtml(key)}" data-default="${escapeHtml(value)}" type="number" step="any" value="${escapeHtml(value)}"></label>`;
+    });
   const extraInputs = Object.entries(algorithm?.extra_params || {}).map(([key, spec]) => {
     const label = key.replaceAll("_", " ");
     const shown = spec.default === null || spec.default === undefined ? "" : spec.default;
@@ -721,27 +852,294 @@ function renderParams() {
   el("params").innerHTML = [...algorithmInputs, ...extraInputs].join("");
   renderEvalParams(algorithm);
   renderMetricOptions();
+  renderDataPresets();
+  updateDataConfigSummary();
 }
 
 function renderEvalParams(algorithm) {
   const task = el("taskSelect").value;
-  const known = new Set(Object.keys(algorithm?.params || {}));
-  const specs = ((state.catalog.eval_param_specs || {})[task] || []).filter((spec) => !known.has(spec.name));
-  el("evalDetails").hidden = specs.length === 0;
-  el("evalParams").innerHTML = specs
-    .map((spec) => {
-      const label = spec.name.replaceAll("_", " ");
-      const title = escapeHtml(spec.help || "");
-      if (spec.type === "choice") {
-        const options = spec.choices
-          .map((choice) => `<option value="${escapeHtml(choice)}"${choice === spec.default ? " selected" : ""}>${escapeHtml(choice)}</option>`)
-          .join("");
-        return `<label title="${title}">${escapeHtml(label)}<select data-eval="${escapeHtml(spec.name)}" data-default="${escapeHtml(spec.default)}">${options}</select></label>`;
+  const knownAlgoParams = new Set(
+    [...document.querySelectorAll("#params [data-param]")].map((inp) => inp.dataset.param)
+  );
+  const allSpecs = (state.catalog.eval_param_specs || {})[task] || [];
+  const sliceSpecs = allSpecs.filter((s) => s.group === "slice");
+  const splitSpecs = allSpecs.filter((s) => s.group === "split");
+  const extraEvalSpecs = allSpecs.filter(
+    (s) => s.group !== "slice" && s.group !== "split" && !knownAlgoParams.has(s.name)
+  );
+
+  // Preserve user-entered slice/split values when switching algorithms within the same task
+  const prevValues = {};
+  if (el("dataConfigPanel")?.dataset.task === task) {
+    document.querySelectorAll("#sliceParams [data-eval], #splitParams [data-eval]").forEach((inp) => {
+      if (inp.value !== inp.dataset.default) {
+        prevValues[inp.dataset.eval] = inp.value;
       }
-      const shown = spec.default === null || spec.default === undefined ? "" : spec.default;
-      return `<label title="${title}">${escapeHtml(label)}<input data-eval="${escapeHtml(spec.name)}" data-default="${escapeHtml(shown)}" type="number" step="any" value="${escapeHtml(shown)}" placeholder="unset"></label>`;
-    })
-    .join("");
+    });
+  }
+  if (el("dataConfigPanel")) el("dataConfigPanel").dataset.task = task;
+
+  if (el("sliceSection")) el("sliceSection").hidden = sliceSpecs.length === 0;
+  if (el("sliceParams")) {
+    el("sliceParams").innerHTML = sliceSpecs.map((s) => renderEvalSpecInput(s, algorithm)).join("");
+  }
+
+  if (el("splitSection")) el("splitSection").hidden = splitSpecs.length === 0;
+  if (el("splitParams")) {
+    el("splitParams").innerHTML = splitSpecs.map((s) => renderEvalSpecInput(s, algorithm)).join("");
+  }
+
+  Object.entries(prevValues).forEach(([key, val]) => {
+    const inp = document.querySelector(`[data-eval="${escapeSelectorValue(key)}"]`);
+    if (inp) inp.value = val;
+  });
+
+  if (el("evalParams")) {
+    el("evalParams").innerHTML = extraEvalSpecs.map((s) => renderEvalSpecInput(s, algorithm)).join("");
+  }
+  const hasMetrics = (state.catalog.metrics || []).some((m) => m.task === task);
+  if (el("evalDetails")) el("evalDetails").hidden = extraEvalSpecs.length === 0 && !hasMetrics;
+}
+
+function renderDataPresets() {
+  const task = el("taskSelect")?.value;
+  const info = state.datasetInfo;
+  const sliceWrap = el("slicePresets");
+  if (sliceWrap) {
+    if (task === "classification" || task === "regression" || task === "clustering") {
+      sliceWrap.innerHTML = [
+        `<button type="button" class="chip-btn" data-slice-preset="full">All</button>`,
+        `<button type="button" class="chip-btn" data-slice-preset="cap:100">100</button>`,
+        `<button type="button" class="chip-btn" data-slice-preset="cap:300">300</button>`,
+      ].join("");
+    } else {
+      const len = info?.length || 0;
+      const buttons = [`<button type="button" class="chip-btn" data-slice-preset="full">Full</button>`];
+      if (!len || len > 100) {
+        const half = len ? Math.floor(len / 2) : 200;
+        buttons.push(`<button type="button" class="chip-btn" data-slice-preset="first:${half}">First ${len ? "50%" : "200"}</button>`);
+        buttons.push(`<button type="button" class="chip-btn" data-slice-preset="last:${Math.min(500, half || 500)}">Last ${len ? Math.min(500, half) : 500}</button>`);
+      }
+      sliceWrap.innerHTML = buttons.join("");
+    }
+  }
+  const splitWrap = el("splitPresets");
+  if (splitWrap) {
+    if (task === "forecasting") {
+      splitWrap.innerHTML = [
+        `<button type="button" class="chip-btn" data-split-preset="fc:h12">h=12</button>`,
+        `<button type="button" class="chip-btn" data-split-preset="fc:h24">h=24</button>`,
+        `<button type="button" class="chip-btn" data-split-preset="fc:80/20">80/20</button>`,
+        `<button type="button" class="chip-btn" data-split-preset="fc:70/30">70/30</button>`,
+      ].join("");
+    } else if (task === "classification" || task === "regression" || task === "clustering") {
+      splitWrap.innerHTML = [
+        `<button type="button" class="chip-btn" data-split-preset="panel:official">Official</button>`,
+        `<button type="button" class="chip-btn" data-split-preset="panel:80/20">80/20</button>`,
+        `<button type="button" class="chip-btn" data-split-preset="panel:70/30">70/30</button>`,
+      ].join("");
+    } else if (task === "anomaly_detection") {
+      splitWrap.innerHTML = [
+        `<button type="button" class="chip-btn" data-split-preset="ad:full">Full</button>`,
+        `<button type="button" class="chip-btn" data-split-preset="ad:50/50">50/50</button>`,
+        `<button type="button" class="chip-btn" data-split-preset="ad:70/30">70/30</button>`,
+      ].join("");
+    } else {
+      splitWrap.innerHTML = "";
+    }
+  }
+}
+
+function setEvalInput(name, value) {
+  const inp = document.querySelector(`[data-eval="${escapeSelectorValue(name)}"]`);
+  if (inp) inp.value = value === null || value === undefined ? "" : String(value);
+}
+
+function onSlicePresetClick(event) {
+  const btn = event.target.closest("[data-slice-preset]");
+  if (!btn) return;
+  const preset = btn.dataset.slicePreset;
+  if (preset === "full") {
+    setEvalInput("slice_start", "");
+    setEvalInput("slice_end", "");
+    setEvalInput("max_samples", "");
+  } else if (preset.startsWith("first:")) {
+    setEvalInput("slice_start", 0);
+    setEvalInput("slice_end", preset.split(":")[1]);
+  } else if (preset.startsWith("last:")) {
+    setEvalInput("slice_start", `-${preset.split(":")[1]}`);
+    setEvalInput("slice_end", "");
+  } else if (preset.startsWith("cap:")) {
+    setEvalInput("max_samples", preset.split(":")[1]);
+  }
+  updateDataConfigSummary();
+  renderPipeline();
+  scheduleCodePreview();
+}
+
+function onSplitPresetClick(event) {
+  const btn = event.target.closest("[data-split-preset]");
+  if (!btn) return;
+  const preset = btn.dataset.splitPreset;
+  if (preset === "fc:h12" || preset === "fc:h24") {
+    setEvalInput("horizon", preset === "fc:h12" ? 12 : 24);
+    setEvalInput("test_fraction", "");
+    setEvalInput("train_fraction", "");
+    setEvalInput("test_start_fraction", "");
+    setEvalInput("test_end_fraction", "");
+  } else if (preset === "fc:80/20" || preset === "fc:70/30") {
+    setEvalInput("test_fraction", preset === "fc:80/20" ? 0.2 : 0.3);
+    setEvalInput("train_fraction", "");
+    setEvalInput("test_start_fraction", "");
+    setEvalInput("test_end_fraction", "");
+  } else if (preset === "panel:official") {
+    setEvalInput("split_mode", "official");
+    setEvalInput("test_fraction", "");
+  } else if (preset === "panel:80/20" || preset === "panel:70/30") {
+    setEvalInput("split_mode", "custom");
+    setEvalInput("test_fraction", preset === "panel:80/20" ? 0.2 : 0.3);
+  } else if (preset === "ad:full") {
+    setEvalInput("train_fraction", "");
+  } else if (preset === "ad:50/50" || preset === "ad:70/30") {
+    setEvalInput("train_fraction", preset === "ad:50/50" ? 0.5 : 0.7);
+  }
+  updateDataConfigSummary();
+  renderPipeline();
+  scheduleCodePreview();
+}
+
+function resetDataConfig() {
+  document.querySelectorAll("#sliceParams [data-eval], #splitParams [data-eval]").forEach((inp) => {
+    inp.value = inp.dataset.default ?? "";
+  });
+  state.chain = [];
+  renderChain();
+  updateDataConfigSummary();
+  renderPipeline();
+  scheduleCodePreview();
+}
+
+function computeEffectiveSplitSummary() {
+  const task = el("taskSelect")?.value;
+  const ev = collectEvalParams();
+  const info = state.datasetInfo;
+  const parts = [];
+  let customized = false;
+
+  const s = ev.slice_start;
+  const e = ev.slice_end;
+  let effLen = info?.length ?? null;
+  if (s !== undefined || e !== undefined) {
+    customized = true;
+    parts.push(`[${s ?? ""}:${e ?? ""}]`);
+    if (effLen !== null) {
+      const startIdx = s === undefined ? 0 : s < 0 ? Math.max(0, effLen + s) : Math.min(effLen, s);
+      const endIdx = e === undefined ? effLen : e < 0 ? Math.max(0, effLen + e) : Math.min(effLen, e);
+      effLen = Math.max(0, endIdx - startIdx);
+    }
+  }
+  if (ev.max_samples !== undefined && task !== "causal") {
+    customized = true;
+    parts.push(`n≤${ev.max_samples}`);
+  }
+
+  let previewText = "";
+  if (task === "forecasting") {
+    if (ev.test_start_fraction !== undefined) {
+      customized = true;
+      parts.push(`region ${Math.round(ev.test_start_fraction * 100)}–${Math.round((ev.test_end_fraction || 1) * 100)}%`);
+      if (effLen) {
+        const ts = Math.round(effLen * ev.test_start_fraction);
+        const te = Math.round(effLen * (ev.test_end_fraction || 1));
+        const tr = ev.train_fraction ? Math.min(ts, Math.round(effLen * ev.train_fraction)) : ts;
+        previewText = `Effective split → Train ${tr} pts · Test ${Math.max(0, te - ts)} pts (of ${effLen})`;
+      }
+    } else if (ev.test_fraction !== undefined) {
+      customized = true;
+      const pct = Math.round(ev.test_fraction * 100);
+      parts.push(`${100 - pct}/${pct}`);
+      if (effLen) {
+        const te = Math.max(1, Math.min(effLen - 2, Math.round(effLen * ev.test_fraction)));
+        const tr = ev.train_fraction ? Math.min(effLen - te, Math.round(effLen * ev.train_fraction)) : effLen - te;
+        previewText = `Effective split → Train ${tr} pts · Test ${te} pts (of ${effLen})`;
+      }
+    } else if (ev.train_fraction !== undefined) {
+      customized = true;
+      const pct = Math.round(ev.train_fraction * 100);
+      parts.push(`${pct}/${100 - pct}`);
+      if (effLen) {
+        const tr = Math.max(2, Math.min(effLen - 1, Math.round(effLen * ev.train_fraction)));
+        previewText = `Effective split → Train ${tr} pts · Test ${effLen - tr} pts (of ${effLen})`;
+      }
+    } else {
+      const h = ev.horizon ?? Number(document.querySelector('[data-eval="horizon"]')?.value || 12);
+      parts.push(`h=${h}`);
+      if (effLen) {
+        const effH = effLen <= h + 1 ? Math.max(1, Math.floor(effLen / 4)) : h;
+        previewText = `Effective split → Train ${effLen - effH} pts · Test ${effH} pts (of ${effLen})`;
+      }
+    }
+  } else if (task === "classification" || task === "regression" || task === "clustering") {
+    if (ev.split_mode === "custom" || ev.test_fraction !== undefined) {
+      customized = true;
+      const tf = ev.test_fraction ?? 0.2;
+      const pct = Math.round(tf * 100);
+      parts.push(`${100 - pct}/${pct}`);
+      if (info?.total_instances) {
+        const tot = ev.max_samples ? Math.min(info.total_instances, ev.max_samples) : info.total_instances;
+        const te = Math.max(1, Math.round(tot * tf));
+        previewText = `Custom split → Train ${tot - te} · Test ${te} (seed=${ev.seed ?? 42})`;
+      }
+    } else if (task === "clustering" && ev.fit_on === "all") {
+      customized = true;
+      parts.push("fit_on=all");
+      previewText = "Fused train + test unsupervised clustering";
+    } else if (info?.train_instances !== undefined) {
+      parts.push(`${info.train_instances}/${info.test_instances}`);
+      previewText = `Official split → Train ${info.train_instances} · Test ${info.test_instances}`;
+    } else {
+      parts.push("Official");
+    }
+  } else if (task === "anomaly_detection") {
+    if (ev.train_fraction !== undefined && ev.train_fraction < 1) {
+      customized = true;
+      const pct = Math.round(ev.train_fraction * 100);
+      parts.push(`fit ${pct}%`);
+      if (effLen) {
+        const sp = Math.max(4, Math.min(effLen - 2, Math.round(effLen * ev.train_fraction)));
+        previewText = `Semi-supervised → Fit on ${sp} pts · Score tail ${effLen - sp} pts`;
+      }
+    } else {
+      parts.push(effLen ? `${effLen} pts` : "Full");
+      if (effLen) previewText = `Full series (${effLen} pts) unsupervised fit_predict`;
+    }
+  } else if (effLen) {
+    parts.push(`${effLen} pts`);
+  }
+
+  if (state.chain.length) {
+    customized = true;
+    parts.push(`${state.chain.length} pre`);
+  }
+  return {
+    pillText: parts.join(" · ") || "Default",
+    previewText,
+    customized,
+  };
+}
+
+function updateDataConfigSummary() {
+  const pill = el("dataConfigSummary");
+  const preview = el("splitPreviewHint");
+  const { pillText, previewText, customized } = computeEffectiveSplitSummary();
+  if (pill) {
+    pill.textContent = pillText;
+    pill.classList.toggle("customized", customized);
+  }
+  if (preview) {
+    preview.textContent = previewText;
+    preview.hidden = !previewText;
+  }
 }
 
 function renderMetricOptions() {
@@ -766,12 +1164,14 @@ function parseLoose(text) {
 function collectEvalParams() {
   const out = {};
   document.querySelectorAll("[data-eval]").forEach((input) => {
-    if (input.value === "" || input.value === input.dataset.default) return;
+    const key = input.dataset.eval;
+    const isHorizon = key === "horizon";
+    if (input.value === "" || (!isHorizon && input.value === input.dataset.default)) return;
     if (input.tagName === "SELECT") {
-      out[input.dataset.eval] = input.value;
+      out[key] = input.value;
     } else {
       const num = Number(input.value);
-      if (!Number.isNaN(num)) out[input.dataset.eval] = num;
+      if (!Number.isNaN(num)) out[key] = num;
     }
   });
   return out;
@@ -1091,7 +1491,10 @@ function registerDatasetInCatalog(dataset) {
   }
   refreshOptions();
   el("datasetSelect").value = dataset.id;
+  delete state.datasetInfoCache[dataset.id];
+  fetchDatasetInfo(dataset.id);
   renderParams();
+  updateDataConfigSummary();
   renderPipeline();
   checkCompareContextWarning();
   scheduleCodePreview(true);
@@ -1501,11 +1904,24 @@ function renderPipeline(result = null) {
     ? { id: "chain", name: chainNames.join(" → "), module: `${chainNames.length} step(s)` }
     : null;
   const preprocessor = preprocessorFor(task, algorithm, dataset, selectedPreprocessor);
+  const ev = collectEvalParams();
+  const sliceDetail =
+    ev.slice_start !== undefined || ev.slice_end !== undefined
+      ? ` · slice [${ev.slice_start ?? ""}:${ev.slice_end ?? ""}]`
+      : "";
+  const lenDetail =
+    state.datasetInfo?.length !== undefined
+      ? ` · ${state.datasetInfo.length.toLocaleString()} pts`
+      : state.datasetInfo?.train_instances !== undefined
+      ? ` · ${state.datasetInfo.train_instances}/${state.datasetInfo.test_instances}`
+      : "";
   const steps = [
     {
       stage: "Dataset",
       title: dataset?.name || "Select dataset",
-      detail: dataset ? `${dataset.source}${dataset.online ? " · online" : ""}` : "No dataset selected",
+      detail: dataset
+        ? `${dataset.source}${dataset.online ? " · online" : ""}${lenDetail}${sliceDetail}`
+        : "No dataset selected",
     },
     {
       stage: "Preprocessor",
@@ -1572,13 +1988,15 @@ function preprocessorFor(task, algorithm, dataset, selectedPreprocessor = null) 
 }
 
 function evaluationTitle(result) {
-  if (!result) return "Pending";
+  if (!result) return computeEffectiveSplitSummary().pillText || "Pending";
   if (result.status !== "ok") return "Blocked";
-  return "Metrics + table + log";
+  return result.data_summary?.split_label || "Metrics + table + log";
 }
 
 function evaluationDetail(result) {
-  if (!result) return "Run an experiment to populate this stage.";
+  if (!result) {
+    return computeEffectiveSplitSummary().previewText || "Run an experiment to populate this stage.";
+  }
   if (result.status !== "ok") return result.error || "Runtime returned a blocked result.";
   const metrics = Object.entries(result.metrics || {})
     .slice(0, 3)
@@ -3109,10 +3527,11 @@ function renderChain() {
     badge.textContent = String(state.chain.length);
     badge.hidden = state.chain.length === 0;
   }
-  const panel = el("preprocessPanel");
+  const panel = el("dataConfigPanel");
   if (panel && state.chain.length > 0) {
     panel.open = true;
   }
+  updateDataConfigSummary();
   el("chain").innerHTML = state.chain
     .map((step, index) => {
       const entry = chainEntry(step.id);

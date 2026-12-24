@@ -279,6 +279,8 @@ def _causal_payload(estimator, variable_names, true_edges) -> dict:
 
 def run_causal(spec: dict, dataset: dict, algorithm: dict, log: list[str]) -> dict:
     """Run a causal-discovery experiment (fit + graph scoring)."""
+    from runners import _apply_series_slice
+
     eval_params, est_params = split_params("causal", spec.get("params") or {})
     max_samples = int(eval_params.get("max_samples") or 2000)
     seed = int(eval_params.get("seed") or 7)
@@ -286,6 +288,7 @@ def run_causal(spec: dict, dataset: dict, algorithm: dict, log: list[str]) -> di
     log.append(f"Estimator: {algorithm['name']} params={est_params or 'defaults'}")
 
     X, true_edges = _load_causal_dataset(dataset, log)
+    X, _, _slice_meta = _apply_series_slice(X, eval_params, log, min_len=4, reset_index=True)
     X = _subsample(X, max_samples, seed, log)
     estimator.fit(X)
     variable_names = [str(v) for v in getattr(estimator, "variable_names_", X.columns)]
@@ -350,6 +353,10 @@ def causal_script(result: dict) -> str:
     args = ", ".join(f"{k}={repr(v)}" for k, v in est_params.items())
     max_samples = int(_eval_params.get("max_samples") or 2000)
     seed = int(_eval_params.get("seed") or 7)
+    from runners import _slice_code_expr
+
+    slice_expr = _slice_code_expr(_eval_params)
+    slice_line = f"X = X.iloc{slice_expr}.reset_index(drop=True)\n        " if slice_expr else ""
     return textwrap.dedent(
         f"""\
         import numpy as np
@@ -357,7 +364,7 @@ def causal_script(result: dict) -> str:
         from {loader_module} import {loader_name}
 
         X, true_edges = {loader_name}(return_true_graph=True)
-        if len(X) > {max_samples}:
+        {slice_line}if len(X) > {max_samples}:
             X = X.sample(n={max_samples}, random_state={seed}).sort_index()
         X = X.reset_index(drop=True)
         est = {class_name}({args})

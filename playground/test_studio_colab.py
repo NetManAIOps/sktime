@@ -774,6 +774,204 @@ class PlaygroundHttpEndpointsTests(unittest.TestCase):
         self.assertEqual(len(res_cl["series"]["waveforms"]), 12)
         self.assertAlmostEqual(res_cl["metrics"]["ARI"], 1.0, places=3)
 
+    def test_dataset_info_and_unified_slice_split_endpoints(self):
+        # 1) Lightweight /api/dataset/info metadata without network downloads
+        st_fc, _, body_fc = self._get("/api/dataset/info?dataset_id=airline")
+        self.assertEqual(st_fc, 200)
+        info_fc = json.loads(body_fc.decode("utf-8"))
+        self.assertEqual(info_fc["length"], 144)
+
+        st_gp, _, body_gp = self._get("/api/dataset/info?dataset_id=gunpoint")
+        self.assertEqual(st_gp, 200)
+        info_gp = json.loads(body_gp.decode("utf-8"))
+        self.assertEqual(info_gp["train_instances"], 50)
+        self.assertEqual(info_gp["test_instances"], 150)
+
+        st_ucr, _, body_ucr = self._get("/api/dataset/info?dataset_id=ucr-ecg200")
+        self.assertEqual(st_ucr, 200)
+        info_ucr = json.loads(body_ucr.decode("utf-8"))
+        self.assertEqual(info_ucr["n_classes"], 2)
+        self.assertEqual(info_ucr["train_instances"], 100)
+        self.assertEqual(info_ucr["test_instances"], 100)
+
+        st_seg, _, body_seg = self._get("/api/dataset/info?dataset_id=lec5-square-trend")
+        self.assertEqual(st_seg, 200)
+        info_seg = json.loads(body_seg.decode("utf-8"))
+        self.assertEqual(info_seg["length"], 336)
+        self.assertEqual(info_seg["positives"], 7)
+
+        # 2) Forecasting slice + test_fraction in single mode (curated + registered) + executable code
+        for algo_id in (
+            "naive-seasonal-last",
+            "registered-forecasting-PolynomialTrendForecaster",
+        ):
+            st, res = self._post_json(
+                "/api/run",
+                {
+                    "task": "forecasting",
+                    "dataset_id": "airline",
+                    "algorithm_id": algo_id,
+                    "params": {
+                        "slice_start": 20,
+                        "slice_end": 120,
+                        "test_fraction": 0.2,
+                    },
+                },
+            )
+            self.assertEqual(st, 200)
+            self.assertEqual(res["status"], "ok")
+            self.assertEqual(res["data_summary"]["original_length"], 144)
+            self.assertEqual(res["data_summary"]["sliced_length"], 100)
+            self.assertEqual(res["data_summary"]["train_size"], 80)
+            self.assertEqual(res["data_summary"]["test_size"], 20)
+            self.assertEqual(res["series"]["meta"]["total"], 100)
+            self.assertEqual(res["series"]["meta"]["horizon"], 20)
+            self.assertIn("y = y.iloc[20:120]", res["code"])
+            self.assertIn("len(y) * 0.2", res["code"])
+            ns: dict = {}
+            with contextlib.redirect_stdout(io.StringIO()):
+                exec(compile(res["code"], f"<gen-{algo_id}>", "exec"), ns)
+            self.assertEqual(len(ns["y_test"]), 20)
+
+        # Negative slice_start + train_fraction
+        st_neg, res_neg = self._post_json(
+            "/api/run",
+            {
+                "task": "forecasting",
+                "dataset_id": "airline",
+                "algorithm_id": "naive-seasonal-last",
+                "params": {"slice_start": -60, "train_fraction": 0.7},
+            },
+        )
+        self.assertEqual(st_neg, 200)
+        self.assertEqual(res_neg["data_summary"]["sliced_length"], 60)
+        self.assertEqual(res_neg["data_summary"]["train_size"], 42)
+        self.assertEqual(res_neg["data_summary"]["test_size"], 18)
+
+        # 3) Classification custom split + max_samples + time-axis slice + executable code
+        st_cls, res_cls = self._post_json(
+            "/api/run",
+            {
+                "task": "classification",
+                "dataset_id": "gunpoint",
+                "algorithm_id": "summary-random-forest",
+                "params": {
+                    "split_mode": "custom",
+                    "test_fraction": 0.3,
+                    "seed": 7,
+                    "max_samples": 100,
+                    "slice_start": 10,
+                    "slice_end": 90,
+                    "n_estimators": 5,
+                },
+            },
+        )
+        self.assertEqual(st_cls, 200)
+        self.assertEqual(res_cls["status"], "ok")
+        self.assertEqual(res_cls["data_summary"]["train_size"], 70)
+        self.assertEqual(res_cls["data_summary"]["test_size"], 30)
+        self.assertIn("train_test_split", res_cls["code"])
+        self.assertIn(".iloc[10:90]", res_cls["code"])
+        cls_ns: dict = {}
+        with contextlib.redirect_stdout(io.StringIO()):
+            exec(compile(res_cls["code"], "<gen-cls-custom>", "exec"), cls_ns)
+        self.assertEqual(len(cls_ns["y_test"]), 30)
+
+        # 4) Anomaly detection slice + semi-supervised train_fraction + preprocessor
+        st_ad, res_ad = self._post_json(
+            "/api/run",
+            {
+                "task": "anomaly_detection",
+                "dataset_id": "yahoo",
+                "algorithm_id": "registered-anomaly_detection-SubPCA",
+                "preprocessors": [{"id": "registered-preprocessor-StandardScaler", "params": {}}],
+                "params": {
+                    "slice_start": 100,
+                    "slice_end": 600,
+                    "train_fraction": 0.6,
+                    "win_len": 16,
+                },
+            },
+        )
+        self.assertEqual(st_ad, 200)
+        self.assertEqual(res_ad["status"], "ok")
+        self.assertEqual(res_ad["data_summary"]["sliced_length"], 500)
+        self.assertEqual(res_ad["data_summary"]["train_size"], 300)
+        self.assertEqual(res_ad["data_summary"]["test_size"], 200)
+        self.assertIn("raw = raw.iloc[100:600]", res_ad["code"])
+        self.assertIn("raw_train, raw =", res_ad["code"])
+
+        # 5) Segmentation slice automatically shifts true change points
+        st_seg_s, res_seg_s = self._post_json(
+            "/api/run",
+            {
+                "task": "segmentation",
+                "dataset_id": "lec5-square-trend",
+                "algorithm_id": "registered-segmentation-MLEBinSeg",
+                "params": {"slice_start": 0, "slice_end": 200, "beta": 40},
+            },
+        )
+        self.assertEqual(st_seg_s, 200)
+        self.assertEqual(res_seg_s["status"], "ok")
+        self.assertEqual(res_seg_s["data_summary"]["sliced_length"], 200)
+        self.assertEqual(res_seg_s["series"]["true_change_points"], [42, 84, 126, 168])
+        self.assertEqual(res_seg_s["series"]["change_points"], [42, 84, 126, 168])
+        self.assertAlmostEqual(res_seg_s["metrics"]["Covering"], 1.0, places=3)
+
+        # 6) Transformation & Pairwise distance slice
+        st_tx_s, res_tx_s = self._post_json(
+            "/api/run",
+            {
+                "task": "transformation",
+                "dataset_id": "tx-airline",
+                "algorithm_id": "tx-standard",
+                "params": {"slice_start": 0, "slice_end": 60},
+            },
+        )
+        self.assertEqual(st_tx_s, 200)
+        self.assertEqual(len(res_tx_s["series"]["points"]), 60)
+        self.assertIn("y = y.iloc[0:60]", res_tx_s["code"])
+
+        st_pw_s, res_pw_s = self._post_json(
+            "/api/run",
+            {
+                "task": "pairwise_distance",
+                "dataset_id": "pw-dtw-shift",
+                "algorithm_id": "pw-dtw",
+                "params": {"slice_start": 5, "slice_end": 30},
+            },
+        )
+        self.assertEqual(st_pw_s, 200)
+        self.assertEqual(len(res_pw_s["series"]["x1"]), 25)
+        self.assertIn("x1[5:30]", res_pw_s["code"])
+
+        # 7) CLI flag parity check
+        buf = io.StringIO()
+        with contextlib.redirect_stdout(buf):
+            rc = libraryts.main(
+                [
+                    "run",
+                    "--task",
+                    "forecasting",
+                    "--dataset",
+                    "airline",
+                    "--algorithm",
+                    "naive-seasonal-last",
+                    "--param",
+                    "slice_start=20",
+                    "--param",
+                    "slice_end=120",
+                    "--param",
+                    "test_fraction=0.2",
+                    "--compact",
+                ]
+            )
+        self.assertEqual(rc, 0)
+        cli_env = json.loads(buf.getvalue())
+        self.assertEqual(cli_env["status"], "ok")
+        self.assertEqual(cli_env["data"]["data_summary"]["train_size"], 80)
+        self.assertEqual(cli_env["data"]["data_summary"]["test_size"], 20)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>LibraryTS · Playground Studio</title>
-  <link rel="stylesheet" href="styles.css?v=20261223f">
+  <link rel="stylesheet" href="styles.css?v=20261223g">
 </head>
 <body>
   <div id="progressBar" class="progress-bar" hidden><div class="progress-bar-inner"></div></div>
@@ -42,6 +42,46 @@
         <p class="micro-hint" id="compatHint"></p>
       </div>
 
+      <details id="dataConfigPanel" class="fold data-config-fold">
+        <summary>
+          <span class="data-fold-title">Slice · Split · Preprocess</span>
+          <span id="dataConfigSummary" class="data-summary-pill">Default</span>
+        </summary>
+        <div class="data-config-body">
+          <div class="dataset-info-bar" id="datasetSizeInfo" hidden></div>
+
+          <div class="data-subsection" id="sliceSection" hidden>
+            <div class="subsec-head">
+              <span>Data Slice</span>
+              <div class="chip-row" id="slicePresets"></div>
+            </div>
+            <div class="param-grid" id="sliceParams"></div>
+          </div>
+
+          <div class="data-subsection" id="splitSection" hidden>
+            <div class="subsec-head">
+              <span>Train / Test Split</span>
+              <div class="chip-row" id="splitPresets"></div>
+            </div>
+            <div class="param-grid" id="splitParams"></div>
+            <p class="micro-hint split-preview" id="splitPreviewHint" hidden></p>
+          </div>
+
+          <div class="data-subsection" id="preprocessSection">
+            <div class="subsec-head">
+              <span>Preprocessing Chain <span id="chainCountBadge" class="fold-badge" hidden>0</span></span>
+            </div>
+            <label>Add transform <small>(applied in order)</small>
+              <select id="preprocessorSelect"></select>
+            </label>
+            <button id="addStepButton" type="button" class="secondary">+ Add step</button>
+            <div id="chain" class="chain"></div>
+          </div>
+
+          <button id="resetDataConfigButton" type="button" class="secondary small-btn reset-data-btn">Reset slice, split &amp; preprocessors</button>
+        </div>
+      </details>
+
       <div class="step-block">
         <div class="step-header"><span class="step-num">2</span>Algorithm &amp; Parameters</div>
         <label id="subtypeWrap" hidden><span id="subtypeLabel">Detector type</span>
@@ -69,15 +109,6 @@
 
       <div class="advanced-section">
         <div class="advanced-heading">Optional &amp; Advanced</div>
-
-        <details id="preprocessPanel" class="fold">
-          <summary>Preprocessing chain <span id="chainCountBadge" class="fold-badge" hidden>0</span></summary>
-          <label>Add transform <small>(applied in order)</small>
-            <select id="preprocessorSelect"></select>
-          </label>
-          <button id="addStepButton" type="button" class="secondary">+ Add step</button>
-          <div id="chain" class="chain"></div>
-        </details>
 
         <details id="customDataPanel" class="fold">
           <summary>Data source · Synthetic · CSV</summary>
@@ -156,7 +187,7 @@
         </details>
 
         <details id="evalDetails" class="fold">
-          <summary>Evaluation &amp; extra metrics</summary>
+          <summary>Extra metrics &amp; chart view</summary>
           <div class="param-grid" id="evalParams"></div>
           <label>Extra metrics <small>(Ctrl/Cmd-click for several)</small>
             <select id="metricsSelect" multiple size="4"></select>
@@ -298,6 +329,6 @@
     </aside>
   </main>
 
-  <script src="app.js?v=20261223f"></script>
+  <script src="app.js?v=20261223g"></script>
 </body>
 </html>

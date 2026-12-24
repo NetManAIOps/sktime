@@ -526,7 +526,7 @@ def _predict_sktime_payload(
             )
             payload.pop("_metric_context", None)
             return payload, {"horizon": horizon, "eval_mode": "rolling"}
-        y_train, y_test, horizon = _forecast_split(dataset, horizon, log)
+        y_train, y_test, horizon = _forecast_split(dataset, horizon, log, eval_params=eval_params)
         if prep_est is not None:
             y_train = _transform_series(prep_est, prep_name, y_train, log)
             y_test = _transform_series(prep_est, prep_name, y_test, log)
@@ -756,7 +756,7 @@ def _fit_sktime_estimator(
             estimator.fit(y.iloc[:train_end])
             log.append(f"Rolling train: fit on {train_end} rows")
             return {"train_length": int(train_end)}, {**eval_params, "horizon": horizon}
-        y_train, _y_test, horizon = _forecast_split(dataset, horizon, log)
+        y_train, _y_test, horizon = _forecast_split(dataset, horizon, log, eval_params=eval_params)
         if prep_est is not None:
             y_train, _ = _fit_apply_series_preprocessor(
                 prep_est, prep_name, y_train, None, log
@@ -1014,11 +1014,14 @@ def _load_anomaly_frame(dataset: dict, log: list[str]):
     return raw, y_true
 
 
-def _forecast_split(dataset: dict, horizon: int, log: list[str]):
-    """Load the task series and split off a `horizon`-long holdout tail."""
+def _forecast_split(dataset: dict, horizon: int, log: list[str], eval_params: dict | None = None):
+    """Load the task series, apply optional slice, and split off the holdout tail."""
     import pandas as pd
+    from runners import _apply_series_slice, _split_forecast_series
 
     y = pd.Series(_load_forecasting_series(dataset, log)).dropna()
+    params = {"horizon": horizon, **(eval_params or {})}
+    y, _, _slice_meta = _apply_series_slice(y, params, log, min_len=3)
     if (
         hasattr(y.index, "freq")
         and y.index.freq is None
@@ -1026,11 +1029,8 @@ def _forecast_split(dataset: dict, horizon: int, log: list[str]):
     ):
         y.index = pd.RangeIndex(start=0, stop=len(y), step=1)
         log.append("Normalized time index to RangeIndex for reproducible forecasting")
-    horizon = max(1, int(horizon or 12))
-    if len(y) <= horizon + 1:
-        horizon = max(1, len(y) // 4)
-        log.append(f"Adjusted horizon to {horizon} for short series")
-    return y.iloc[:-horizon], y.iloc[-horizon:], horizon
+    y_train, y_test, eff_horizon, _meta = _split_forecast_series(y, params, log)
+    return y_train, y_test, eff_horizon
 
 
 def _coerce_series(value, index, name: str):

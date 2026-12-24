@@ -278,6 +278,315 @@ def _forecasting_context(y_train, y_test, y_pred, sp: int = 1) -> dict:
     }
 
 
+def _parse_optional_int(value, name: str) -> int | None:
+    if value in (None, ""):
+        return None
+    if isinstance(value, bool):
+        raise PlaygroundError(f"`{name}` must be an integer, got boolean {value!r}.")
+    try:
+        fval = float(value)
+    except (TypeError, ValueError) as exc:
+        raise PlaygroundError(f"`{name}` must be an integer, got {value!r}.") from exc
+    if not math.isfinite(fval) or int(fval) != fval:
+        raise PlaygroundError(f"`{name}` must be an integer, got {value!r}.")
+    return int(fval)
+
+
+def _parse_optional_fraction(value, name: str, *, allow_one: bool = False) -> float | None:
+    if value in (None, ""):
+        return None
+    try:
+        fval = float(value)
+    except (TypeError, ValueError) as exc:
+        raise PlaygroundError(f"`{name}` must be a float in (0, 1), got {value!r}.") from exc
+    upper_ok = fval <= 1.0 if allow_one else fval < 1.0
+    if not (math.isfinite(fval) and 0.0 < fval and upper_ok):
+        bound = "(0, 1]" if allow_one else "(0, 1)"
+        raise PlaygroundError(f"`{name}` must be in {bound}, got {fval!r}.")
+    return fval
+
+
+def _parse_slice_bounds(params: dict | None) -> tuple[int | None, int | None]:
+    params = params or {}
+    return (
+        _parse_optional_int(params.get("slice_start"), "slice_start"),
+        _parse_optional_int(params.get("slice_end"), "slice_end"),
+    )
+
+
+def _slice_code_expr(params: dict | None) -> str | None:
+    s, e = _parse_slice_bounds(params)
+    if s is None and e is None:
+        return None
+    left = "" if s is None else str(s)
+    right = "" if e is None else str(e)
+    return f"[{left}:{right}]"
+
+
+def _apply_series_slice(
+    series,
+    params: dict | None,
+    log: list[str],
+    *,
+    min_len: int = 3,
+    labels=None,
+    reset_index: bool = False,
+):
+    """Apply optional Python iloc[slice_start:slice_end] to a series/DataFrame (+ optional labels)."""
+    orig_n = int(len(series))
+    s, e = _parse_slice_bounds(params)
+    if s is None and e is None:
+        return series, labels, {"original_length": orig_n, "sliced_length": orig_n}
+    sliced = series.iloc[s:e] if hasattr(series, "iloc") else series[s:e]
+    sliced_labels = labels[s:e] if labels is not None else None
+    new_n = int(len(sliced))
+    if new_n < min_len:
+        raise PlaygroundError(
+            f"Data slice [{'' if s is None else s}:{'' if e is None else e}] "
+            f"leaves only {new_n} row(s) out of {orig_n} (minimum required: {min_len})."
+        )
+    if reset_index and hasattr(sliced, "reset_index"):
+        sliced = sliced.reset_index(drop=True)
+    log.append(
+        f"Sliced series [{'' if s is None else s}:{'' if e is None else e}]: "
+        f"{orig_n} -> {new_n} rows"
+    )
+    meta = {
+        "original_length": orig_n,
+        "sliced_length": new_n,
+        "slice": [s, e],
+    }
+    return sliced, sliced_labels, meta
+
+
+def _split_forecast_series(y, eval_params: dict, log: list[str]):
+    """Split a forecasting series into (y_train, y_test, horizon, split_meta).
+
+    Supports ``test_start_fraction``/``test_end_fraction``, ``test_fraction``,
+    ``train_fraction``, or classic fixed ``horizon`` in all forecasting modes.
+    """
+    n = int(len(y))
+    if n < 3:
+        raise PlaygroundError("Forecasting dataset needs at least 3 numeric rows.")
+
+    tsf = _parse_optional_fraction(eval_params.get("test_start_fraction"), "test_start_fraction")
+    tef = _parse_optional_fraction(eval_params.get("test_end_fraction"), "test_end_fraction", allow_one=True)
+    tf = _parse_optional_fraction(eval_params.get("test_fraction"), "test_fraction")
+    trf = _parse_optional_fraction(eval_params.get("train_fraction"), "train_fraction")
+
+    if tsf is not None:
+        end_frac = tef if tef is not None else 1.0
+        if end_frac <= tsf:
+            raise PlaygroundError(
+                f"test_end_fraction ({end_frac}) must be greater than test_start_fraction ({tsf})."
+            )
+        test_start = max(2, min(n - 1, int(round(n * tsf))))
+        test_end = max(test_start + 1, min(n, int(round(n * end_frac))))
+        train_end = (
+            max(2, min(test_start, int(round(n * trf))))
+            if trf is not None
+            else test_start
+        )
+        y_train = y.iloc[:train_end]
+        y_test = y.iloc[test_start:test_end]
+        split_label = f"train[:{train_end}] / test[{test_start}:{test_end}]"
+        log.append(
+            f"Forecasting region split: train={len(y_train)} ([:{train_end}]), "
+            f"test={len(y_test)} ([{test_start}:{test_end}])"
+        )
+    elif tf is not None:
+        test_len = max(1, min(n - 2, int(round(n * tf))))
+        test_start = n - test_len
+        train_end = (
+            max(2, min(test_start, int(round(n * trf))))
+            if trf is not None
+            else test_start
+        )
+        y_train = y.iloc[:train_end]
+        y_test = y.iloc[test_start:]
+        split_label = f"test_fraction={tf:g} ({len(y_train)}/{len(y_test)})"
+        log.append(
+            f"Forecasting fraction split (test_fraction={tf:g}): "
+            f"train={len(y_train)}, test={len(y_test)}"
+        )
+    elif trf is not None:
+        train_end = max(2, min(n - 1, int(round(n * trf))))
+        y_train = y.iloc[:train_end]
+        y_test = y.iloc[train_end:]
+        split_label = f"train_fraction={trf:g} ({len(y_train)}/{len(y_test)})"
+        log.append(
+            f"Forecasting fraction split (train_fraction={trf:g}): "
+            f"train={len(y_train)}, test={len(y_test)}"
+        )
+    else:
+        horizon = max(1, int(eval_params.get("horizon") or 12))
+        if n <= horizon + 1:
+            horizon = max(1, min(6, n // 4)) if n >= 8 else max(1, n // 4)
+            log.append(f"Adjusted horizon to {horizon} for short series (n={n})")
+        y_train = y.iloc[:-horizon]
+        y_test = y.iloc[-horizon:]
+        split_label = f"horizon={len(y_test)} ({len(y_train)}/{len(y_test)})"
+
+    meta = {
+        "train_size": int(len(y_train)),
+        "test_size": int(len(y_test)),
+        "horizon": int(len(y_test)),
+        "split_label": split_label,
+    }
+    return y_train, y_test, int(len(y_test)), meta
+
+
+def _slice_panel_time(X, s: int | None, e: int | None, log: list[str]):
+    """Slice each time series in a panel (nested DataFrame or numpy3D) along the time axis."""
+    if s is None and e is None:
+        return X
+    import pandas as pd
+
+    if isinstance(X, pd.DataFrame):
+        out = {}
+        for col in X.columns:
+            sliced_col = []
+            for cell in X[col]:
+                part = cell.iloc[s:e] if hasattr(cell, "iloc") else cell[s:e]
+                if len(part) < 2:
+                    raise PlaygroundError(
+                        f"Time-axis slice [{'' if s is None else s}:{'' if e is None else e}] "
+                        f"leaves a series with only {len(part)} point(s) (minimum required: 2)."
+                    )
+                sliced_col.append(part.reset_index(drop=True) if hasattr(part, "reset_index") else part)
+            out[col] = sliced_col
+        res = pd.DataFrame(out, index=X.index)
+    else:
+        arr = np.asarray(X)
+        if arr.ndim == 3:
+            res = arr[:, :, s:e]
+            if res.shape[2] < 2:
+                raise PlaygroundError(
+                    f"Time-axis slice [{'' if s is None else s}:{'' if e is None else e}] "
+                    f"leaves only {res.shape[2]} time step(s) (minimum required: 2)."
+                )
+        elif arr.ndim == 2:
+            res = arr[:, s:e]
+            if res.shape[1] < 2:
+                raise PlaygroundError(
+                    f"Time-axis slice [{'' if s is None else s}:{'' if e is None else e}] "
+                    f"leaves only {res.shape[1]} time step(s) (minimum required: 2)."
+                )
+        else:
+            res = arr
+    log.append(f"Sliced panel series time axis [{'' if s is None else s}:{'' if e is None else e}]")
+    return res
+
+
+def _index_panel(X, indices):
+    import pandas as pd
+
+    if isinstance(X, pd.DataFrame):
+        return X.iloc[indices].reset_index(drop=True)
+    return np.asarray(X)[indices]
+
+
+def _load_and_prepare_panel(
+    dataset: dict, eval_params: dict, log: list[str], *, stratify: bool = True
+):
+    """Load a panel dataset and apply optional time slicing, subsampling, and custom train/test split."""
+    X_train, y_train, X_test, y_test = _load_panel_xy(dataset, log)
+    s, e = _parse_slice_bounds(eval_params)
+    if s is not None or e is not None:
+        X_train = _slice_panel_time(X_train, s, e, log)
+        X_test = _slice_panel_time(X_test, s, e, log)
+
+    split_mode = str(eval_params.get("split_mode") or "official").strip().lower()
+    tf = _parse_optional_fraction(eval_params.get("test_fraction"), "test_fraction")
+    if tf is not None:
+        split_mode = "custom"
+    seed = _parse_optional_int(eval_params.get("seed"), "seed")
+    if seed is None:
+        seed = 42
+    max_samples = _parse_optional_int(eval_params.get("max_samples"), "max_samples")
+    if max_samples is not None and max_samples < 4:
+        raise PlaygroundError("`max_samples` must be >= 4 for panel datasets.")
+
+    orig_train = int(len(y_train))
+    orig_test = int(len(y_test))
+    y_train_arr = np.asarray(y_train)
+    y_test_arr = np.asarray(y_test)
+
+    if split_mode == "custom":
+        from sklearn.model_selection import train_test_split
+
+        test_ratio = tf if tf is not None else 0.2
+        if dataset.get("single_split"):
+            X_all = X_train
+            y_all = y_train_arr
+        else:
+            X_all = _concat_panels(X_train, X_test)
+            y_all = np.concatenate([y_train_arr, y_test_arr])
+
+        n_all = len(y_all)
+        idx_all = np.arange(n_all)
+        if max_samples is not None and n_all > max_samples:
+            rng = np.random.default_rng(seed)
+            idx_all = np.sort(rng.choice(idx_all, size=max_samples, replace=False))
+            X_all = _index_panel(X_all, idx_all)
+            y_all = y_all[idx_all]
+            log.append(f"Subsampled panel to {len(y_all)} series (seed={seed})")
+
+        idx = np.arange(len(y_all))
+        strat = None
+        if stratify:
+            _, counts = np.unique(y_all, return_counts=True)
+            n_test = max(1, int(round(len(y_all) * test_ratio)))
+            if len(counts) >= 2 and int(counts.min()) >= 2 and n_test >= len(counts):
+                strat = y_all
+        try:
+            tr_idx, te_idx = train_test_split(
+                idx, test_size=test_ratio, random_state=seed, stratify=strat
+            )
+        except ValueError:
+            tr_idx, te_idx = train_test_split(
+                idx, test_size=test_ratio, random_state=seed, stratify=None
+            )
+        X_train = _index_panel(X_all, tr_idx)
+        y_train = y_all[tr_idx]
+        X_test = _index_panel(X_all, te_idx)
+        y_test = y_all[te_idx]
+        log.append(
+            f"Custom train/test split (test_fraction={test_ratio:g}, seed={seed}): "
+            f"train={len(y_train)}, test={len(y_test)}"
+        )
+        split_label = f"custom {1 - test_ratio:.0%}/{test_ratio:.0%} (seed={seed})"
+    else:
+        if max_samples is not None and (orig_train + orig_test) > max_samples and not dataset.get("single_split"):
+            rng = np.random.default_rng(seed)
+            tr_cap = max(2, int(round(max_samples * (orig_train / max(1, orig_train + orig_test)))))
+            te_cap = max(2, max_samples - tr_cap)
+            if orig_train > tr_cap:
+                tr_idx = np.sort(rng.choice(orig_train, size=tr_cap, replace=False))
+                X_train = _index_panel(X_train, tr_idx)
+                y_train = y_train_arr[tr_idx]
+            if orig_test > te_cap:
+                te_idx = np.sort(rng.choice(orig_test, size=te_cap, replace=False))
+                X_test = _index_panel(X_test, te_idx)
+                y_test = y_test_arr[te_idx]
+            log.append(
+                f"Subsampled official split to train={len(y_train)}, test={len(y_test)} (seed={seed})"
+            )
+        split_label = f"official ({len(y_train)}/{len(y_test)})"
+
+    summary = {
+        "train_size": int(len(y_train)),
+        "test_size": int(len(y_test)),
+        "split_mode": split_mode,
+        "split_label": split_label,
+    }
+    if s is not None or e is not None:
+        summary["slice"] = [s, e]
+    if max_samples is not None:
+        summary["max_samples"] = int(max_samples)
+    return X_train, y_train, X_test, y_test, summary
+
+
 def _run_forecasting(spec: dict, dataset: dict, preprocessor, log: list[str]) -> dict:
     import pandas as pd
     from sktime.forecasting.naive import NaiveForecaster
@@ -289,26 +598,20 @@ def _run_forecasting(spec: dict, dataset: dict, preprocessor, log: list[str]) ->
 
     params = {"horizon": 12, "seasonal_period": 12, "context_window": 0, "window": 5}
     params.update(spec.get("params") or {})
-    horizon = max(1, int(params.get("horizon") or 12))
     seasonal_period = max(1, int(params.get("seasonal_period") or 12))
     raw_cw = params.get("context_window")
     context_window = int(raw_cw) if raw_cw not in (None, "") else 0
 
     y = _load_forecasting_series(dataset, log)
     y = pd.Series(y).dropna()
-    if len(y) < 3:
-        raise PlaygroundError("Forecasting dataset needs at least 3 numeric rows.")
+    y, _, slice_meta = _apply_series_slice(y, params, log, min_len=3)
     if dataset["source"] == "huggingface" or (
         hasattr(y.index, "freq") and y.index.freq is None and not isinstance(y.index, pd.RangeIndex)
     ):
         y.index = pd.RangeIndex(start=0, stop=len(y), step=1)
         log.append("Normalized time index to RangeIndex for reproducible forecasting")
-    if len(y) <= horizon + 1:
-        horizon = max(1, min(6, len(y) // 4))
-        log.append(f"Adjusted horizon to {horizon} for short series")
 
-    y_train = y.iloc[:-horizon]
-    y_test = y.iloc[-horizon:]
+    y_train, y_test, horizon, split_meta = _split_forecast_series(y, params, log)
     if len(y_train) < seasonal_period:
         seasonal_period = max(1, len(y_train))
         log.append(f"Adjusted seasonal_period to {seasonal_period} for short training split")
@@ -359,6 +662,7 @@ def _run_forecasting(spec: dict, dataset: dict, preprocessor, log: list[str]) ->
     return {
         "status": "ok",
         "metrics": {"MAE": mae, "MSE": mse, "MAPE": mape},
+        "data_summary": {**slice_meta, **split_meta},
         "series": chart,
         "tables": {
             "forecast": [
@@ -381,12 +685,13 @@ def _run_classification(spec: dict, dataset: dict, preprocessor, log: list[str])
     from sklearn.ensemble import RandomForestClassifier
     from sklearn.metrics import accuracy_score, confusion_matrix, f1_score
     from sktime.classification.feature_based import SummaryClassifier
-    from sktime.datasets import load_arrow_head, load_gunpoint, load_italy_power_demand
-    from sktime.datasets._single_problem_loaders import load_unit_test
 
+    eval_params, est_params = split_params("classification", spec.get("params") or {})
     params = {"n_estimators": 25, "random_state": 7}
-    params.update(spec.get("params") or {})
-    X_train, y_train, X_test, y_test = _load_panel_xy(dataset, log)
+    params.update(est_params)
+    X_train, y_train, X_test, y_test, data_summary = _load_and_prepare_panel(
+        dataset, eval_params, log, stratify=True
+    )
     X_train, X_test = _apply_panel_preprocessor(X_train, X_test, preprocessor, spec, log)
 
     estimator = RandomForestClassifier(
@@ -412,6 +717,7 @@ def _run_classification(spec: dict, dataset: dict, preprocessor, log: list[str])
     return {
         "status": "ok",
         "metrics": {"Accuracy": accuracy, "Macro F1": macro_f1},
+        "data_summary": data_summary,
         "series": {
             "kind": "classification",
             "points": [
@@ -477,9 +783,12 @@ def _run_regression(spec: dict, dataset: dict, preprocessor, log: list[str]) -> 
     from sktime.regression.compose import SklearnRegressorPipeline
     from sktime.transformations.series.summarize import SummaryTransformer
 
+    eval_params, est_params = split_params("regression", spec.get("params") or {})
     params = {"n_estimators": 25, "random_state": 7}
-    params.update(spec.get("params") or {})
-    X_train, y_train, X_test, y_test = _load_panel_xy(dataset, log)
+    params.update(est_params)
+    X_train, y_train, X_test, y_test, data_summary = _load_and_prepare_panel(
+        dataset, eval_params, log, stratify=False
+    )
     X_train, X_test = _apply_panel_preprocessor(X_train, X_test, preprocessor, spec, log)
 
     regressor = SklearnRegressorPipeline(
@@ -492,11 +801,13 @@ def _run_regression(spec: dict, dataset: dict, preprocessor, log: list[str]) -> 
     regressor.fit(X_train, y_train)
     y_pred = regressor.predict(X_test)
 
-    return _regression_result(
+    res = _regression_result(
         y_test,
         y_pred,
         f"Regressed {len(y_test)} held-out time series targets with summary features + random forest.",
     )
+    res["data_summary"] = data_summary
+    return res
 
 
 def _extract_panel_waveforms(X, max_instances: int = 60, max_points: int = 160) -> list[list[float]]:
@@ -577,9 +888,12 @@ def _clustering_result(y_test, y_pred, summary: str, X_eval=None) -> dict:
 def _run_clustering(spec: dict, dataset: dict, preprocessor, log: list[str]) -> dict:
     from sktime.clustering.k_means import TimeSeriesKMeans
 
+    eval_params, est_params = split_params("clustering", spec.get("params") or {})
     params = {"n_clusters": 2, "random_state": 7}
-    params.update(spec.get("params") or {})
-    X_train, y_train, X_test, y_test = _load_panel_xy(dataset, log)
+    params.update(est_params)
+    X_train, y_train, X_test, y_test, data_summary = _load_and_prepare_panel(
+        dataset, eval_params, log, stratify=True
+    )
     X_train, X_test = _apply_panel_preprocessor(X_train, X_test, preprocessor, spec, log)
 
     clusterer = TimeSeriesKMeans(
@@ -587,7 +901,7 @@ def _run_clustering(spec: dict, dataset: dict, preprocessor, log: list[str]) -> 
         random_state=int(params["random_state"]),
     )
 
-    if str(params.get("fit_on") or "") == "all" or dataset.get("single_split"):
+    if str(eval_params.get("fit_on") or "") == "all" or dataset.get("single_split"):
         if dataset.get("single_split"):
             X_all, y_all = X_train, np.asarray(y_train)
         else:
@@ -598,23 +912,49 @@ def _run_clustering(spec: dict, dataset: dict, preprocessor, log: list[str]) -> 
         y_pred = getattr(clusterer, "labels_", None)
         if y_pred is None:
             y_pred = clusterer.predict(X_all)
-        return _clustering_result(
+        res = _clustering_result(
             y_all,
             y_pred,
             f"Clustered all {len(y_all)} series into {params['n_clusters']} clusters.",
             X_eval=X_all,
         )
+        res["data_summary"] = {**data_summary, "fit_on": "all"}
+        return res
 
     clusterer.fit(X_train)
     y_pred = clusterer.predict(X_test)
     log.append(f"Fitted TimeSeriesKMeans on {len(y_train)} train series")
 
-    return _clustering_result(
+    res = _clustering_result(
         y_test,
         y_pred,
         f"Clustered {len(y_test)} held-out time series into {params['n_clusters']} clusters.",
         X_eval=X_test,
     )
+    res["data_summary"] = data_summary
+    return res
+
+
+def _anomaly_split_train_test(raw, y_true, eval_params: dict, log: list[str]):
+    """Optional semi-supervised split for anomaly detection when train_fraction in (0, 1)."""
+    trf = _parse_optional_fraction(
+        (eval_params or {}).get("train_fraction"), "train_fraction", allow_one=True
+    )
+    if trf is None or trf >= 1.0:
+        return None, raw, y_true, 0
+    if trf < 0.05 or trf > 0.95:
+        raise PlaygroundError(
+            f"`train_fraction` for anomaly detection must be in [0.05, 0.95] (or blank/1.0 for full series), got {trf}."
+        )
+    split = max(4, min(len(raw) - 2, int(round(len(raw) * trf))))
+    raw_train = raw.iloc[:split].reset_index(drop=True)
+    raw_test = raw.iloc[split:].reset_index(drop=True)
+    y_test = y_true[split:]
+    log.append(
+        f"Anomaly semi-supervised split (train_fraction={trf:g}): "
+        f"fit on {len(raw_train)} rows, evaluate on tail {len(raw_test)} rows"
+    )
+    return raw_train, raw_test, y_test, split
 
 
 def _run_anomaly(spec: dict, dataset: dict, preprocessor, log: list[str]) -> dict:
@@ -627,20 +967,29 @@ def _run_anomaly(spec: dict, dataset: dict, preprocessor, log: list[str]) -> dic
     threshold = float(params["threshold"])
     window = max(2, int(params.get("window") or 24))
 
-    raw, y_true = load_anomaly_series(dataset, preprocessor, spec, log)
+    raw_all, y_all, slice_meta = _load_anomaly_series_raw(dataset, params, log)
+    raw_train, raw_eval, y_true, split_idx = _anomaly_split_train_test(raw_all, y_all, params, log)
 
-    # ``ThresholdDetector`` thresholds the values it is handed. The raw series is
-    # strongly trending/seasonal (values in the hundreds to thousands), so a fixed
-    # threshold on the raw scale is meaningless and barely reacts to the slider.
-    # Detrend with a rolling median and standardize the residual first, so the
-    # threshold is in units of "standard deviations from the local level" and
-    # flags genuine spikes/dips in either direction.
-    baseline = raw.rolling(window, center=True, min_periods=1).median()
-    residual = raw - baseline
-    zscore = (residual - residual.mean()) / (residual.std(ddof=0) or 1.0)
+    if raw_train is not None:
+        raw_train, raw_eval = _apply_series_preprocessor(raw_train, raw_eval, preprocessor, spec, log)
+        base_tr = raw_train.rolling(window, center=True, min_periods=1).median()
+        res_tr = raw_train - base_tr
+        mu = float(res_tr.mean())
+        sigma = float(res_tr.std(ddof=0) or 1.0)
+        base_te = raw_eval.rolling(window, center=True, min_periods=1).median()
+        zscore = (raw_eval - base_te - mu) / sigma
+        detector = ThresholdDetector(upper=threshold, lower=-threshold, mode="points")
+        detector.fit(((res_tr - mu) / sigma).to_frame("data"))
+        sparse = detector.predict(zscore.to_frame("data"))
+        raw = raw_eval
+    else:
+        raw = _apply_series_preprocessor(raw_all, None, preprocessor, spec, log)[0]
+        baseline = raw.rolling(window, center=True, min_periods=1).median()
+        residual = raw - baseline
+        zscore = (residual - residual.mean()) / (residual.std(ddof=0) or 1.0)
+        detector = ThresholdDetector(upper=threshold, lower=-threshold, mode="points")
+        sparse = detector.fit_predict(zscore.to_frame("data"))
 
-    detector = ThresholdDetector(upper=threshold, lower=-threshold, mode="points")
-    sparse = detector.fit_predict(zscore.to_frame("data"))
     pred_indices = _extract_sparse_ilocs(sparse)
     y_pred = np.zeros(len(raw), dtype=int)
     y_pred[pred_indices[(pred_indices >= 0) & (pred_indices < len(raw))]] = 1
@@ -655,7 +1004,6 @@ def _run_anomaly(spec: dict, dataset: dict, preprocessor, log: list[str]) -> dic
         f"Loaded {dataset['name']} rows={len(raw)} threshold={threshold} window={window}"
     )
 
-    # The z-score magnitude is this detector's natural continuous anomaly score.
     scores = np.abs(zscore.to_numpy(dtype=float))
 
     max_points = 30000
@@ -664,13 +1012,23 @@ def _run_anomaly(spec: dict, dataset: dict, preprocessor, log: list[str]) -> dic
     for i in range(0, len(raw), stride):
         points.append(
             {
-                "x": i,
+                "x": i + split_idx,
                 "value": _clean_number(raw.iloc[i]),
                 "actual_anomaly": int(y_true[i]),
                 "predicted_anomaly": int(y_pred[i]),
             }
         )
 
+    data_summary = {
+        **slice_meta,
+        "train_size": int(len(raw_train)) if raw_train is not None else int(len(raw)),
+        "test_size": int(len(raw)),
+        "split_label": (
+            f"fit[:{split_idx}] / test[{split_idx}:]"
+            if raw_train is not None
+            else f"full series ({len(raw)} pts)"
+        ),
+    }
     return {
         "status": "ok",
         "metrics": {
@@ -680,16 +1038,21 @@ def _run_anomaly(spec: dict, dataset: dict, preprocessor, log: list[str]) -> dic
             "Detected": int(y_pred.sum()),
             "Ground Truth": int(y_true.sum()),
         },
+        "data_summary": data_summary,
         "scores": [_clean_number(s) for s in scores],
         "evaluation": {
             "labels": y_true.astype(int).tolist(),
             "predictions": y_pred.astype(int).tolist(),
         },
-        "series": {"kind": "anomaly", "points": points, "meta": {"total": int(len(raw)), "stride": int(stride)}},
+        "series": {
+            "kind": "anomaly",
+            "points": points,
+            "meta": {"total": int(len(raw)), "stride": int(stride), "split_offset": int(split_idx)},
+        },
         "tables": {
             "detections": [
                 {
-                    "iloc": int(i),
+                    "iloc": int(i + split_idx),
                     "value": _clean_number(raw.iloc[i]),
                     "ground_truth": int(y_true[i]),
                 }
@@ -1229,6 +1592,7 @@ def _run_forecasting_rolling(
         raise PlaygroundError("rolling evaluation does not support preprocessors yet")
 
     y = _load_forecasting_frame(dataset, log)
+    y, _, slice_meta = _apply_series_slice(y, eval_params, log, min_len=horizon + 4)
     train_end, test_start, test_end = _rolling_split(len(y), horizon, eval_params)
 
     forecaster = _build_estimator(algorithm, est_params)
@@ -1243,9 +1607,17 @@ def _run_forecasting_rolling(
     if test_start > train_end and hasattr(forecaster, "set_rolling_validation"):
         forecaster.set_rolling_validation(y.iloc[:test_start], train_end)
     forecaster.fit(y.iloc[:train_end])
-    return _rolling_forecast_result(
+    res = _rolling_forecast_result(
         forecaster, algorithm["name"], y, train_end, test_start, test_end, horizon, log
     )
+    res["data_summary"] = {
+        **slice_meta,
+        "train_size": int(train_end),
+        "test_size": int(test_end - test_start),
+        "horizon": int(horizon),
+        "split_label": f"rolling train[:{train_end}] / test[{test_start}:{test_end}]",
+    }
+    return res
 
 
 def _rolling_forecast_result(
@@ -1375,22 +1747,18 @@ def _run_forecasting_generic(spec: dict, dataset: dict, algorithm: dict, preproc
         return _run_forecasting_rolling(
             spec, dataset, algorithm, preprocessor, log, eval_params, est_params
         )
-    horizon = max(1, int(eval_params.get("horizon") or 12))
     raw_cw = eval_params.get("context_window")
     context_window = int(raw_cw) if raw_cw not in (None, "") else 0
     forecaster = _build_estimator(algorithm, est_params)
     log.append(f"Estimator: {algorithm['name']} params={est_params or 'defaults'}")
 
     y = pd.Series(_load_forecasting_series(dataset, log)).dropna()
+    y, _, slice_meta = _apply_series_slice(y, eval_params, log, min_len=3)
     if hasattr(y.index, "freq") and y.index.freq is None and not isinstance(y.index, pd.RangeIndex):
         y.index = pd.RangeIndex(start=0, stop=len(y), step=1)
         log.append("Normalized time index to RangeIndex for reproducible forecasting")
-    if len(y) <= horizon + 1:
-        horizon = max(1, len(y) // 4)
-        log.append(f"Adjusted horizon to {horizon} for short series")
 
-    y_train = y.iloc[:-horizon]
-    y_test = y.iloc[-horizon:]
+    y_train, y_test, horizon, split_meta = _split_forecast_series(y, eval_params, log)
     y_train, y_test = _apply_series_preprocessor(y_train, y_test, preprocessor, spec, log)
     y = pd.concat([y_train, y_test]).sort_index()
     if algorithm.get("user") and not callable(getattr(forecaster, "get_params", None)):
@@ -1453,6 +1821,7 @@ def _run_forecasting_generic(spec: dict, dataset: dict, algorithm: dict, preproc
             "MSE": float(mean_squared_error(y_test, y_pred)),
             "MAPE": float(mean_absolute_percentage_error(y_test, y_pred)),
         },
+        "data_summary": {**slice_meta, **split_meta},
         "series": chart,
         "tables": {
             "forecast": [
@@ -1473,11 +1842,13 @@ def _run_forecasting_generic(spec: dict, dataset: dict, algorithm: dict, preproc
 def _run_classification_generic(spec: dict, dataset: dict, algorithm: dict, preprocessor, log: list[str]) -> dict:
     from sklearn.metrics import accuracy_score, confusion_matrix, f1_score
 
-    _eval_params, est_params = split_params("classification", spec.get("params") or {})
+    eval_params, est_params = split_params("classification", spec.get("params") or {})
     classifier = _build_estimator(algorithm, est_params)
     log.append(f"Estimator: {algorithm['name']} params={est_params or 'defaults'}")
 
-    X_train, y_train, X_test, y_test = _load_panel_xy(dataset, log)
+    X_train, y_train, X_test, y_test, data_summary = _load_and_prepare_panel(
+        dataset, eval_params, log, stratify=True
+    )
     X_train, X_test = _apply_panel_preprocessor(X_train, X_test, preprocessor, spec, log)
     if algorithm.get("flatten_panel") or algorithm.get("class_name") in {
         "RotationForest",
@@ -1508,6 +1879,7 @@ def _run_classification_generic(spec: dict, dataset: dict, algorithm: dict, prep
             "Accuracy": float(accuracy_score(y_test, y_pred)),
             "Macro F1": float(f1_score(y_test, y_pred, average="macro")),
         },
+        "data_summary": data_summary,
         "series": {
             "kind": "classification",
             "points": [
@@ -1532,20 +1904,24 @@ def _run_classification_generic(spec: dict, dataset: dict, algorithm: dict, prep
 
 
 def _run_regression_generic(spec: dict, dataset: dict, algorithm: dict, preprocessor, log: list[str]) -> dict:
-    _eval_params, est_params = split_params("regression", spec.get("params") or {})
+    eval_params, est_params = split_params("regression", spec.get("params") or {})
     regressor = _build_estimator(algorithm, est_params)
     log.append(f"Estimator: {algorithm['name']} params={est_params or 'defaults'}")
 
-    X_train, y_train, X_test, y_test = _load_panel_xy(dataset, log)
+    X_train, y_train, X_test, y_test, data_summary = _load_and_prepare_panel(
+        dataset, eval_params, log, stratify=False
+    )
     X_train, X_test = _apply_panel_preprocessor(X_train, X_test, preprocessor, spec, log)
     regressor.fit(X_train, y_train)
     y_pred = regressor.predict(X_test)
 
-    return _regression_result(
+    res = _regression_result(
         y_test,
         y_pred,
         f"Regressed {len(y_test)} held-out time series targets with {algorithm['name']}.",
     )
+    res["data_summary"] = data_summary
+    return res
 
 
 def _concat_panels(a, b):
@@ -1558,14 +1934,16 @@ def _concat_panels(a, b):
 
 
 def _run_clustering_generic(spec: dict, dataset: dict, algorithm: dict, preprocessor, log: list[str]) -> dict:
-    _eval_params, est_params = split_params("clustering", spec.get("params") or {})
+    eval_params, est_params = split_params("clustering", spec.get("params") or {})
     clusterer = _build_estimator(algorithm, est_params)
     log.append(f"Estimator: {algorithm['name']} params={est_params or 'defaults'}")
 
-    X_train, y_train, X_test, y_test = _load_panel_xy(dataset, log)
+    X_train, y_train, X_test, y_test, data_summary = _load_and_prepare_panel(
+        dataset, eval_params, log, stratify=True
+    )
     X_train, X_test = _apply_panel_preprocessor(X_train, X_test, preprocessor, spec, log)
 
-    if str(_eval_params.get("fit_on") or "") == "all" or dataset.get("single_split"):
+    if str(eval_params.get("fit_on") or "") == "all" or dataset.get("single_split"):
         if dataset.get("single_split"):
             X_all, y_all = X_train, np.asarray(y_train)
         else:
@@ -1578,12 +1956,14 @@ def _run_clustering_generic(spec: dict, dataset: dict, algorithm: dict, preproce
         y_pred = getattr(clusterer, "labels_", None)
         if y_pred is None:
             y_pred = clusterer.predict(X_all)
-        return _clustering_result(
+        res = _clustering_result(
             y_all,
             y_pred,
             f"Clustered all {len(y_all)} series with {algorithm['name']}.",
             X_eval=X_all,
         )
+        res["data_summary"] = {**data_summary, "fit_on": "all"}
+        return res
 
     if hasattr(clusterer, "predict"):
         clusterer.fit(X_train)
@@ -1591,20 +1971,18 @@ def _run_clustering_generic(spec: dict, dataset: dict, algorithm: dict, preproce
     else:
         y_pred = clusterer.fit_predict(X_test)
 
-    return _clustering_result(
+    res = _clustering_result(
         y_test,
         y_pred,
         f"Clustered {len(y_test)} held-out time series with {algorithm['name']}.",
         X_eval=X_test,
     )
+    res["data_summary"] = data_summary
+    return res
 
 
-def load_anomaly_series(dataset: dict, preprocessor, spec: dict, log: list[str]):
-    """Load (values, labels) of an anomaly_detection dataset, with preprocessing.
-
-    `preprocessor` accepts a chain (list of {"entry", "params"}) or a single
-    catalog entry (legacy trainer.py form).
-    """
+def _load_anomaly_series_raw(dataset: dict, params: dict | None, log: list[str]):
+    """Load and optionally slice (values, labels, slice_meta) without preprocessing."""
     import pandas as pd
 
     if dataset.get("source") in {"synthetic", "custom"}:
@@ -1639,8 +2017,23 @@ def load_anomaly_series(dataset: dict, preprocessor, spec: dict, log: list[str])
         frame = pd.read_csv(REPO_ROOT / dataset["path"])
         y_true = frame["label"].astype(int).to_numpy()
         raw = frame["data"].astype(float)
-    raw = _apply_series_preprocessor(raw, None, preprocessor, spec, log)[0]
+    raw, y_true, slice_meta = _apply_series_slice(
+        raw, params, log, min_len=4, labels=y_true, reset_index=True
+    )
     log.append(f"Loaded {dataset['name']} rows={len(raw)}")
+    return raw, y_true, slice_meta
+
+
+def load_anomaly_series(dataset: dict, preprocessor, spec: dict, log: list[str]):
+    """Load (values, labels) of an anomaly_detection/segmentation dataset, with optional slice & preprocessing.
+
+    `preprocessor` accepts a chain (list of {"entry", "params"}) or a single
+    catalog entry (legacy trainer.py form).
+    """
+    raw, y_true, _slice_meta = _load_anomaly_series_raw(
+        dataset, (spec or {}).get("params"), log
+    )
+    raw = _apply_series_preprocessor(raw, None, preprocessor, spec, log)[0]
     return raw, y_true
 
 
@@ -1939,7 +2332,7 @@ def _run_anomaly_multiseries(
 def _run_anomaly_generic(spec: dict, dataset: dict, algorithm: dict, preprocessor, log: list[str]) -> dict:
     import numpy as np
 
-    _eval_params, est_params = split_params(
+    eval_params, est_params = split_params(
         "anomaly_detection", spec.get("params") or {}, algorithm=algorithm
     )
     if dataset.get("series_dir"):
@@ -1950,9 +2343,23 @@ def _run_anomaly_generic(spec: dict, dataset: dict, algorithm: dict, preprocesso
     detector = _build_estimator(algorithm, est_params)
     log.append(f"Estimator: {algorithm['name']} params={est_params or 'defaults'}")
 
-    raw, y_true = load_anomaly_series(dataset, preprocessor, spec, log)
+    raw_all, y_all, slice_meta = _load_anomaly_series_raw(dataset, eval_params, log)
+    raw_train, raw_eval, y_true, split_idx = _anomaly_split_train_test(
+        raw_all, y_all, eval_params, log
+    )
+    if raw_train is not None:
+        raw_train, raw_eval = _apply_series_preprocessor(
+            raw_train, raw_eval, preprocessor, spec, log
+        )
+        detector.fit(raw_train.to_frame("data"))
+        sparse, scores = predict_anomaly_with_score_fallback(
+            detector, raw_eval, fitted=True
+        )
+        raw = raw_eval
+    else:
+        raw = _apply_series_preprocessor(raw_all, None, preprocessor, spec, log)[0]
+        sparse, scores = predict_anomaly_with_score_fallback(detector, raw, fitted=False)
 
-    sparse, scores = predict_anomaly_with_score_fallback(detector, raw, fitted=False)
     arr = np.asarray(sparse).ravel() if sparse is not None else np.array([])
     if arr.size == len(raw) and arr.size > 0:
         pred_indices = np.where(arr != 0)[0]
@@ -1964,6 +2371,22 @@ def _run_anomaly_generic(spec: dict, dataset: dict, algorithm: dict, preprocesso
     if scores is None:
         scores = _extract_anomaly_scores(detector, raw, y_pred)
     res = build_anomaly_result(raw, y_true, pred_indices, algorithm["name"], scores=scores)
+    if split_idx > 0:
+        for pt in res["series"]["points"]:
+            pt["x"] = int(pt["x"]) + split_idx
+        res["series"]["meta"]["split_offset"] = int(split_idx)
+        for row in res["tables"].get("detections", []):
+            row["iloc"] = int(row["iloc"]) + split_idx
+    res["data_summary"] = {
+        **slice_meta,
+        "train_size": int(len(raw_train)) if raw_train is not None else int(len(raw)),
+        "test_size": int(len(raw)),
+        "split_label": (
+            f"fit[:{split_idx}] / test[{split_idx}:]"
+            if raw_train is not None
+            else f"full series ({len(raw)} pts)"
+        ),
+    }
     return res
 
 
@@ -2111,13 +2534,14 @@ def build_segmentation_result(
 def _run_segmentation(
     spec: dict, dataset: dict, algorithm: dict, preprocessor, log: list[str]
 ) -> dict:
-    _eval_params, est_params = split_params(
+    eval_params, est_params = split_params(
         "segmentation", spec.get("params") or {}, algorithm=algorithm
     )
     detector = _build_estimator(algorithm, est_params)
     log.append(f"Estimator: {algorithm['name']} params={est_params or 'defaults'}")
 
-    raw, y_true = load_anomaly_series(dataset, preprocessor, spec, log)
+    raw, y_true, slice_meta = _load_anomaly_series_raw(dataset, eval_params, log)
+    raw = _apply_series_preprocessor(raw, None, preprocessor, spec, log)[0]
     X = raw.to_frame("data")
     if hasattr(detector, "fit_predict"):
         sparse = detector.fit_predict(X)
@@ -2125,9 +2549,14 @@ def _run_segmentation(
         detector.fit(X)
         sparse = detector.predict(X)
     detected_cps = _extract_change_points(sparse, len(raw))
-    return build_segmentation_result(
+    res = build_segmentation_result(
         raw, y_true, detected_cps, algorithm["name"], detector=detector
     )
+    res["data_summary"] = {
+        **slice_meta,
+        "split_label": f"full series ({len(raw)} pts)",
+    }
+    return res
 
 
 def get_run(run_id: str) -> dict | None:
@@ -2370,6 +2799,12 @@ def _script_preprocessor_blocks(spec: dict, target_kind: str) -> tuple[list[str]
             "    y_train = _step.fit_transform(y_train)",
             "    y_test = _step.transform(y_test)",
         ]
+    elif target_kind == "anomaly_split":
+        apply_lines = [
+            f"for _step in [{steps_literal}]:",
+            "    raw_train = _step.fit_transform(raw_train)",
+            "    raw = _step.transform(raw)",
+        ]
     elif target_kind == "anomaly":
         apply_lines = [
             f"for _step in [{steps_literal}]:",
@@ -2511,12 +2946,122 @@ def generate_report(result: dict) -> str:
     return "\n".join(lines) + "\n"
 
 
+def _forecasting_split_code_lines(params: dict) -> list[str]:
+    """Emit Python split lines matching `_split_forecast_series`."""
+    slice_expr = _slice_code_expr(params)
+    lines: list[str] = []
+    if slice_expr:
+        lines.append(f"y = y.iloc{slice_expr}")
+    tsf = _parse_optional_fraction(params.get("test_start_fraction"), "test_start_fraction")
+    tef = _parse_optional_fraction(params.get("test_end_fraction"), "test_end_fraction", allow_one=True)
+    tf = _parse_optional_fraction(params.get("test_fraction"), "test_fraction")
+    trf = _parse_optional_fraction(params.get("train_fraction"), "train_fraction")
+    if tsf is not None:
+        end_frac = tef if tef is not None else 1.0
+        lines.append(f"test_start = int(round(len(y) * {tsf!r}))")
+        lines.append(f"test_end = int(round(len(y) * {end_frac!r}))")
+        if trf is not None:
+            lines.append(f"train_end = min(int(round(len(y) * {trf!r})), test_start)")
+        else:
+            lines.append("train_end = test_start")
+        lines.append("y_train, y_test = y.iloc[:train_end], y.iloc[test_start:test_end]")
+        lines.append("horizon = len(y_test)")
+    elif tf is not None:
+        lines.append(f"horizon = max(1, int(round(len(y) * {tf!r})))")
+        if trf is not None:
+            lines.append(f"train_end = min(int(round(len(y) * {trf!r})), len(y) - horizon)")
+            lines.append("y_train, y_test = y.iloc[:train_end], y.iloc[-horizon:]")
+        else:
+            lines.append("y_train, y_test = y.iloc[:-horizon], y.iloc[-horizon:]")
+    elif trf is not None:
+        lines.append(f"train_end = max(2, min(len(y) - 1, int(round(len(y) * {trf!r}))))")
+        lines.append("y_train, y_test = y.iloc[:train_end], y.iloc[train_end:]")
+        lines.append("horizon = len(y_test)")
+    else:
+        horizon = _safe_int(params.get("horizon"), 12, minimum=1)
+        lines.append(f"horizon = {horizon}")
+        lines.append("y_train, y_test = y.iloc[:-horizon], y.iloc[-horizon:]")
+    return lines
+
+
+def _panel_prep_code_blocks(params: dict, *, stratify: bool) -> tuple[list[str], list[str]]:
+    """Emit optional time-axis slice, max_samples, and custom train/test split code."""
+    imports: list[str] = []
+    lines: list[str] = []
+    slice_expr = _slice_code_expr(params)
+    if slice_expr:
+        lines.extend(
+            [
+                f"X_train = X_train.apply(lambda col: [s.iloc{slice_expr}.reset_index(drop=True) for s in col])",
+                f"X_test = X_test.apply(lambda col: [s.iloc{slice_expr}.reset_index(drop=True) for s in col])",
+            ]
+        )
+    split_mode = str(params.get("split_mode") or "official").strip().lower()
+    tf = _parse_optional_fraction(params.get("test_fraction"), "test_fraction")
+    if tf is not None:
+        split_mode = "custom"
+    seed = _parse_optional_int(params.get("seed"), "seed")
+    if seed is None:
+        seed = 42
+    max_samples = _parse_optional_int(params.get("max_samples"), "max_samples")
+
+    if split_mode == "custom":
+        test_ratio = tf if tf is not None else 0.2
+        imports.extend(
+            [
+                "import numpy as np",
+                "import pandas as pd",
+                "from sklearn.model_selection import train_test_split",
+            ]
+        )
+        lines.append("X_all = pd.concat([X_train, X_test], axis=0, ignore_index=True)")
+        lines.append("y_all = np.concatenate([np.asarray(y_train), np.asarray(y_test)])")
+        if max_samples is not None:
+            lines.extend(
+                [
+                    f"if len(y_all) > {max_samples}:",
+                    f"    _idx = np.sort(np.random.default_rng({seed}).choice(len(y_all), size={max_samples}, replace=False))",
+                    "    X_all, y_all = X_all.iloc[_idx].reset_index(drop=True), y_all[_idx]",
+                ]
+            )
+        strat_arg = ", stratify=y_all" if stratify else ""
+        lines.append(
+            f"X_train, X_test, y_train, y_test = train_test_split("
+            f"X_all, y_all, test_size={test_ratio!r}, random_state={seed}{strat_arg})"
+        )
+    elif max_samples is not None:
+        imports.append("import numpy as np")
+        lines.extend(
+            [
+                f"# Subsample official split to at most {max_samples} total series",
+                f"_rng = np.random.default_rng({seed})",
+                f"_tr_cap = min(len(y_train), max(2, int(round({max_samples} * len(y_train) / (len(y_train) + len(y_test))))))",
+                f"_te_cap = min(len(y_test), max(2, {max_samples} - _tr_cap))",
+                "_tr_idx = np.sort(_rng.choice(len(y_train), size=_tr_cap, replace=False))",
+                "_te_idx = np.sort(_rng.choice(len(y_test), size=_te_cap, replace=False))",
+                "X_train, y_train = X_train.iloc[_tr_idx].reset_index(drop=True), np.asarray(y_train)[_tr_idx]",
+                "X_test, y_test = X_test.iloc[_te_idx].reset_index(drop=True), np.asarray(y_test)[_te_idx]",
+            ]
+        )
+    return _dedupe_lines(imports), lines
+
+
+def _anomaly_slice_code_lines(params: dict) -> list[str]:
+    slice_expr = _slice_code_expr(params)
+    if not slice_expr:
+        return []
+    return [
+        f"raw = raw.iloc{slice_expr}.reset_index(drop=True)",
+        f"y_true = y_true{slice_expr}",
+    ]
+
+
 def _forecasting_script(
     dataset: dict | None, dataset_id: str, params: dict, spec: dict
 ) -> str:
-    horizon = _safe_int(params.get("horizon"), 12, minimum=1)
     sp = _safe_int(params.get("seasonal_period"), 12, minimum=1)
     load_imports, load_body = _forecasting_load_block(dataset, dataset_id)
+    split_lines = _forecasting_split_code_lines(params)
     pre_imports, pre_lines = _script_preprocessor_blocks(spec, "forecasting")
     if spec.get("algorithm_id") == "recursive-sma":
         win = _safe_int(params.get("window"), 5, minimum=1)
@@ -2530,9 +3075,8 @@ def _forecasting_script(
         )
         body = [
             load_body,
-            f"horizon = {horizon}",
+            *split_lines,
             f"window = {win}",
-            "y_train, y_test = y.iloc[:-horizon], y.iloc[-horizon:]",
             *pre_lines,
             "history = list(y_train.values)",
             "preds = []",
@@ -2556,8 +3100,7 @@ def _forecasting_script(
     )
     body = [
         load_body,
-        f"horizon = {horizon}",
-        "y_train, y_test = y.iloc[:-horizon], y.iloc[-horizon:]",
+        *split_lines,
         *pre_lines,
         f'forecaster = NaiveForecaster(strategy="last", sp={sp})',
         "forecaster.fit(y_train)",
@@ -2579,46 +3122,21 @@ def _classification_script(
     load_imports, load_body = _panel_load_block(
         dataset, "sktime.datasets._single_problem_loaders.load_unit_test"
     )
+    split_imports, split_lines = _panel_prep_code_blocks(params, stratify=True)
     pre_imports, pre_lines = _script_preprocessor_blocks(spec, "panel")
-    if spec.get("algorithm_id") == "recursive-sma":
-        win = _safe_int(params.get("window"), 5, minimum=1)
-        imports = _dedupe_lines(
-            [
-                *load_imports,
-                *pre_imports,
-                "import pandas as pd",
-                "from sktime.performance_metrics.forecasting import mean_absolute_error, mean_absolute_percentage_error, mean_squared_error",
-            ]
-        )
-        body = [
-            load_body,
-            f"horizon = {horizon}",
-            f"window = {win}",
-            "y_train, y_test = y.iloc[:-horizon], y.iloc[-horizon:]",
-            *pre_lines,
-            "history = list(y_train.values)",
-            "preds = []",
-            "for _ in range(len(y_test)):",
-            "    nxt = sum(history[-window:]) / window",
-            "    preds.append(nxt)",
-            "    history.append(nxt)",
-            "y_pred = pd.Series(preds, index=y_test.index)",
-            'print("MAE", mean_absolute_error(y_test, y_pred))',
-            'print("MSE", mean_squared_error(y_test, y_pred))',
-            'print("MAPE", mean_absolute_percentage_error(y_test, y_pred))',
-        ]
-        return "\n".join(imports) + "\n\n" + "\n".join(body) + "\n"
     imports = _dedupe_lines(
         [
             "from sklearn.ensemble import RandomForestClassifier",
             "from sklearn.metrics import accuracy_score, f1_score",
             "from sktime.classification.feature_based import SummaryClassifier",
             *load_imports,
+            *split_imports,
             *pre_imports,
         ]
     )
     body = [
         load_body,
+        *split_lines,
         *pre_lines,
         "clf = SummaryClassifier(",
         f"    estimator=RandomForestClassifier(n_estimators={n_estimators}, random_state={random_state}),",
@@ -2641,35 +3159,8 @@ def _regression_script(
     load_imports, load_body = _panel_load_block(
         dataset, "sktime.datasets.load_covid_3month"
     )
+    split_imports, split_lines = _panel_prep_code_blocks(params, stratify=False)
     pre_imports, pre_lines = _script_preprocessor_blocks(spec, "panel")
-    if spec.get("algorithm_id") == "recursive-sma":
-        win = _safe_int(params.get("window"), 5, minimum=1)
-        imports = _dedupe_lines(
-            [
-                *load_imports,
-                *pre_imports,
-                "import pandas as pd",
-                "from sktime.performance_metrics.forecasting import mean_absolute_error, mean_absolute_percentage_error, mean_squared_error",
-            ]
-        )
-        body = [
-            load_body,
-            f"horizon = {horizon}",
-            f"window = {win}",
-            "y_train, y_test = y.iloc[:-horizon], y.iloc[-horizon:]",
-            *pre_lines,
-            "history = list(y_train.values)",
-            "preds = []",
-            "for _ in range(len(y_test)):",
-            "    nxt = sum(history[-window:]) / window",
-            "    preds.append(nxt)",
-            "    history.append(nxt)",
-            "y_pred = pd.Series(preds, index=y_test.index)",
-            'print("MAE", mean_absolute_error(y_test, y_pred))',
-            'print("MSE", mean_squared_error(y_test, y_pred))',
-            'print("MAPE", mean_absolute_percentage_error(y_test, y_pred))',
-        ]
-        return "\n".join(imports) + "\n\n" + "\n".join(body) + "\n"
     imports = _dedupe_lines(
         [
             "from sklearn.ensemble import RandomForestRegressor",
@@ -2677,11 +3168,13 @@ def _regression_script(
             "from sktime.regression.compose import SklearnRegressorPipeline",
             "from sktime.transformations.series.summarize import SummaryTransformer",
             *load_imports,
+            *split_imports,
             *pre_imports,
         ]
     )
     body = [
         load_body,
+        *split_lines,
         *pre_lines,
         "reg = SklearnRegressorPipeline(",
         f"    regressor=RandomForestRegressor(n_estimators={n_estimators}, random_state={random_state}),",
@@ -2705,45 +3198,20 @@ def _clustering_script(
     load_imports, load_body = _panel_load_block(
         dataset, "sktime.datasets._single_problem_loaders.load_unit_test"
     )
+    split_imports, split_lines = _panel_prep_code_blocks(params, stratify=True)
     pre_imports, pre_lines = _script_preprocessor_blocks(spec, "panel")
-    if spec.get("algorithm_id") == "recursive-sma":
-        win = _safe_int(params.get("window"), 5, minimum=1)
-        imports = _dedupe_lines(
-            [
-                *load_imports,
-                *pre_imports,
-                "import pandas as pd",
-                "from sktime.performance_metrics.forecasting import mean_absolute_error, mean_absolute_percentage_error, mean_squared_error",
-            ]
-        )
-        body = [
-            load_body,
-            f"horizon = {horizon}",
-            f"window = {win}",
-            "y_train, y_test = y.iloc[:-horizon], y.iloc[-horizon:]",
-            *pre_lines,
-            "history = list(y_train.values)",
-            "preds = []",
-            "for _ in range(len(y_test)):",
-            "    nxt = sum(history[-window:]) / window",
-            "    preds.append(nxt)",
-            "    history.append(nxt)",
-            "y_pred = pd.Series(preds, index=y_test.index)",
-            'print("MAE", mean_absolute_error(y_test, y_pred))',
-            'print("MSE", mean_squared_error(y_test, y_pred))',
-            'print("MAPE", mean_absolute_percentage_error(y_test, y_pred))',
-        ]
-        return "\n".join(imports) + "\n\n" + "\n".join(body) + "\n"
     imports = _dedupe_lines(
         [
             "from sklearn.metrics import adjusted_rand_score, normalized_mutual_info_score",
             "from sktime.clustering.k_means import TimeSeriesKMeans",
             *load_imports,
+            *split_imports,
             *pre_imports,
         ]
     )
     body = [
         load_body,
+        *split_lines,
         *pre_lines,
         f"clusterer = TimeSeriesKMeans(n_clusters={n_clusters}, random_state={random_state})",
         "clusterer.fit(X_train)",
@@ -2761,35 +3229,11 @@ def _anomaly_script(
     threshold = _safe_float(params.get("threshold"), 2.0)
     window = _safe_int(params.get("window"), 24, minimum=2)
     load_imports, load_body = _anomaly_load_block(dataset, dataset_id)
-    pre_imports, pre_lines = _script_preprocessor_blocks(spec, "anomaly")
-    if spec.get("algorithm_id") == "recursive-sma":
-        win = _safe_int(params.get("window"), 5, minimum=1)
-        imports = _dedupe_lines(
-            [
-                *load_imports,
-                *pre_imports,
-                "import pandas as pd",
-                "from sktime.performance_metrics.forecasting import mean_absolute_error, mean_absolute_percentage_error, mean_squared_error",
-            ]
-        )
-        body = [
-            load_body,
-            f"horizon = {horizon}",
-            f"window = {win}",
-            "y_train, y_test = y.iloc[:-horizon], y.iloc[-horizon:]",
-            *pre_lines,
-            "history = list(y_train.values)",
-            "preds = []",
-            "for _ in range(len(y_test)):",
-            "    nxt = sum(history[-window:]) / window",
-            "    preds.append(nxt)",
-            "    history.append(nxt)",
-            "y_pred = pd.Series(preds, index=y_test.index)",
-            'print("MAE", mean_absolute_error(y_test, y_pred))',
-            'print("MSE", mean_squared_error(y_test, y_pred))',
-            'print("MAPE", mean_absolute_percentage_error(y_test, y_pred))',
-        ]
-        return "\n".join(imports) + "\n\n" + "\n".join(body) + "\n"
+    slice_lines = _anomaly_slice_code_lines(params)
+    trf = _parse_optional_fraction(params.get("train_fraction"), "train_fraction", allow_one=True)
+    pre_imports, pre_lines = _script_preprocessor_blocks(
+        spec, "anomaly_split" if (trf is not None and trf < 1.0) else "anomaly"
+    )
     imports = _dedupe_lines(
         [
             "import numpy as np",
@@ -2799,14 +3243,32 @@ def _anomaly_script(
             *pre_imports,
         ]
     )
+    if trf is not None and trf < 1.0:
+        fit_predict_lines = [
+            f"split = max(4, min(len(raw) - 2, int(round(len(raw) * {trf!r}))))",
+            "raw_train, raw = raw.iloc[:split].reset_index(drop=True), raw.iloc[split:].reset_index(drop=True)",
+            "y_true = y_true[split:]",
+            *pre_lines,
+            f"res_tr = raw_train - raw_train.rolling({window}, center=True, min_periods=1).median()",
+            "mu, sigma = float(res_tr.mean()), float(res_tr.std(ddof=0) or 1.0)",
+            f"zscore = (raw - raw.rolling({window}, center=True, min_periods=1).median() - mu) / sigma",
+            f'detector = ThresholdDetector(upper={threshold}, lower=-{threshold}, mode="points")',
+            'detector.fit(((res_tr - mu) / sigma).to_frame("data"))',
+            'sparse = detector.predict(zscore.to_frame("data"))',
+        ]
+    else:
+        fit_predict_lines = [
+            *pre_lines,
+            f"baseline = raw.rolling({window}, center=True, min_periods=1).median()",
+            "residual = raw - baseline",
+            "zscore = (residual - residual.mean()) / (residual.std(ddof=0) or 1.0)",
+            f'detector = ThresholdDetector(upper={threshold}, lower=-{threshold}, mode="points")',
+            'sparse = detector.fit_predict(zscore.to_frame("data"))',
+        ]
     body = [
         load_body,
-        *pre_lines,
-        f"baseline = raw.rolling({window}, center=True, min_periods=1).median()",
-        "residual = raw - baseline",
-        "zscore = (residual - residual.mean()) / (residual.std(ddof=0) or 1.0)",
-        f'detector = ThresholdDetector(upper={threshold}, lower=-{threshold}, mode="points")',
-        'sparse = detector.fit_predict(zscore.to_frame("data"))',
+        *slice_lines,
+        *fit_predict_lines,
         'pred_indices = sparse["ilocs"].to_numpy(dtype=int) if hasattr(sparse, "columns") and "ilocs" in sparse.columns else np.array(sparse, dtype=int)',
         "y_pred = np.zeros(len(raw), dtype=int)",
         "y_pred[pred_indices[(pred_indices >= 0) & (pred_indices < len(raw))]] = 1",
@@ -2862,8 +3324,8 @@ def _generic_script(result: dict) -> str:
     base_imports.extend(sorted(imports))
 
     if task == "forecasting":
-        horizon = _safe_int(eval_params.get("horizon"), 12, minimum=1)
         load_imports, load_body = _forecasting_load_block(dataset, dataset_id)
+        split_lines = _forecasting_split_code_lines(eval_params)
         pre_imports, pre_lines = _script_preprocessor_blocks(spec, "forecasting")
         if algorithm.get("user"):
             _klass = import_estimator_class(algorithm["module"])
@@ -2883,8 +3345,7 @@ def _generic_script(result: dict) -> str:
         all_imports = _dedupe_lines([*base_imports, *load_imports, *pre_imports])
         body = [
             load_body,
-            f"horizon = {horizon}",
-            "y_train, y_test = y.iloc[:-horizon], y.iloc[-horizon:]",
+            *split_lines,
             *pre_lines,
             f"est = {class_name}({args})",
             "est.fit(y_train)",
@@ -2897,17 +3358,20 @@ def _generic_script(result: dict) -> str:
         load_imports, load_body = _panel_load_block(
             dataset, "sktime.datasets._single_problem_loaders.load_unit_test"
         )
+        split_imports, split_lines = _panel_prep_code_blocks(eval_params, stratify=True)
         pre_imports, pre_lines = _script_preprocessor_blocks(spec, "panel")
         all_imports = _dedupe_lines(
             [
                 *base_imports,
                 *load_imports,
+                *split_imports,
                 *pre_imports,
                 "from sklearn.metrics import accuracy_score, f1_score",
             ]
         )
         body = [
             load_body,
+            *split_lines,
             *pre_lines,
             f"est = {class_name}({args})",
             "est.fit(X_train, y_train)",
@@ -2921,17 +3385,20 @@ def _generic_script(result: dict) -> str:
         load_imports, load_body = _panel_load_block(
             dataset, "sktime.datasets.load_covid_3month"
         )
+        split_imports, split_lines = _panel_prep_code_blocks(eval_params, stratify=False)
         pre_imports, pre_lines = _script_preprocessor_blocks(spec, "panel")
         all_imports = _dedupe_lines(
             [
                 *base_imports,
                 *load_imports,
+                *split_imports,
                 *pre_imports,
                 "from sklearn.metrics import mean_absolute_error, mean_squared_error, r2_score",
             ]
         )
         body = [
             load_body,
+            *split_lines,
             *pre_lines,
             f"est = {class_name}({args})",
             "est.fit(X_train, y_train)",
@@ -2946,17 +3413,20 @@ def _generic_script(result: dict) -> str:
         load_imports, load_body = _panel_load_block(
             dataset, "sktime.datasets._single_problem_loaders.load_unit_test"
         )
+        split_imports, split_lines = _panel_prep_code_blocks(eval_params, stratify=True)
         pre_imports, pre_lines = _script_preprocessor_blocks(spec, "panel")
         all_imports = _dedupe_lines(
             [
                 *base_imports,
                 *load_imports,
+                *split_imports,
                 *pre_imports,
                 "from sklearn.metrics import adjusted_rand_score, normalized_mutual_info_score",
             ]
         )
         body = [
             load_body,
+            *split_lines,
             *pre_lines,
             f"est = {class_name}({args})",
             "est.fit(X_train)",
@@ -2968,6 +3438,7 @@ def _generic_script(result: dict) -> str:
 
     if task == "segmentation":
         load_imports, load_body = _anomaly_load_block(dataset, dataset_id)
+        slice_lines = _anomaly_slice_code_lines(eval_params)
         pre_imports, pre_lines = _script_preprocessor_blocks(spec, "anomaly")
         all_imports = _dedupe_lines(
             [
@@ -2980,6 +3451,7 @@ def _generic_script(result: dict) -> str:
         )
         body = [
             load_body,
+            *slice_lines,
             *pre_lines,
             f"est = {class_name}({args})",
             'out = est.fit_predict(raw.to_frame("data"))',
@@ -2989,7 +3461,11 @@ def _generic_script(result: dict) -> str:
         return "\n".join(all_imports) + "\n\n" + "\n".join(body) + "\n"
 
     load_imports, load_body = _anomaly_load_block(dataset, dataset_id)
-    pre_imports, pre_lines = _script_preprocessor_blocks(spec, "anomaly")
+    slice_lines = _anomaly_slice_code_lines(eval_params)
+    trf = _parse_optional_fraction(eval_params.get("train_fraction"), "train_fraction", allow_one=True)
+    pre_imports, pre_lines = _script_preprocessor_blocks(
+        spec, "anomaly_split" if (trf is not None and trf < 1.0) else "anomaly"
+    )
     all_imports = _dedupe_lines(
         [
             "import numpy as np",
@@ -2999,11 +3475,26 @@ def _generic_script(result: dict) -> str:
             *pre_imports,
         ]
     )
+    if trf is not None and trf < 1.0:
+        run_lines = [
+            f"split = max(4, min(len(raw) - 2, int(round(len(raw) * {trf!r}))))",
+            "raw_train, raw = raw.iloc[:split].reset_index(drop=True), raw.iloc[split:].reset_index(drop=True)",
+            "y_true = y_true[split:]",
+            *pre_lines,
+            f"est = {class_name}({args})",
+            'est.fit(raw_train.to_frame("data"))',
+            'out = est.predict(raw.to_frame("data"))',
+        ]
+    else:
+        run_lines = [
+            *pre_lines,
+            f"est = {class_name}({args})",
+            'out = est.fit_predict(raw.to_frame("data"))',
+        ]
     body = [
         load_body,
-        *pre_lines,
-        f"est = {class_name}({args})",
-        'out = est.fit_predict(raw.to_frame("data"))',
+        *slice_lines,
+        *run_lines,
         "arr = np.asarray(out).ravel()",
         "pred = np.where(arr != 0)[0] if arr.size == len(raw) else np.array(arr, dtype=int)",
         "y_pred = np.zeros(len(raw), dtype=int)",

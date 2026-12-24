@@ -31,6 +31,7 @@ if str(HERE) not in sys.path:
 from catalog import (
     REPO_ROOT,
     build_catalog,
+    get_dataset,
     is_full_catalog_warm,
     register_custom_dataset,
     write_snapshot,
@@ -388,6 +389,84 @@ def _start_full_catalog_warmup(refresh_snapshot: bool = False) -> str:
     return _FULL_CATALOG_STATUS
 
 
+def _dataset_info(dataset_id: str) -> dict:
+    """Return lightweight shape metadata for a dataset without triggering downloads."""
+    ds = get_dataset(dataset_id)
+    if ds is None:
+        return {"status": "error", "error": f"Unknown dataset: {dataset_id}"}
+    task = ds.get("task")
+    source = ds.get("source")
+    info: dict = {
+        "status": "ok",
+        "dataset_id": ds["id"],
+        "name": ds.get("name"),
+        "task": task,
+        "source": source,
+        "online": bool(ds.get("online")),
+    }
+    if source == "ucr_uea":
+        for k in ("n_instances_train", "n_instances_test", "n_classes", "is_univariate"):
+            if ds.get(k) is not None:
+                info[k] = ds[k]
+        if ds.get("n_instances_train") is not None and ds.get("n_instances_test") is not None:
+            info["train_instances"] = int(ds["n_instances_train"])
+            info["test_instances"] = int(ds["n_instances_test"])
+            info["total_instances"] = int(ds["n_instances_train"]) + int(ds["n_instances_test"])
+        return info
+    if source in {"synthetic", "custom"}:
+        vals = ds.get("values") or ds.get("series") or []
+        info["length"] = int(len(vals))
+        return info
+    if source in {"huggingface", "tsb_uad"}:
+        return info
+    try:
+        if task == "forecasting":
+            from runners import _load_forecasting_series
+
+            y = _load_forecasting_series(ds, [])
+            info["length"] = int(len(y))
+        elif task in {"anomaly_detection", "segmentation"}:
+            from runners import _load_anomaly_series_raw
+
+            raw, y_true, _ = _load_anomaly_series_raw(ds, {}, [])
+            info["length"] = int(len(raw))
+            info["positives"] = int(y_true.sum())
+        elif task in {"classification", "regression", "clustering"}:
+            from runners import _load_panel_xy
+
+            X_tr, y_tr, X_te, y_te = _load_panel_xy(ds, [])
+            info["train_instances"] = int(len(y_tr))
+            info["test_instances"] = int(len(y_te))
+            info["total_instances"] = (
+                int(len(y_tr)) if ds.get("single_split") else int(len(y_tr) + len(y_te))
+            )
+            try:
+                cell = X_tr.iloc[0, 0] if hasattr(X_tr, "iloc") else X_tr[0, 0]
+                info["series_length"] = int(len(cell))
+            except Exception:
+                pass
+        elif task == "transformation":
+            from course_runners import _load_transformation_series
+
+            y, _ = _load_transformation_series(ds, [])
+            info["length"] = int(len(y))
+        elif task == "pairwise_distance":
+            from course_runners import _load_pairwise_dataset
+
+            data = _load_pairwise_dataset(ds, [])
+            info["length"] = int(len(data["x1"]))
+        elif task == "causal":
+            from domain_runners import _load_causal_dataset
+
+            X, edges = _load_causal_dataset(ds, [])
+            info["length"] = int(len(X))
+            info["n_vars"] = int(X.shape[1])
+            info["true_edges"] = int(len(edges))
+    except Exception:
+        pass
+    return info
+
+
 class PlaygroundHandler(BaseHTTPRequestHandler):
     server_version = "LibraryTSPlayground/1.0"
 
@@ -423,6 +502,10 @@ class PlaygroundHandler(BaseHTTPRequestHandler):
             from trainer import list_trained_models
 
             self._json({"status": "ok", "models": list_trained_models()})
+            return
+        if path == "/api/dataset/info":
+            ds_id = parse_qs(parsed.query).get("dataset_id", [""])[0]
+            self._json(_dataset_info(ds_id))
             return
         if path in {"/", "/index.html"}:
             self._file(STATIC_ROOT / "index.html")

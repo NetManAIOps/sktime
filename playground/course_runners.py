@@ -76,11 +76,14 @@ def _load_transformation_series(dataset: dict, log: list[str]) -> tuple[pd.Serie
 
 def run_transformation(spec: dict, dataset: dict, algorithm: dict, log: list[str]) -> dict:
     """Run standalone preprocessing, decomposition, curve fitting, or spectral diagnostics."""
+    from runners import _apply_series_slice
+
     y, _ = _load_transformation_series(dataset, log)
+    params = {**(algorithm.get("params") or {}), **(spec.get("params") or {})}
+    y, _, _slice_meta = _apply_series_slice(y, params, log, min_len=4, reset_index=True)
     vals = y.to_numpy(dtype=float)
     n = len(vals)
     algo_id = algorithm["id"]
-    params = {**(algorithm.get("params") or {}), **(spec.get("params") or {})}
 
     if algo_id in {"tx-minmax", "tx-standard", "tx-l2", "tx-log"}:
         if algo_id == "tx-minmax":
@@ -447,11 +450,16 @@ def run_transformation(spec: dict, dataset: dict, algorithm: dict, log: list[str
 
 
 def transformation_script(result: dict) -> str:
+    from runners import _slice_code_expr
+
     spec = result["spec"]
     dataset = result["dataset"]
     algorithm = result["algorithm"]
     params = {**(algorithm.get("params") or {}), **(spec.get("params") or {})}
     _, load_code = _load_transformation_series(dataset, [])
+    slice_expr = _slice_code_expr(params)
+    if slice_expr:
+        load_code = f"{load_code}\ny = y.iloc{slice_expr}.reset_index(drop=True)"
     algo_id = algorithm["id"]
     if algo_id == "tx-minmax":
         body = (
@@ -708,11 +716,24 @@ def _load_pairwise_dataset(dataset: dict, log: list[str]) -> dict:
 
 def run_pairwise_distance(spec: dict, dataset: dict, algorithm: dict, log: list[str]) -> dict:
     """Compute pairwise distance / alignment diagnostics matching Lecture 3 notebooks."""
+    from runners import _parse_slice_bounds
+
     data = _load_pairwise_dataset(dataset, log)
+    params = {**(algorithm.get("params") or {}), **(spec.get("params") or {})}
+    s, e = _parse_slice_bounds(params)
     x1, x2 = data["x1"], data["x2"]
+    if s is not None or e is not None:
+        x1 = x1[s:e]
+        x2 = x2[s:e]
+        if len(x1) < 3 or len(x2) < 3:
+            raise PlaygroundError(
+                f"Slice [{'' if s is None else s}:{'' if e is None else e}] leaves too few points for pairwise distance (need >= 3)."
+            )
+        if "mts1" in data:
+            data = {**data, "mts1": data["mts1"][:, s:e], "mts2": data["mts2"][:, s:e]}
+        log.append(f"Sliced pairwise series [{'' if s is None else s}:{'' if e is None else e}]: len={len(x1)}")
     n1, n2 = len(x1), len(x2)
     algo_id = algorithm["id"]
-    params = {**(algorithm.get("params") or {}), **(spec.get("params") or {})}
 
     if algo_id == "pw-dtw":
         from sktime.distances import dtw_alignment_path, euclidean_distance
@@ -1104,12 +1125,20 @@ def run_pairwise_distance(spec: dict, dataset: dict, algorithm: dict, log: list[
 
 
 def pairwise_distance_script(result: dict) -> str:
+    from runners import _slice_code_expr
+
     spec = result["spec"]
     dataset = result["dataset"]
     algorithm = result["algorithm"]
     params = {**(algorithm.get("params") or {}), **(spec.get("params") or {})}
     data = _load_pairwise_dataset(dataset, [])
     load_code = data["code"]
+    slice_expr = _slice_code_expr(params)
+    if slice_expr:
+        if "mts1" in data:
+            load_code = f"{load_code}\nmts1, mts2 = mts1[:, {slice_expr[1:-1]}], mts2[:, {slice_expr[1:-1]}]"
+        else:
+            load_code = f"{load_code}\nx1, x2 = x1{slice_expr}, x2{slice_expr}"
     algo_id = algorithm["id"]
     if algo_id == "pw-dtw":
         body = (

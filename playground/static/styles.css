@@ -366,6 +366,139 @@ input[type="file"] {
   background: #ffffff;
 }
 
+/* Unified Data Slice / Split / Preprocess fold */
+.data-config-fold {
+  background: #ffffff;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+
+.data-config-fold > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 9px 11px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.data-fold-title {
+  white-space: nowrap;
+}
+
+.data-summary-pill {
+  font-size: 11px;
+  font-weight: 500;
+  font-family: var(--mono);
+  color: var(--text-2);
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 1px 7px;
+  max-width: 148px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.data-summary-pill.customized {
+  color: #0b7a5e;
+  background: var(--green-soft);
+  border-color: rgba(16, 163, 127, 0.28);
+}
+
+.data-config-body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 2px 11px 12px;
+  border-top: 1px solid var(--line-2);
+}
+
+.dataset-info-bar {
+  margin-top: 8px;
+  padding: 6px 8px;
+  border-radius: 6px;
+  background: var(--surface);
+  border: 1px solid var(--line-2);
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--text-2);
+}
+
+.data-subsection {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding-top: 8px;
+  border-top: 1px solid var(--line-2);
+}
+
+.data-subsection:first-of-type {
+  border-top: 0;
+}
+
+.subsec-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  flex-wrap: wrap;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.chip-row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+
+.chip-btn {
+  padding: 2px 7px;
+  min-height: 0;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--text-2);
+  font-size: 10.5px;
+  font-weight: 500;
+  font-family: var(--mono);
+  text-transform: none;
+  letter-spacing: 0;
+}
+
+.chip-btn:hover {
+  border-color: #9b9b9b;
+  color: var(--ink);
+  background: #ffffff;
+}
+
+.chip-btn.active {
+  background: var(--ink);
+  color: #ffffff;
+  border-color: var(--ink);
+}
+
+.split-preview {
+  margin-top: 0;
+  font-family: var(--mono);
+  color: #0b7a5e;
+}
+
+.reset-data-btn {
+  width: 100%;
+  margin-top: 2px;
+  font-size: 11.5px;
+  padding: 5px 8px;
+}
+
 .micro-hint {
   font-size: 11.5px;
   color: var(--muted);
