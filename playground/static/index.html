@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>LibraryTS · Playground Studio</title>
-  <link rel="stylesheet" href="styles.css?v=20261224a">
+  <link rel="stylesheet" href="styles.css?v=20261224c">
 </head>
 <body>
   <div id="progressBar" class="progress-bar" hidden><div class="progress-bar-inner"></div></div>
@@ -240,7 +240,8 @@
       <section class="panel split-studio" id="splitStudioCard" aria-label="Interactive data range and train/test split">
         <div class="split-studio-head">
           <div class="split-studio-title">
-            <h3>Data Range &amp; Train / Test Split</h3>
+            <h3>Data Range &amp; Split</h3>
+            <div class="seg-switch" id="studioEvalModeTabs" role="tablist" aria-label="Evaluation and split mode" hidden></div>
             <div class="split-legend" id="splitLegend"></div>
           </div>
           <div class="split-studio-actions">
@@ -248,6 +249,22 @@
             <button type="button" class="secondary small-btn" id="studioResetSplitBtn" title="Reset slice, split, and chart display start">Reset</button>
             <button type="button" class="btn-apply-split" id="studioApplyRunBtn" hidden>Apply &amp; Run →</button>
           </div>
+        </div>
+
+        <div class="rolling-config-row" id="rollingConfigRow" hidden>
+          <label class="inline-num-label" id="cfgLabelA">
+            <span id="cfgNameA">Lookback L</span>
+            <input id="studioRollingWindow" type="number" min="0" step="1" placeholder="expanding">
+          </label>
+          <label class="inline-num-label" id="cfgLabelB">
+            <span id="cfgNameB">Horizon H</span>
+            <input id="studioRollingHorizon" type="number" min="1" step="1" value="12">
+          </label>
+          <label class="inline-num-label" id="cfgLabelC">
+            <span id="cfgNameC">Stride S</span>
+            <input id="studioRollingStride" type="number" min="1" step="1" placeholder="auto">
+          </label>
+          <span class="rolling-summary-pill" id="rollingSummaryBadge"></span>
         </div>
 
         <div class="split-timeline-wrap" id="seriesTimelineWrap">
@@ -282,6 +299,7 @@
             </div>
             <div class="drag-tooltip" id="panelDragTooltip" hidden></div>
           </div>
+          <div class="kfold-track" id="kfoldTrack" hidden></div>
         </div>
 
         <div class="split-studio-foot">
@@ -341,6 +359,21 @@
           </div>
         </div>
 
+        <div class="rolling-bar" id="rollingBar" hidden>
+          <div class="roll-play-group">
+            <button type="button" class="roll-icon-btn" id="rollPrevBtn" title="Previous rolling window">◀</button>
+            <button type="button" class="roll-icon-btn roll-play-btn" id="rollPlayBtn" title="Play / pause sliding window animation">▶ Play</button>
+            <button type="button" class="roll-icon-btn" id="rollNextBtn" title="Next rolling window">▶</button>
+            <input id="rollWindowRange" class="roll-slider" type="range" min="0" max="0" value="0" aria-label="Select rolling window">
+            <span class="roll-badge" id="rollWindowBadge">Window 1 / 1</span>
+          </div>
+          <div class="seg-switch" id="rollViewModes" role="tablist" aria-label="Rolling chart display mode">
+            <button type="button" class="seg-btn active" data-roll-view="inspect" role="tab" aria-selected="true">Inspect Window</button>
+            <button type="button" class="seg-btn" data-roll-view="all" role="tab" aria-selected="false">All Windows</button>
+            <button type="button" class="seg-btn" data-roll-view="band" role="tab" aria-selected="false">Mean &amp; Band</button>
+          </div>
+        </div>
+
         <div class="chart-controls" id="chartControls" hidden>
           <input id="viewStart" class="view-range" type="range" min="0" max="0" value="0" aria-label="Window start">
           <label class="win-label">window <input id="viewLength" type="number" min="1" step="1" value="0"></label>
@@ -389,6 +422,6 @@
     </aside>
   </main>
 
-  <script src="app.js?v=20261224a"></script>
+  <script src="app.js?v=20261224c"></script>
 </body>
 </html>

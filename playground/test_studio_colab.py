@@ -976,6 +976,269 @@ class PlaygroundHttpEndpointsTests(unittest.TestCase):
         self.assertEqual(cli_env["data"]["data_summary"]["train_size"], 80)
         self.assertEqual(cli_env["data"]["data_summary"]["test_size"], 20)
 
+    def test_universal_rolling_window_forecasting_and_codegen(self):
+        # 1) Curated Seasonal Naive + fixed rolling_window=36, horizon=12, stride=6
+        st_naive, res_naive = self._post_json(
+            "/api/run",
+            {
+                "task": "forecasting",
+                "dataset_id": "airline",
+                "algorithm_id": "naive-seasonal-last",
+                "params": {
+                    "eval_mode": "rolling",
+                    "test_fraction": 0.3,
+                    "rolling_window": 36,
+                    "horizon": 12,
+                    "rolling_stride": 6,
+                    "seasonal_period": 12,
+                },
+            },
+        )
+        self.assertEqual(st_naive, 200)
+        self.assertEqual(res_naive["status"], "ok")
+        self.assertEqual(res_naive["series"]["kind"], "rolling_forecast")
+        meta = res_naive["series"]["meta"]
+        self.assertEqual(meta["window_length"], 36)
+        self.assertEqual(meta["horizon"], 12)
+        self.assertEqual(meta["step_length"], 6)
+        self.assertFalse(meta["is_expanding"])
+        wins = res_naive["series"]["windows"]
+        self.assertGreaterEqual(len(wins), 5)
+        self.assertEqual(wins[0]["origin"] - wins[0]["context_start"], 36)
+        self.assertEqual(len(wins[0]["preds"]), 12)
+        self.assertEqual(len(wins[0]["actuals"]), 12)
+        self.assertIn("rolling", res_naive["tables"])
+        self.assertEqual(res_naive["metrics"]["Windows"], len(wins))
+        # Generated Python code is runnable and matches rolling loop
+        self.assertIn("rolling_window = 36", res_naive["code"])
+        self.assertIn("rolling_stride = 6", res_naive["code"])
+        ns_naive: dict = {}
+        with contextlib.redirect_stdout(io.StringIO()):
+            exec(compile(res_naive["code"], "<gen-roll-naive>", "exec"), ns_naive)
+        self.assertEqual(len(ns_naive["origins"]), len(wins))
+
+        # 2) Registered sktime forecaster (PolynomialTrendForecaster) with expanding window + preprocessor
+        st_poly, res_poly = self._post_json(
+            "/api/run",
+            {
+                "task": "forecasting",
+                "dataset_id": "airline",
+                "algorithm_id": "registered-forecasting-PolynomialTrendForecaster",
+                "preprocessors": [{"id": "registered-preprocessor-LogTransformer", "params": {}}],
+                "params": {
+                    "eval_mode": "rolling",
+                    "test_fraction": 0.25,
+                    "rolling_window": 0,
+                    "horizon": 12,
+                    "degree": 1,
+                },
+            },
+        )
+        self.assertEqual(st_poly, 200)
+        self.assertEqual(res_poly["status"], "ok")
+        self.assertEqual(res_poly["series"]["kind"], "rolling_forecast")
+        self.assertTrue(res_poly["series"]["meta"]["is_expanding"])
+        self.assertEqual(res_poly["series"]["windows"][0]["context_start"], 0)
+        self.assertEqual(res_poly["series"]["meta"]["step_length"], 12)
+        ns_poly: dict = {}
+        with contextlib.redirect_stdout(io.StringIO()):
+            exec(compile(res_poly["code"], "<gen-roll-poly>", "exec"), ns_poly)
+        self.assertGreaterEqual(len(ns_poly["origins"]), 2)
+
+        # 3) Curated Recursive SMA in rolling mode + CLI flag parity
+        buf = io.StringIO()
+        with contextlib.redirect_stdout(buf):
+            rc = libraryts.main(
+                [
+                    "run",
+                    "--task",
+                    "forecasting",
+                    "--dataset",
+                    "airline",
+                    "--algorithm",
+                    "recursive-sma",
+                    "--param",
+                    "eval_mode=rolling",
+                    "--param",
+                    "test_fraction=0.3",
+                    "--param",
+                    "rolling_window=24",
+                    "--param",
+                    "horizon=12",
+                    "--param",
+                    "rolling_stride=12",
+                    "--compact",
+                ]
+            )
+        self.assertEqual(rc, 0)
+        env = json.loads(buf.getvalue())
+        self.assertEqual(env["status"], "ok")
+        self.assertEqual(env["data"]["data_summary"]["rolling_window"], 24)
+        self.assertEqual(env["data"]["data_summary"]["rolling_stride"], 12)
+        self.assertGreaterEqual(env["data"]["metrics"]["Windows"], 3)
+
+    def test_cross_task_split_rolling_and_kfold_modes(self):
+        # 1) Anomaly Detection: Split mode shows full series (train + test points) + Rolling mode (curated & registered)
+        st_ads, res_ads = self._post_json(
+            "/api/run",
+            {
+                "task": "anomaly_detection",
+                "dataset_id": "yahoo",
+                "algorithm_id": "threshold-detector",
+                "params": {
+                    "slice_start": 0,
+                    "slice_end": 400,
+                    "eval_mode": "split",
+                    "train_fraction": 0.5,
+                },
+            },
+        )
+        self.assertEqual(st_ads, 200)
+        self.assertEqual(res_ads["status"], "ok")
+        self.assertEqual(res_ads["data_summary"]["train_size"], 200)
+        self.assertEqual(res_ads["data_summary"]["test_size"], 200)
+        splits_present = {p.get("split") for p in res_ads["series"]["points"]}
+        self.assertIn("train", splits_present)
+        self.assertIn("test", splits_present)
+
+        for algo_id, extra in (
+            ("threshold-detector", {"threshold": 2.5, "window": 24}),
+            ("registered-anomaly_detection-SubPCA", {"win_len": 16}),
+        ):
+            st_adr, res_adr = self._post_json(
+                "/api/run",
+                {
+                    "task": "anomaly_detection",
+                    "dataset_id": "yahoo",
+                    "algorithm_id": algo_id,
+                    "params": {
+                        "slice_start": 0,
+                        "slice_end": 480,
+                        "eval_mode": "rolling",
+                        "train_fraction": 0.25,
+                        "rolling_window": 120,
+                        "rolling_step": 90,
+                        "rolling_stride": 90,
+                        **extra,
+                    },
+                },
+            )
+            self.assertEqual(st_adr, 200)
+            self.assertEqual(res_adr["status"], "ok")
+            self.assertEqual(res_adr["series"]["kind"], "rolling_anomaly")
+            self.assertEqual(res_adr["series"]["meta"]["window_length"], 120)
+            self.assertEqual(res_adr["series"]["meta"]["rolling_step"], 90)
+            self.assertGreaterEqual(len(res_adr["series"]["windows"]), 4)
+            self.assertIn("rolling", res_adr["tables"])
+            self.assertIn("rolling_window", res_adr["code"])
+            if algo_id == "threshold-detector":
+                ns_ad: dict = {}
+                with contextlib.redirect_stdout(io.StringIO()):
+                    exec(compile(res_adr["code"], "<gen-roll-ad>", "exec"), ns_ad)
+                self.assertGreaterEqual(len(ns_ad["origins"]), 4)
+
+        # 2) Segmentation: Rolling Window mode on lec5-square-trend
+        st_segr, res_segr = self._post_json(
+            "/api/run",
+            {
+                "task": "segmentation",
+                "dataset_id": "lec5-square-trend",
+                "algorithm_id": "registered-segmentation-MLEBinSeg",
+                "params": {
+                    "eval_mode": "rolling",
+                    "rolling_window": 120,
+                    "rolling_stride": 60,
+                    "beta": 40,
+                },
+            },
+        )
+        self.assertEqual(st_segr, 200)
+        self.assertEqual(res_segr["status"], "ok")
+        self.assertEqual(res_segr["series"]["kind"], "rolling_segmentation")
+        self.assertGreaterEqual(len(res_segr["series"]["windows"]), 4)
+        self.assertGreaterEqual(len(res_segr["series"]["change_points"]), 5)
+        self.assertGreaterEqual(res_segr["metrics"]["Covering"], 0.85)
+        ns_seg: dict = {}
+        with contextlib.redirect_stdout(io.StringIO()):
+            exec(compile(res_segr["code"], "<gen-roll-seg>", "exec"), ns_seg)
+        self.assertGreater(len(ns_seg["detected"]), 0)
+
+        # 3) Classification & Regression: K-Fold CV + executable codegen
+        st_kcls, res_kcls = self._post_json(
+            "/api/run",
+            {
+                "task": "classification",
+                "dataset_id": "unit-test",
+                "algorithm_id": "summary-random-forest",
+                "params": {"split_mode": "kfold", "cv_folds": 4, "seed": 7, "n_estimators": 8},
+            },
+        )
+        self.assertEqual(st_kcls, 200)
+        self.assertEqual(res_kcls["status"], "ok")
+        self.assertEqual(res_kcls["series"]["kind"], "kfold_classification")
+        self.assertEqual(len(res_kcls["series"]["folds"]), 4)
+        self.assertEqual(res_kcls["metrics"]["Folds"], 4)
+        self.assertIn("Accuracy ±", res_kcls["metrics"])
+        self.assertIn("StratifiedKFold", res_kcls["code"])
+        ns_kc: dict = {}
+        with contextlib.redirect_stdout(io.StringIO()):
+            exec(compile(res_kcls["code"], "<gen-kfold-cls>", "exec"), ns_kc)
+        self.assertEqual(len(ns_kc["fold_scores"]), 4)
+
+        st_kreg, res_kreg = self._post_json(
+            "/api/run",
+            {
+                "task": "regression",
+                "dataset_id": "covid-3month",
+                "algorithm_id": "summary-random-forest-regressor",
+                "params": {
+                    "split_mode": "kfold",
+                    "cv_folds": 3,
+                    "seed": 7,
+                    "max_samples": 45,
+                    "n_estimators": 8,
+                },
+            },
+        )
+        self.assertEqual(st_kreg, 200)
+        self.assertEqual(res_kreg["status"], "ok")
+        self.assertEqual(res_kreg["series"]["kind"], "kfold_regression")
+        self.assertEqual(len(res_kreg["series"]["folds"]), 3)
+        self.assertIn("MAE ±", res_kreg["metrics"])
+        self.assertIn("KFold", res_kreg["code"])
+        ns_kr: dict = {}
+        with contextlib.redirect_stdout(io.StringIO()):
+            exec(compile(res_kreg["code"], "<gen-kfold-reg>", "exec"), ns_kr)
+        self.assertEqual(len(ns_kr["fold_scores"]), 3)
+
+        # 4) Causal Discovery: Rolling Window + /api/dataset/info preview
+        st_ci, _, body_ci = self._get("/api/dataset/info?dataset_id=lec9-pc-collider")
+        self.assertEqual(st_ci, 200)
+        info_ci = json.loads(body_ci.decode("utf-8"))
+        self.assertGreater(len(info_ci.get("preview", [])), 50)
+
+        st_cr, res_cr = self._post_json(
+            "/api/run",
+            {
+                "task": "causal",
+                "dataset_id": "lec9-pc-collider",
+                "algorithm_id": "causal-notears",
+                "params": {
+                    "slice_start": 0,
+                    "slice_end": 600,
+                    "eval_mode": "rolling",
+                    "rolling_window": 200,
+                    "rolling_stride": 200,
+                },
+            },
+        )
+        self.assertEqual(st_cr, 200)
+        self.assertEqual(res_cr["status"], "ok")
+        self.assertEqual(res_cr["series"]["kind"], "rolling_causal")
+        self.assertEqual(len(res_cr["series"]["windows"]), 3)
+        self.assertIn("Mean Edge F1", res_cr["metrics"])
+        self.assertIn("win_w, stride = 200, 200", res_cr["code"])
+
 
 if __name__ == "__main__":
     unittest.main()

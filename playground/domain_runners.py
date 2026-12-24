@@ -278,17 +278,115 @@ def _causal_payload(estimator, variable_names, true_edges) -> dict:
 
 
 def run_causal(spec: dict, dataset: dict, algorithm: dict, log: list[str]) -> dict:
-    """Run a causal-discovery experiment (fit + graph scoring)."""
-    from runners import _apply_series_slice
+    """Run a causal-discovery experiment (static or rolling-window time-varying DAG)."""
+    import math
+
+    from runners import _apply_series_slice, _parse_optional_int
 
     eval_params, est_params = split_params("causal", spec.get("params") or {})
     max_samples = int(eval_params.get("max_samples") or 2000)
     seed = int(eval_params.get("seed") or 7)
-    estimator = _build_estimator(algorithm, est_params)
-    log.append(f"Estimator: {algorithm['name']} params={est_params or 'defaults'}")
+    eval_mode = str(eval_params.get("eval_mode") or "full").strip().lower()
 
     X, true_edges = _load_causal_dataset(dataset, log)
-    X, _, _slice_meta = _apply_series_slice(X, eval_params, log, min_len=4, reset_index=True)
+    X, _, slice_meta = _apply_series_slice(X, eval_params, log, min_len=4, reset_index=True)
+
+    if eval_mode == "rolling":
+        if len(X) > max_samples:
+            X = X.iloc[:max_samples].reset_index(drop=True)
+            log.append(f"Capped to first {len(X)} sequential rows for rolling causal discovery")
+        n = int(len(X))
+        raw_rw = _parse_optional_int(eval_params.get("rolling_window"), "rolling_window")
+        win_w = max(20, min(n, raw_rw)) if (raw_rw is not None and raw_rw > 0) else max(30, min(400, n // 3))
+        raw_rs = _parse_optional_int(eval_params.get("rolling_stride"), "rolling_stride")
+        step_len = max(5, raw_rs) if (raw_rs is not None and raw_rs > 0) else max(10, win_w // 2)
+        starts = list(range(0, n - win_w + 1, step_len)) or [0]
+        if len(starts) > 16:
+            auto_s = max(step_len, int(math.ceil((n - win_w + 1) / 16)))
+            starts = list(range(0, n - win_w + 1, auto_s)) or [0]
+            step_len = auto_s
+
+        log.append(
+            f"Rolling causal discovery (W={win_w}, S={step_len}): {len(starts)} windows over {n} rows with {algorithm['name']}"
+        )
+        windows_payload = []
+        table_rows = []
+        f1s, shds, edge_counts = [], [], []
+        for w_idx, s_pos in enumerate(starts):
+            e_pos = min(n, s_pos + win_w)
+            X_sub = X.iloc[s_pos:e_pos].reset_index(drop=True)
+            est = _build_estimator(algorithm, est_params)
+            est.fit(X_sub)
+            vnames = [str(v) for v in getattr(est, "variable_names_", X_sub.columns)]
+            m = graph_metrics(est.get_adjacency_matrix(), vnames, true_edges)
+            g = _causal_payload(est, vnames, true_edges)
+            f1s.append(float(m["Edge F1"]))
+            shds.append(float(m["SHD"]))
+            edge_counts.append(float(m["Edges"]))
+            windows_payload.append(
+                {
+                    "idx": w_idx,
+                    "window_num": w_idx + 1,
+                    "start": int(s_pos),
+                    "end": int(e_pos),
+                    "shd": int(m["SHD"]),
+                    "edge_f1": _clean_number(m["Edge F1"]),
+                    "edges_count": int(m["Edges"]),
+                    "graph": {
+                        "layout": g.get("layout", "circular"),
+                        "nodes": g.get("nodes") or g["variable_names"],
+                        "edges": g["edges"],
+                        "missed_edges": g.get("missed_edges") or [],
+                    },
+                }
+            )
+            table_rows.append(
+                {
+                    "window": w_idx + 1,
+                    "rows": f"[{s_pos}:{e_pos}]",
+                    "Edges": int(m["Edges"]),
+                    "True Edges": int(m["True Edges"]),
+                    "Edge F1": _clean_number(m["Edge F1"]),
+                    "SHD": int(m["SHD"]),
+                }
+            )
+
+        return {
+            "status": "ok",
+            "metrics": {
+                "Mean Edge F1": float(np.mean(f1s)),
+                "Mean SHD": float(np.mean(shds)),
+                "Mean Edges": float(np.mean(edge_counts)),
+                "True Edges": int(len(true_edges)),
+                "Windows": int(len(starts)),
+            },
+            "data_summary": {
+                **slice_meta,
+                "rolling_window": int(win_w),
+                "rolling_stride": int(step_len),
+                "windows": int(len(starts)),
+                "split_label": f"rolling W={win_w} · S={step_len} ({len(starts)} win)",
+            },
+            "series": {
+                "kind": "rolling_causal",
+                "windows": windows_payload,
+                "meta": {
+                    "total": n,
+                    "window_length": int(win_w),
+                    "step_length": int(step_len),
+                    "windows": int(len(starts)),
+                    "n_vars": int(X.shape[1]),
+                },
+            },
+            "tables": {"rolling": table_rows},
+            "summary": (
+                f"Rolling causal discovery (W={win_w}, S={step_len}) over {len(starts)} windows "
+                f"with {algorithm['name']}: Mean Edge F1={float(np.mean(f1s)):.3f}, Mean SHD={float(np.mean(shds)):.1f}."
+            ),
+        }
+
+    estimator = _build_estimator(algorithm, est_params)
+    log.append(f"Estimator: {algorithm['name']} params={est_params or 'defaults'}")
     X = _subsample(X, max_samples, seed, log)
     estimator.fit(X)
     variable_names = [str(v) for v in getattr(estimator, "variable_names_", X.columns)]
@@ -315,6 +413,10 @@ def run_causal(spec: dict, dataset: dict, algorithm: dict, log: list[str]) -> di
     return {
         "status": "ok",
         "metrics": metrics,
+        "data_summary": {
+            **slice_meta,
+            "split_label": f"full ({len(X)} rows)",
+        },
         "graph": graph,
         "series": {
             "kind": "causal_graph",
@@ -353,10 +455,29 @@ def causal_script(result: dict) -> str:
     args = ", ".join(f"{k}={repr(v)}" for k, v in est_params.items())
     max_samples = int(_eval_params.get("max_samples") or 2000)
     seed = int(_eval_params.get("seed") or 7)
-    from runners import _slice_code_expr
+    from runners import _parse_optional_int, _slice_code_expr
 
     slice_expr = _slice_code_expr(_eval_params)
     slice_line = f"X = X.iloc{slice_expr}.reset_index(drop=True)\n        " if slice_expr else ""
+    if str(_eval_params.get("eval_mode") or "full").strip().lower() == "rolling":
+        raw_rw = _parse_optional_int(_eval_params.get("rolling_window"), "rolling_window") or 300
+        raw_rs = _parse_optional_int(_eval_params.get("rolling_stride"), "rolling_stride") or max(10, raw_rw // 2)
+        return textwrap.dedent(
+            f"""\
+            import numpy as np
+            from {module_name} import {class_name}
+            from {loader_module} import {loader_name}
+
+            X, true_edges = {loader_name}(return_true_graph=True)
+            {slice_line}X = X.iloc[:{max_samples}].reset_index(drop=True)
+            win_w, stride = {raw_rw}, {raw_rs}
+            for s in range(0, max(1, len(X) - win_w + 1), stride):
+                est = {class_name}({args})
+                est.fit(X.iloc[s : s + win_w].reset_index(drop=True))
+                adj = np.asarray(est.get_adjacency_matrix())
+                print(f"window [{{s}}:{{s + win_w}}] edges={{int((adj != 0).sum())}}")
+            """
+        )
     return textwrap.dedent(
         f"""\
         import numpy as np

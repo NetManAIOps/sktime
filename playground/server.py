@@ -500,6 +500,11 @@ def _dataset_info(dataset_id: str) -> dict:
             info["length"] = int(len(X))
             info["n_vars"] = int(X.shape[1])
             info["true_edges"] = int(len(edges))
+            try:
+                first_col = X.iloc[:, 0].to_numpy(dtype=float)
+                info.update(_downsample_preview(first_col))
+            except Exception:
+                pass
     except Exception:
         pass
     return info

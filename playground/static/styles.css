@@ -1260,6 +1260,197 @@ button:disabled {
   font-size: 12px;
 }
 
+/* Segmented Mode Switch (Single / Rolling / Walk-Forward & Rolling View Modes) */
+.seg-switch {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px;
+  border-radius: 8px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  gap: 2px;
+}
+
+.seg-btn {
+  border: 0;
+  border-radius: 6px;
+  padding: 4px 9px;
+  background: transparent;
+  color: var(--text-2);
+  font-size: 11.5px;
+  font-weight: 500;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 0.12s ease, color 0.12s ease, box-shadow 0.12s ease;
+}
+
+.seg-btn:hover {
+  color: var(--ink);
+}
+
+.seg-btn.active {
+  background: #ffffff;
+  color: var(--ink);
+  font-weight: 600;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+}
+
+.rolling-config-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: #f7f8fa;
+  border: 1px solid var(--line);
+}
+
+.rolling-config-row .inline-num-label input {
+  width: 78px;
+  background: #ffffff;
+}
+
+.rolling-summary-pill {
+  margin-left: auto;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: rgba(16, 163, 127, 0.10);
+  border: 1px solid rgba(16, 163, 127, 0.24);
+  color: #0b7a5e;
+  font-family: var(--mono);
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+/* Interactive Rolling Window Scrubber & Animation Bar */
+.rolling-bar {
+  margin-top: 10px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.roll-play-group {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: 1 1 320px;
+  min-width: 0;
+}
+
+.roll-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 28px;
+  padding: 3px 9px;
+  border-radius: 6px;
+  border: 1px solid var(--line);
+  background: #ffffff;
+  color: var(--ink);
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 0.12s ease, border-color 0.12s ease;
+}
+
+.roll-icon-btn:hover {
+  background: #f3f3f2;
+  border-color: #d4d4d4;
+}
+
+.roll-play-btn.playing {
+  background: #0d0d0d;
+  border-color: #0d0d0d;
+  color: #ffffff;
+}
+
+.roll-slider {
+  flex: 1 1 120px;
+  min-width: 90px;
+  accent-color: #10a37f;
+}
+
+.roll-badge {
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--text-2);
+  white-space: nowrap;
+}
+
+.roll-badge strong {
+  color: var(--ink);
+}
+
+#tableWrap tr.rolling-row {
+  cursor: pointer;
+}
+
+#tableWrap tr.rolling-row:hover td {
+  background: #f5f9f7;
+}
+
+#tableWrap tr.rolling-row-active td {
+  background: rgba(16, 163, 127, 0.10);
+  font-weight: 600;
+}
+
+/* Interactive K-Fold CV Visual Strip in Top Bar */
+.kfold-track {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  gap: 6px;
+  min-height: 44px;
+}
+
+.kfold-cell {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 5px 6px;
+  border-radius: 7px;
+  border: 1px solid rgba(37, 99, 235, 0.25);
+  background: rgba(37, 99, 235, 0.10);
+  color: #1d4ed8;
+  font-family: var(--mono);
+  font-size: 11px;
+  cursor: pointer;
+  transition: transform 0.1s ease, background-color 0.12s ease, border-color 0.12s ease;
+}
+
+.kfold-cell strong {
+  font-size: 11.5px;
+  font-weight: 600;
+}
+
+.kfold-cell small {
+  font-size: 9.5px;
+  opacity: 0.85;
+}
+
+.kfold-cell:hover {
+  border-color: #2563eb;
+  transform: translateY(-1px);
+}
+
+.kfold-cell.val {
+  border-color: #10a37f;
+  background: rgba(16, 163, 127, 0.16);
+  color: #0b7a5e;
+  box-shadow: 0 2px 8px rgba(16, 163, 127, 0.18);
+}
+
 /* Inline Error Banner */
 .error-banner {
   display: flex;

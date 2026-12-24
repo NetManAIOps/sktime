@@ -598,6 +598,15 @@ def _run_forecasting(spec: dict, dataset: dict, preprocessor, log: list[str]) ->
 
     params = {"horizon": 12, "seasonal_period": 12, "context_window": 0, "window": 5}
     params.update(spec.get("params") or {})
+    eval_mode = str(params.get("eval_mode") or "single").strip().lower()
+    if eval_mode == "rolling":
+        eval_params, est_params = split_params("forecasting", params)
+        algo_id = spec.get("algorithm_id")
+        algorithm = get_enabled_algorithm(algo_id) or {"id": algo_id, "name": algo_id or "Baseline"}
+        return _run_forecasting_rolling_generic(
+            spec, dataset, algorithm, preprocessor, log, eval_params, est_params
+        )
+
     seasonal_period = max(1, int(params.get("seasonal_period") or 12))
     raw_cw = params.get("context_window")
     context_window = int(raw_cw) if raw_cw not in (None, "") else 0
@@ -621,12 +630,26 @@ def _run_forecasting(spec: dict, dataset: dict, preprocessor, log: list[str]) ->
         win = max(1, min(int(params.get("window") or 5), len(y_train)))
         history = [float(v) for v in y_train.to_numpy(dtype=float)]
         preds = []
-        for _ in range(len(y_test)):
-            nxt = float(sum(history[-win:]) / win)
-            preds.append(nxt)
-            history.append(nxt)
+        if eval_mode == "walk_forward":
+            for actual_val in y_test.to_numpy(dtype=float):
+                preds.append(float(sum(history[-win:]) / win))
+                history.append(float(actual_val))
+            summary = f"Walk-forward 1-step SMA (w={win}) across {len(y_test)} steps."
+        else:
+            for _ in range(len(y_test)):
+                nxt = float(sum(history[-win:]) / win)
+                preds.append(nxt)
+                history.append(nxt)
+            summary = f"Forecasted {len(y_test)} steps with Recursive SMA (w={win})."
         y_pred = pd.Series(preds, index=y_test.index, name=y_test.name)
-        summary = f"Forecasted {len(y_test)} steps with Recursive SMA (w={win})."
+    elif eval_mode == "walk_forward":
+        history = [float(v) for v in y_train.to_numpy(dtype=float)]
+        preds = []
+        for actual_val in y_test.to_numpy(dtype=float):
+            preds.append(history[-seasonal_period] if len(history) >= seasonal_period else history[-1])
+            history.append(float(actual_val))
+        y_pred = pd.Series(preds, index=y_test.index, name=y_test.name)
+        summary = f"Walk-forward 1-step Seasonal Naive (sp={seasonal_period}) across {len(y_test)} steps."
     else:
         forecaster = NaiveForecaster(strategy="last", sp=seasonal_period)
         forecaster.fit(y_train)
@@ -681,7 +704,6 @@ def _run_forecasting(spec: dict, dataset: dict, preprocessor, log: list[str]) ->
 
 
 def _run_classification(spec: dict, dataset: dict, preprocessor, log: list[str]) -> dict:
-    import numpy as np
     from sklearn.ensemble import RandomForestClassifier
     from sklearn.metrics import accuracy_score, confusion_matrix, f1_score
     from sktime.classification.feature_based import SummaryClassifier
@@ -689,6 +711,23 @@ def _run_classification(spec: dict, dataset: dict, preprocessor, log: list[str])
     eval_params, est_params = split_params("classification", spec.get("params") or {})
     params = {"n_estimators": 25, "random_state": 7}
     params.update(est_params)
+    if str(eval_params.get("split_mode") or "official").strip().lower() == "kfold":
+        return _run_classification_kfold(
+            spec,
+            dataset,
+            {"id": "summary-random-forest", "name": "SummaryClassifier"},
+            preprocessor,
+            log,
+            eval_params,
+            est_params,
+            curated_factory=lambda: SummaryClassifier(
+                estimator=RandomForestClassifier(
+                    n_estimators=int(params["n_estimators"]),
+                    random_state=int(params["random_state"]),
+                ),
+                random_state=int(params["random_state"]),
+            ),
+        )
     X_train, y_train, X_test, y_test, data_summary = _load_and_prepare_panel(
         dataset, eval_params, log, stratify=True
     )
@@ -786,6 +825,23 @@ def _run_regression(spec: dict, dataset: dict, preprocessor, log: list[str]) -> 
     eval_params, est_params = split_params("regression", spec.get("params") or {})
     params = {"n_estimators": 25, "random_state": 7}
     params.update(est_params)
+    if str(eval_params.get("split_mode") or "official").strip().lower() == "kfold":
+        return _run_regression_kfold(
+            spec,
+            dataset,
+            {"id": "summary-random-forest-regressor", "name": "SummaryRegressor"},
+            preprocessor,
+            log,
+            eval_params,
+            est_params,
+            curated_factory=lambda: SklearnRegressorPipeline(
+                regressor=RandomForestRegressor(
+                    n_estimators=int(params["n_estimators"]),
+                    random_state=int(params["random_state"]),
+                ),
+                transformers=[SummaryTransformer()],
+            ),
+        )
     X_train, y_train, X_test, y_test, data_summary = _load_and_prepare_panel(
         dataset, eval_params, log, stratify=False
     )
@@ -936,39 +992,387 @@ def _run_clustering(spec: dict, dataset: dict, preprocessor, log: list[str]) -> 
 
 
 def _anomaly_split_train_test(raw, y_true, eval_params: dict, log: list[str]):
-    """Optional semi-supervised split for anomaly detection when train_fraction in (0, 1)."""
-    trf = _parse_optional_fraction(
-        (eval_params or {}).get("train_fraction"), "train_fraction", allow_one=True
+    """Resolve full vs semi-supervised Train/Test split for anomaly detection.
+
+    Returns ``(raw_train, raw_eval, y_eval, test_start, test_end, train_end)``.
+    When full unsupervised mode is active, ``raw_train`` is ``None``.
+    """
+    ep = eval_params or {}
+    n = int(len(raw))
+    eval_mode = str(ep.get("eval_mode") or "").strip().lower()
+    trf = _parse_optional_fraction(ep.get("train_fraction"), "train_fraction", allow_one=True)
+    tf = _parse_optional_fraction(ep.get("test_fraction"), "test_fraction")
+    tsf = _parse_optional_fraction(ep.get("test_start_fraction"), "test_start_fraction")
+    tef = _parse_optional_fraction(ep.get("test_end_fraction"), "test_end_fraction", allow_one=True)
+
+    wants_split = (
+        eval_mode == "split"
+        or (trf is not None and trf < 1.0)
+        or tf is not None
+        or tsf is not None
     )
-    if trf is None or trf >= 1.0:
-        return None, raw, y_true, 0
-    if trf < 0.05 or trf > 0.95:
-        raise PlaygroundError(
-            f"`train_fraction` for anomaly detection must be in [0.05, 0.95] (or blank/1.0 for full series), got {trf}."
+    if not wants_split:
+        return None, raw, y_true, 0, n, n
+
+    if tsf is not None:
+        test_start = max(4, min(n - 2, int(round(n * tsf))))
+        test_end = max(test_start + 2, min(n, int(round(n * (tef if tef is not None else 1.0)))))
+        train_end = (
+            max(4, min(test_start, int(round(n * trf))))
+            if (trf is not None and trf < 1.0)
+            else test_start
         )
-    split = max(4, min(len(raw) - 2, int(round(len(raw) * trf))))
-    raw_train = raw.iloc[:split].reset_index(drop=True)
-    raw_test = raw.iloc[split:].reset_index(drop=True)
-    y_test = y_true[split:]
+    elif tf is not None:
+        test_len = max(2, min(n - 4, int(round(n * tf))))
+        test_start = n - test_len
+        test_end = n
+        train_end = (
+            max(4, min(test_start, int(round(n * trf))))
+            if (trf is not None and trf < 1.0)
+            else test_start
+        )
+    else:
+        eff_trf = trf if (trf is not None and trf < 1.0) else 0.5
+        if eff_trf < 0.05 or eff_trf > 0.95:
+            raise PlaygroundError(
+                f"`train_fraction` for anomaly detection must be in [0.05, 0.95] (or blank/1.0 for full series), got {eff_trf}."
+            )
+        train_end = max(4, min(n - 2, int(round(n * eff_trf))))
+        test_start = train_end
+        test_end = n
+
+    raw_train = raw.iloc[:train_end].reset_index(drop=True)
+    raw_test = raw.iloc[test_start:test_end].reset_index(drop=True)
+    y_test = y_true[test_start:test_end]
     log.append(
-        f"Anomaly semi-supervised split (train_fraction={trf:g}): "
-        f"fit on {len(raw_train)} rows, evaluate on tail {len(raw_test)} rows"
+        f"Anomaly semi-supervised split: fit on [0:{train_end}] ({len(raw_train)} rows), "
+        f"score [{test_start}:{test_end}] ({len(raw_test)} rows)"
     )
-    return raw_train, raw_test, y_test, split
+    return raw_train, raw_test, y_test, test_start, test_end, train_end
+
+
+def _build_full_anomaly_points(
+    raw_all,
+    y_all,
+    y_pred_eval,
+    train_end: int,
+    test_start: int,
+    test_end: int,
+    raw_eval_transformed=None,
+) -> tuple[list[dict], int]:
+    """Build full-series anomaly points showing both Train/Fit and Test/Score regions."""
+    n = int(len(raw_all))
+    max_points = 30000
+    stride = max(1, n // max_points) if n > max_points else 1
+    full_pred = np.zeros(n, dtype=int)
+    take = min(len(y_pred_eval), max(0, test_end - test_start))
+    if take > 0:
+        full_pred[test_start : test_start + take] = np.asarray(y_pred_eval, dtype=int)[:take]
+    vals = raw_all.to_numpy(dtype=float).copy()
+    if raw_eval_transformed is not None and len(raw_eval_transformed) == (test_end - test_start):
+        vals[test_start:test_end] = np.asarray(raw_eval_transformed, dtype=float)
+    points = []
+    for i in range(0, n, stride):
+        split_tag = "train" if i < train_end else ("test" if test_start <= i < test_end else "unused")
+        points.append(
+            {
+                "x": int(i),
+                "value": _clean_number(vals[i]),
+                "actual_anomaly": int(y_all[i]),
+                "predicted_anomaly": int(full_pred[i]),
+                "split": split_tag,
+            }
+        )
+    return points, stride
+
+
+def _run_anomaly_rolling(
+    spec: dict,
+    dataset: dict,
+    algorithm: dict,
+    preprocessor,
+    log: list[str],
+    eval_params: dict,
+    est_params: dict,
+    *,
+    is_curated_threshold: bool = False,
+) -> dict:
+    """Sliding/expanding rolling-window anomaly detection for ANY anomaly detector."""
+    from sktime.detection.naive import ThresholdDetector
+
+    raw_all, y_all, slice_meta = _load_anomaly_series_raw(dataset, eval_params, log)
+    n = int(len(raw_all))
+    if n < 12:
+        raise PlaygroundError(f"Rolling anomaly detection needs at least 12 points, got {n}.")
+
+    # Resolve evaluation region [test_start, test_end)
+    trf = _parse_optional_fraction(eval_params.get("train_fraction"), "train_fraction")
+    tf = _parse_optional_fraction(eval_params.get("test_fraction"), "test_fraction")
+    tsf = _parse_optional_fraction(eval_params.get("test_start_fraction"), "test_start_fraction")
+    tef = _parse_optional_fraction(eval_params.get("test_end_fraction"), "test_end_fraction", allow_one=True)
+    if tsf is not None:
+        test_start = max(6, min(n - 4, int(round(n * tsf))))
+        test_end = max(test_start + 4, min(n, int(round(n * (tef if tef is not None else 1.0)))))
+    elif tf is not None:
+        test_len = max(4, min(n - 6, int(round(n * tf))))
+        test_start = n - test_len
+        test_end = n
+    elif trf is not None:
+        test_start = max(6, min(n - 4, int(round(n * trf))))
+        test_end = n
+    else:
+        test_start = max(6, min(n - 4, int(round(n * 0.3))))
+        test_end = n
+
+    eval_len = test_end - test_start
+    raw_rw = _parse_optional_int(eval_params.get("rolling_window"), "rolling_window")
+    lookback = raw_rw if (raw_rw is not None and raw_rw > 0) else None
+    raw_step = _parse_optional_int(eval_params.get("rolling_step"), "rolling_step")
+    chunk = max(4, min(eval_len, raw_step)) if (raw_step is not None and raw_step > 0) else max(8, min(120, max(8, eval_len // 5)))
+    raw_stride = _parse_optional_int(eval_params.get("rolling_stride"), "rolling_stride")
+    step_length = max(1, raw_stride) if (raw_stride is not None and raw_stride > 0) else chunk
+
+    # Apply preprocessor chain leak-free fitted on [:test_start]
+    raw_pre_tr, raw_pre_te = _apply_series_preprocessor(
+        raw_all.iloc[:test_start].reset_index(drop=True),
+        raw_all.iloc[test_start:].reset_index(drop=True),
+        preprocessor,
+        spec,
+        log,
+    )
+    import pandas as pd
+
+    raw_proc = pd.concat([raw_pre_tr, raw_pre_te], ignore_index=True)
+
+    starts = list(range(test_start, test_end - chunk + 1, step_length))
+    if not starts:
+        starts = [test_start]
+    elif starts[-1] + chunk < test_end and step_length == chunk:
+        # Cover final partial tail chunk cleanly when non-overlapping
+        starts.append(test_end - chunk)
+
+    max_windows = 40
+    if len(starts) > max_windows:
+        auto_stride = max(step_length, int(math.ceil((test_end - test_start - chunk + 1) / max_windows)))
+        starts = list(range(test_start, test_end - chunk + 1, auto_stride)) or [test_start]
+        log.append(f"Adjusted rolling_stride from {step_length} to {auto_stride} ({len(starts)} windows)")
+        step_length = auto_stride
+
+    threshold = float((spec.get("params") or {}).get("threshold") or 2.0)
+    med_window = max(2, int((spec.get("params") or {}).get("window") or 24))
+    base_detector = None if is_curated_threshold else _build_estimator(algorithm, est_params)
+
+    win_desc = f"fixed L={lookback}" if lookback is not None else "expanding"
+    log.append(
+        f"Rolling anomaly eval ({win_desc}, chunk H={chunk}, stride={step_length}): "
+        f"{len(starts)} windows over [{test_start}, {test_end}) of {n}"
+    )
+
+    stitched_pred = np.zeros(n, dtype=int)
+    score_sum = np.zeros(n, dtype=float)
+    score_cnt = np.zeros(n, dtype=float)
+    windows_payload = []
+    table_rows = []
+
+    for w_idx, origin in enumerate(starts):
+        ctx_start = 0 if lookback is None else max(0, origin - lookback)
+        end_pos = min(test_end, origin + chunk)
+        cur_len = end_pos - origin
+        y_fit = raw_proc.iloc[ctx_start:origin].reset_index(drop=True)
+        y_chk = raw_proc.iloc[origin:end_pos].reset_index(drop=True)
+        y_gt = y_all[origin:end_pos]
+
+        if is_curated_threshold:
+            b_tr = y_fit.rolling(med_window, center=True, min_periods=1).median()
+            r_tr = y_fit - b_tr
+            mu = float(r_tr.mean())
+            sigma = float(r_tr.std(ddof=0) or 1.0)
+            b_te = y_chk.rolling(med_window, center=True, min_periods=1).median()
+            z = (y_chk - b_te - mu) / sigma
+            det = ThresholdDetector(upper=threshold, lower=-threshold, mode="points")
+            det.fit(((r_tr - mu) / sigma).to_frame("data"))
+            sparse = det.predict(z.to_frame("data"))
+            pred_rel = _extract_sparse_ilocs(sparse)
+            win_scores = np.abs(z.to_numpy(dtype=float))
+        else:
+            det = base_detector.clone() if hasattr(base_detector, "clone") else _build_estimator(algorithm, est_params)
+            win_scores = None
+            try:
+                det.fit(y_fit.to_frame("data"))
+                sparse, win_scores = predict_anomaly_with_score_fallback(det, y_chk, fitted=True)
+                arr = np.asarray(sparse).ravel() if sparse is not None else np.array([])
+                if arr.size == cur_len and arr.size > 0:
+                    pred_rel = np.where(arr != 0)[0]
+                else:
+                    pred_rel = _extract_sparse_ilocs(sparse)
+                if win_scores is None:
+                    tmp_pred = np.zeros(cur_len, dtype=int)
+                    valid = pred_rel[(pred_rel >= 0) & (pred_rel < cur_len)]
+                    tmp_pred[valid] = 1
+                    win_scores = _extract_anomaly_scores(det, y_chk, tmp_pred)
+            except Exception:
+                # Fallback for detectors that require fit_predict over a single contiguous block
+                combined = pd.concat([y_fit, y_chk], ignore_index=True)
+                sparse, comb_scores = predict_anomaly_with_score_fallback(det, combined, fitted=False)
+                arr = np.asarray(sparse).ravel() if sparse is not None else np.array([])
+                if arr.size == len(combined) and arr.size > 0:
+                    all_idx = np.where(arr != 0)[0]
+                else:
+                    all_idx = _extract_sparse_ilocs(sparse)
+                pred_rel = np.array([int(i - len(y_fit)) for i in all_idx if i >= len(y_fit)], dtype=int)
+                if comb_scores is not None and len(comb_scores) == len(combined):
+                    win_scores = np.asarray(comb_scores[len(y_fit):], dtype=float)
+                else:
+                    win_scores = np.zeros(cur_len, dtype=float)
+
+        y_hat = np.zeros(cur_len, dtype=int)
+        valid = pred_rel[(pred_rel >= 0) & (pred_rel < cur_len)]
+        y_hat[valid] = 1
+        if win_scores is None or len(win_scores) != cur_len:
+            win_scores = y_hat.astype(float)
+        win_scores = np.where(np.isfinite(win_scores), win_scores, 0.0)
+
+        stitched_pred[origin:end_pos] = np.maximum(stitched_pred[origin:end_pos], y_hat)
+        score_sum[origin:end_pos] += win_scores
+        score_cnt[origin:end_pos] += 1.0
+
+        tp = int(((y_gt == 1) & (y_hat == 1)).sum())
+        fp = int(((y_gt == 0) & (y_hat == 1)).sum())
+        fn = int(((y_gt == 1) & (y_hat == 0)).sum())
+        p_w = tp / (tp + fp) if (tp + fp) else 0.0
+        r_w = tp / (tp + fn) if (tp + fn) else 0.0
+        f1_w = 2 * p_w * r_w / (p_w + r_w) if (p_w + r_w) else 0.0
+
+        windows_payload.append(
+            {
+                "idx": w_idx,
+                "window_num": w_idx + 1,
+                "origin": int(origin),
+                "context_start": int(ctx_start),
+                "step": int(cur_len),
+                "f1": _clean_number(f1_w),
+                "precision": _clean_number(p_w),
+                "recall": _clean_number(r_w),
+                "detected": int(y_hat.sum()),
+                "ground_truth": int(y_gt.sum()),
+                "pred_indices": [int(origin + i) for i in np.where(y_hat == 1)[0]],
+                "scores": [_clean_number(v) for v in win_scores],
+            }
+        )
+        table_rows.append(
+            {
+                "window": w_idx + 1,
+                "origin": int(origin),
+                "lookback": f"[{ctx_start}:{origin}] ({origin - ctx_start})",
+                "scored": f"[{origin}:{end_pos}]",
+                "Detected": int(y_hat.sum()),
+                "Ground Truth": int(y_gt.sum()),
+                "F1": _clean_number(f1_w),
+                "Precision": _clean_number(p_w),
+                "Recall": _clean_number(r_w),
+            }
+        )
+
+    y_eval_true = y_all[test_start:test_end]
+    y_eval_pred = stitched_pred[test_start:test_end]
+    avg_scores_full = np.where(score_cnt > 0, score_sum / np.maximum(score_cnt, 1.0), 0.0)
+    eval_scores = avg_scores_full[test_start:test_end]
+
+    tp = int(((y_eval_true == 1) & (y_eval_pred == 1)).sum())
+    fp = int(((y_eval_true == 0) & (y_eval_pred == 1)).sum())
+    fn = int(((y_eval_true == 1) & (y_eval_pred == 0)).sum())
+    precision = tp / (tp + fp) if (tp + fp) else 0.0
+    recall = tp / (tp + fn) if (tp + fn) else 0.0
+    f1 = 2 * precision * recall / (precision + recall) if (precision + recall) else 0.0
+
+    points, stride = _build_full_anomaly_points(
+        raw_proc, y_all, y_eval_pred, test_start, test_start, test_end
+    )
+    stitched_score_pts = [
+        {"x": int(i), "score": _clean_number(avg_scores_full[i])}
+        for i in range(test_start, test_end, max(1, (test_end - test_start) // 1200))
+    ]
+    name = algorithm.get("name") or spec.get("algorithm_id") or "Detector"
+    return {
+        "status": "ok",
+        "metrics": {
+            "Precision": precision,
+            "Recall": recall,
+            "F1": f1,
+            "Detected": int(y_eval_pred.sum()),
+            "Ground Truth": int(y_eval_true.sum()),
+            "Windows": int(len(starts)),
+        },
+        "data_summary": {
+            **slice_meta,
+            "train_size": int(test_start),
+            "test_size": int(test_end - test_start),
+            "rolling_window": int(lookback or 0),
+            "rolling_step": int(chunk),
+            "rolling_stride": int(step_length),
+            "windows": int(len(starts)),
+            "split_label": f"rolling {win_desc} · H={chunk} · S={step_length} ({len(starts)} win)",
+        },
+        "scores": [_clean_number(s) for s in eval_scores],
+        "evaluation": {
+            "labels": y_eval_true.astype(int).tolist(),
+            "predictions": y_eval_pred.astype(int).tolist(),
+        },
+        "series": {
+            "kind": "rolling_anomaly",
+            "points": points,
+            "stitched_scores": stitched_score_pts,
+            "windows": windows_payload,
+            "meta": {
+                "total": n,
+                "train_end": int(test_start),
+                "test_start": int(test_start),
+                "test_end": int(test_end),
+                "window_length": int(lookback or 0),
+                "is_expanding": lookback is None,
+                "rolling_step": int(chunk),
+                "step_length": int(step_length),
+                "windows": int(len(starts)),
+                "stride": int(stride),
+            },
+        },
+        "tables": {"rolling": table_rows},
+        "summary": (
+            f"Rolling anomaly eval ({win_desc}, H={chunk}, S={step_length}) over {len(starts)} windows "
+            f"with {name}: F1={f1:.3f}, Precision={precision:.3f}, Recall={recall:.3f}."
+        ),
+        "_metric_context": {
+            "labels": y_eval_true,
+            "predictions": y_eval_pred,
+            "scores": eval_scores,
+        },
+    }
 
 
 def _run_anomaly(spec: dict, dataset: dict, preprocessor, log: list[str]) -> dict:
     import numpy as np
-    import pandas as pd
     from sktime.detection.naive import ThresholdDetector
 
     params = {"threshold": 2.0, "window": 24}
     params.update(spec.get("params") or {})
+    eval_mode = str(params.get("eval_mode") or "full").strip().lower()
+    if eval_mode == "rolling":
+        eval_params, est_params = split_params("anomaly_detection", params)
+        algo = get_enabled_algorithm(spec.get("algorithm_id")) or {
+            "id": "threshold-detector",
+            "name": "ThresholdDetector",
+        }
+        return _run_anomaly_rolling(
+            spec, dataset, algo, preprocessor, log, eval_params, est_params, is_curated_threshold=True
+        )
+
     threshold = float(params["threshold"])
     window = max(2, int(params.get("window") or 24))
 
     raw_all, y_all, slice_meta = _load_anomaly_series_raw(dataset, params, log)
-    raw_train, raw_eval, y_true, split_idx = _anomaly_split_train_test(raw_all, y_all, params, log)
+    raw_train, raw_eval, y_true, test_start, test_end, train_end = _anomaly_split_train_test(
+        raw_all, y_all, params, log
+    )
 
     if raw_train is not None:
         raw_train, raw_eval = _apply_series_preprocessor(raw_train, raw_eval, preprocessor, spec, log)
@@ -1005,26 +1409,19 @@ def _run_anomaly(spec: dict, dataset: dict, preprocessor, log: list[str]) -> dic
     )
 
     scores = np.abs(zscore.to_numpy(dtype=float))
-
-    max_points = 30000
-    stride = max(1, len(raw) // max_points) if len(raw) > max_points else 1
-    points = []
-    for i in range(0, len(raw), stride):
-        points.append(
-            {
-                "x": i + split_idx,
-                "value": _clean_number(raw.iloc[i]),
-                "actual_anomaly": int(y_true[i]),
-                "predicted_anomaly": int(y_pred[i]),
-            }
+    if raw_train is not None:
+        points, stride = _build_full_anomaly_points(
+            raw_all, y_all, y_pred, train_end, test_start, test_end, raw_eval_transformed=raw_eval
         )
+    else:
+        points, stride = _build_full_anomaly_points(raw, y_true, y_pred, 0, 0, len(raw))
 
     data_summary = {
         **slice_meta,
         "train_size": int(len(raw_train)) if raw_train is not None else int(len(raw)),
         "test_size": int(len(raw)),
         "split_label": (
-            f"fit[:{split_idx}] / test[{split_idx}:]"
+            f"fit[:{train_end}] / test[{test_start}:{test_end}]"
             if raw_train is not None
             else f"full series ({len(raw)} pts)"
         ),
@@ -1047,12 +1444,19 @@ def _run_anomaly(spec: dict, dataset: dict, preprocessor, log: list[str]) -> dic
         "series": {
             "kind": "anomaly",
             "points": points,
-            "meta": {"total": int(len(raw)), "stride": int(stride), "split_offset": int(split_idx)},
+            "meta": {
+                "total": int(len(points)),
+                "stride": int(stride),
+                "split_offset": int(test_start),
+                "train_end": int(train_end) if raw_train is not None else 0,
+                "test_start": int(test_start),
+                "test_end": int(test_end),
+            },
         },
         "tables": {
             "detections": [
                 {
-                    "iloc": int(i + split_idx),
+                    "iloc": int(i + test_start),
                     "value": _clean_number(raw.iloc[i]),
                     "ground_truth": int(y_true[i]),
                 }
@@ -1549,26 +1953,337 @@ def _load_forecasting_frame(dataset: dict, log: list[str]):
 
 def _rolling_split(n: int, horizon: int, eval_params: dict) -> tuple[int, int, int]:
     """(train_end, test_start, test_end) for the rolling-origin protocol."""
-    test_fraction = float(eval_params.get("test_fraction") or 0.2)
-    if not 0.05 <= test_fraction <= 0.5:
-        raise PlaygroundError("test_fraction must be between 0.05 and 0.5")
+    tf_raw = eval_params.get("test_fraction")
+    trf_raw = eval_params.get("train_fraction")
     tsf = eval_params.get("test_start_fraction")
     tef = eval_params.get("test_end_fraction")
-    if tsf:
+
+    if tsf not in (None, ""):
         # explicit test region, e.g. the ETT protocol (test is NOT the tail)
         test_start = int(n * float(tsf))
-        test_end = int(n * float(tef)) if tef else n
-    else:
+        test_end = int(n * float(tef)) if tef not in (None, "") else n
+        train_end = (
+            min(int(n * float(trf_raw)), test_start) if trf_raw not in (None, "") else test_start
+        )
+    elif tf_raw not in (None, ""):
+        test_fraction = float(tf_raw)
+        if not 0.05 <= test_fraction <= 0.8:
+            raise PlaygroundError("test_fraction must be between 0.05 and 0.8")
         test_start = int(n * (1 - test_fraction))
         test_end = n
-    train_fraction = eval_params.get("train_fraction")
-    train_end = min(int(n * float(train_fraction)), test_start) if train_fraction else test_start
-    if not (horizon + 1 < train_end <= test_start < test_end <= n):
+        train_end = (
+            min(int(n * float(trf_raw)), test_start) if trf_raw not in (None, "") else test_start
+        )
+    elif trf_raw not in (None, ""):
+        train_fraction = float(trf_raw)
+        if not 0.1 <= train_fraction <= 0.95:
+            raise PlaygroundError("train_fraction must be between 0.1 and 0.95")
+        train_end = int(n * train_fraction)
+        test_start = train_end
+        test_end = n
+    else:
+        test_fraction = 0.2
+        test_start = int(n * (1 - test_fraction))
+        test_end = n
+        train_end = test_start
+
+    if test_end - test_start < horizon:
+        raise PlaygroundError(
+            f"Rolling test region [{test_start}, {test_end}) has {test_end - test_start} points, "
+            f"which is shorter than horizon={horizon}. Increase test_fraction (e.g. 0.3) or decrease horizon."
+        )
+    if not (2 <= train_end <= test_start < test_end <= n):
         raise PlaygroundError(
             f"Invalid rolling-eval split: n={n}, train_end={train_end}, "
             f"test=[{test_start}, {test_end}), horizon={horizon}"
         )
     return train_end, test_start, test_end
+
+
+def _build_rolling_series_and_table(
+    *,
+    values_1d: np.ndarray,
+    index_labels: list[str],
+    starts: list[int],
+    preds_1d: np.ndarray,
+    per_window_mae: np.ndarray,
+    per_window_mse: np.ndarray,
+    per_window_mape: np.ndarray,
+    train_end: int,
+    test_start: int,
+    test_end: int,
+    horizon: int,
+    lookback_window: int | None,
+    step_length: int,
+    max_display_windows: int = 120,
+) -> tuple[dict, list[dict]]:
+    """Build compact interactive rolling_forecast chart payload + per-window table."""
+    n = int(len(values_1d))
+    w_total = int(len(starts))
+    if w_total <= max_display_windows:
+        sample_indices = list(range(w_total))
+    else:
+        raw_idx = np.linspace(0, w_total - 1, num=max_display_windows, dtype=int)
+        sample_indices = sorted({int(i) for i in raw_idx} | {0, w_total - 1})
+
+    is_expanding = lookback_window is None or int(lookback_window) <= 0
+    eff_lookback = 0 if is_expanding else int(lookback_window)
+
+    # Full actual series when <= 1500 rows; evenly sampled (~600 pts) for long LTSF series
+    stride = 1 if n <= 1500 else max(1, n // 600)
+    points = [
+        {
+            "x": int(i),
+            "label": index_labels[i] if i < len(index_labels) else str(i),
+            "actual": _clean_number(values_1d[i]),
+            "split": "train" if i < test_start else ("test" if i < test_end else "unused"),
+        }
+        for i in range(0, n, stride)
+    ]
+    if stride > 1 and (n - 1) % stride != 0:
+        points.append(
+            {
+                "x": int(n - 1),
+                "label": index_labels[n - 1] if n - 1 < len(index_labels) else str(n - 1),
+                "actual": _clean_number(values_1d[n - 1]),
+                "split": "test" if (n - 1) < test_end else "unused",
+            }
+        )
+
+    windows_payload: list[dict] = []
+    table_rows: list[dict] = []
+    for disp_i, w_i in enumerate(sample_indices):
+        origin = int(starts[w_i])
+        ctx_start = 0 if is_expanding else max(0, origin - eff_lookback)
+        pred_arr = preds_1d[w_i]
+        act_arr = values_1d[origin : origin + horizon]
+        win_obj = {
+            "idx": disp_i,
+            "window_num": int(w_i + 1),
+            "origin": origin,
+            "origin_label": index_labels[origin] if origin < len(index_labels) else str(origin),
+            "context_start": int(ctx_start),
+            "horizon": int(horizon),
+            "mae": _clean_number(per_window_mae[w_i]),
+            "mse": _clean_number(per_window_mse[w_i]),
+            "mape": _clean_number(per_window_mape[w_i]),
+            "preds": [_clean_number(v) for v in pred_arr],
+            "actuals": [_clean_number(v) for v in act_arr],
+        }
+        windows_payload.append(win_obj)
+        if len(table_rows) < 60:
+            table_rows.append(
+                {
+                    "window": int(w_i + 1),
+                    "origin": origin,
+                    "lookback": f"[{ctx_start}:{origin}] ({origin - ctx_start})",
+                    "forecast": f"[{origin}:{origin + horizon}]",
+                    "MAE": _clean_number(per_window_mae[w_i]),
+                    "MSE": _clean_number(per_window_mse[w_i]),
+                    "MAPE": _clean_number(per_window_mape[w_i]),
+                }
+            )
+
+    series = {
+        "kind": "rolling_forecast",
+        "points": points,
+        "windows": windows_payload,
+        "meta": {
+            "total": n,
+            "train_end": int(train_end),
+            "test_start": int(test_start),
+            "test_end": int(test_end),
+            "horizon": int(horizon),
+            "window_length": int(eff_lookback),
+            "is_expanding": bool(is_expanding),
+            "step_length": int(step_length),
+            "eval_mode": "rolling",
+            "windows": w_total,
+            "displayed_windows": int(len(windows_payload)),
+            "stride": int(stride),
+        },
+    }
+    return series, table_rows
+
+
+def _run_forecasting_rolling_generic(
+    spec: dict,
+    dataset: dict,
+    algorithm: dict,
+    preprocessor,
+    log: list[str],
+    eval_params: dict,
+    est_params: dict,
+) -> dict:
+    """Universal fixed-window / expanding-window rolling evaluation for ANY forecaster."""
+    import pandas as pd
+
+    horizon = max(1, int(eval_params.get("horizon") or 12))
+    raw_rw = _parse_optional_int(eval_params.get("rolling_window"), "rolling_window")
+    lookback = raw_rw if (raw_rw is not None and raw_rw > 0) else None
+    raw_stride = _parse_optional_int(eval_params.get("rolling_stride"), "rolling_stride")
+    step_length = max(1, raw_stride) if (raw_stride is not None and raw_stride > 0) else horizon
+
+    y = pd.Series(_load_forecasting_series(dataset, log)).dropna()
+    y, _, slice_meta = _apply_series_slice(y, eval_params, log, min_len=horizon + 4)
+    if dataset["source"] == "huggingface" or (
+        hasattr(y.index, "freq") and y.index.freq is None and not isinstance(y.index, pd.RangeIndex)
+    ):
+        y.index = pd.RangeIndex(start=0, stop=len(y), step=1)
+        log.append("Normalized time index to RangeIndex for reproducible rolling forecasting")
+
+    train_end, test_start, test_end = _rolling_split(len(y), horizon, eval_params)
+    y_train_init, y_tail = y.iloc[:test_start], y.iloc[test_start:]
+    y_train_init, y_tail = _apply_series_preprocessor(y_train_init, y_tail, preprocessor, spec, log)
+    y = pd.concat([y_train_init, y_tail]).sort_index()
+
+    starts = list(range(test_start, test_end - horizon + 1, step_length))
+    if not starts:
+        starts = [test_start]
+
+    # Cap refit count for heavy estimators when user specifies stride=1 on huge series
+    max_refit_windows = 60
+    if len(starts) > max_refit_windows:
+        auto_step = max(step_length, int(math.ceil((test_end - test_start - horizon + 1) / max_refit_windows)))
+        starts = list(range(test_start, test_end - horizon + 1, auto_step))
+        log.append(
+            f"Adjusted rolling_stride from {step_length} to {auto_step} ({len(starts)} refit windows) for responsive runtime"
+        )
+        step_length = auto_step
+
+    algo_id = spec.get("algorithm_id")
+    is_curated_naive = algo_id == "naive-seasonal-last"
+    is_curated_sma = algo_id == "recursive-sma"
+    base_estimator = None
+    is_simple_plugin = False
+    requires_fh_in_fit = False
+    if not (is_curated_naive or is_curated_sma):
+        base_estimator = _build_estimator(algorithm, est_params)
+        is_simple_plugin = bool(algorithm.get("user") and not callable(getattr(base_estimator, "get_params", None)))
+        requires_fh_in_fit = bool(
+            callable(getattr(base_estimator, "get_tag", None))
+            and base_estimator.get_tag("requires-fh-in-fit", False)
+        )
+        log.append(f"Estimator: {algorithm['name']} params={est_params or 'defaults'}")
+
+    values_1d = y.to_numpy(dtype=float)
+    index_labels = [_index_to_label(idx) for idx in y.index]
+    fh = list(range(1, horizon + 1))
+
+    win_desc = f"fixed L={lookback}" if lookback is not None else "expanding"
+    log.append(
+        f"Rolling eval ({win_desc}, H={horizon}, stride={step_length}): "
+        f"{len(starts)} windows over test [{test_start}, {test_end}) of {len(y)}"
+    )
+
+    all_preds = []
+    all_actuals = []
+    per_mae = []
+    per_mse = []
+    per_mape = []
+
+    for origin in starts:
+        ctx_start = 0 if lookback is None else max(0, origin - lookback)
+        y_win = y.iloc[ctx_start:origin]
+        y_fut = values_1d[origin : origin + horizon]
+
+        if is_curated_sma:
+            sma_w = max(1, min(int((spec.get("params") or {}).get("window") or 5), len(y_win)))
+            hist = [float(v) for v in y_win.to_numpy(dtype=float)]
+            preds_vec = []
+            for _ in range(horizon):
+                nxt = float(sum(hist[-sma_w:]) / sma_w)
+                preds_vec.append(nxt)
+                hist.append(nxt)
+            y_hat = np.asarray(preds_vec, dtype=float)
+        elif is_curated_naive:
+            from sktime.forecasting.naive import NaiveForecaster
+
+            sp = max(1, min(int((spec.get("params") or {}).get("seasonal_period") or 12), len(y_win)))
+            fc = NaiveForecaster(strategy="last", sp=sp)
+            fc.fit(y_win)
+            y_hat = np.asarray(fc.predict(fh=fh), dtype=float).ravel()[:horizon]
+        elif is_simple_plugin:
+            fc = _build_estimator(algorithm, est_params)
+            fc.fit(y_win)
+            y_hat = np.asarray(fc.predict(horizon), dtype=float).ravel()[:horizon]
+        else:
+            fc = base_estimator.clone() if hasattr(base_estimator, "clone") else _build_estimator(algorithm, est_params)
+            if requires_fh_in_fit:
+                fc.fit(y_win, fh=fh)
+            else:
+                fc.fit(y_win)
+            y_hat = np.asarray(fc.predict(fh=fh), dtype=float).ravel()[:horizon]
+
+        err = y_hat - y_fut
+        denom = np.where(np.abs(y_fut) < 1e-8, 1e-8, np.abs(y_fut))
+        all_preds.append(y_hat)
+        all_actuals.append(y_fut)
+        per_mae.append(float(np.mean(np.abs(err))))
+        per_mse.append(float(np.mean(err**2)))
+        per_mape.append(float(np.mean(np.abs(err) / denom)))
+
+    preds_mat = np.stack(all_preds, axis=0)
+    actual_mat = np.stack(all_actuals, axis=0)
+    per_mae_arr = np.asarray(per_mae, dtype=float)
+    per_mse_arr = np.asarray(per_mse, dtype=float)
+    per_mape_arr = np.asarray(per_mape, dtype=float)
+
+    err_all = preds_mat - actual_mat
+    mae = float(np.mean(np.abs(err_all)))
+    mse = float(np.mean(err_all**2))
+    denom_all = np.where(np.abs(actual_mat) < 1e-8, 1e-8, np.abs(actual_mat))
+    mape = float(np.mean(np.abs(err_all) / denom_all))
+
+    series, table_rows = _build_rolling_series_and_table(
+        values_1d=values_1d,
+        index_labels=index_labels,
+        starts=starts,
+        preds_1d=preds_mat,
+        per_window_mae=per_mae_arr,
+        per_window_mse=per_mse_arr,
+        per_window_mape=per_mape_arr,
+        train_end=train_end,
+        test_start=test_start,
+        test_end=test_end,
+        horizon=horizon,
+        lookback_window=lookback,
+        step_length=step_length,
+    )
+    name = algorithm.get("name") or algo_id
+    return {
+        "status": "ok",
+        "metrics": {
+            "MAE": mae,
+            "MSE": mse,
+            "MAPE": mape,
+            "Windows": int(len(starts)),
+        },
+        "data_summary": {
+            **slice_meta,
+            "train_size": int(train_end),
+            "test_size": int(test_end - test_start),
+            "horizon": int(horizon),
+            "rolling_window": int(lookback or 0),
+            "rolling_stride": int(step_length),
+            "windows": int(len(starts)),
+            "split_label": (
+                f"rolling {win_desc} · H={horizon} · S={step_length} ({len(starts)} win)"
+            ),
+        },
+        "series": series,
+        "tables": {"rolling": table_rows},
+        "summary": (
+            f"Rolling eval ({win_desc}, H={horizon}, stride={step_length}) over "
+            f"{len(starts)} windows with {name}: MAE={mae:.4f}, MSE={mse:.4f}."
+        ),
+        "_metric_context": {
+            "values": actual_mat.ravel(),
+            "predictions": preds_mat.ravel(),
+            "y_train": values_1d[:train_end],
+            "y_pred_benchmark": _naive_benchmark(y.iloc[:train_end], int(actual_mat.size), 1),
+        },
+    }
 
 
 def _run_forecasting_rolling(
@@ -1580,41 +2295,63 @@ def _run_forecasting_rolling(
     eval_params: dict,
     est_params: dict,
 ) -> dict:
-    """Rolling-origin evaluation (LTSF paper protocol).
+    """Rolling-origin evaluation.
 
-    Train once on the first (1 - test_fraction) of the series, then slide a
-    (context -> horizon) window over the test segment and average the error
-    over all windows and channels — no refit between windows. Requires a
-    forecaster with refit-free windowed prediction (tslib adapters).
+    Uses refit-free batched ``predict_windows`` when the forecaster provides it
+    (TSLib deep LTSF adapters, exact paper protocol) and falls back cleanly to
+    the universal fixed/expanding sliding-window engine for every other sktime
+    forecaster so rolling evaluation works across the entire catalog.
     """
     horizon = max(1, int(eval_params.get("horizon") or 12))
-    if preprocessor and preprocessor.get("id") not in (None, "none"):
-        raise PlaygroundError("rolling evaluation does not support preprocessors yet")
+    raw_rw = _parse_optional_int(eval_params.get("rolling_window"), "rolling_window")
+    raw_stride = _parse_optional_int(eval_params.get("rolling_stride"), "rolling_stride")
 
+    eff_est_params = dict(est_params)
+    # Forward rolling_window to seq_len for tslib models if seq_len wasn't explicitly set
+    if raw_rw is not None and raw_rw > 0 and "seq_len" not in eff_est_params:
+        known = {**(algorithm.get("params") or {}), **(algorithm.get("extra_params") or {})}
+        if "seq_len" in known:
+            eff_est_params["seq_len"] = int(raw_rw)
+
+    forecaster = _build_estimator(algorithm, eff_est_params)
+    if not hasattr(forecaster, "predict_windows"):
+        return _run_forecasting_rolling_generic(
+            spec, dataset, algorithm, preprocessor, log, eval_params, est_params
+        )
+
+    if preprocessor and preprocessor.get("id") not in (None, "none"):
+        raise PlaygroundError("rolling evaluation for batched TSLib models does not support preprocessors yet")
+
+    log.append(f"Estimator: {algorithm['name']} params={eff_est_params or 'defaults'}")
     y = _load_forecasting_frame(dataset, log)
     y, _, slice_meta = _apply_series_slice(y, eval_params, log, min_len=horizon + 4)
     train_end, test_start, test_end = _rolling_split(len(y), horizon, eval_params)
 
-    forecaster = _build_estimator(algorithm, est_params)
-    log.append(f"Estimator: {algorithm['name']} params={est_params or 'defaults'}")
-    if not hasattr(forecaster, "predict_windows"):
-        raise PlaygroundError(
-            f"{algorithm['name']} does not support rolling evaluation (needs "
-            "refit-free windowed prediction; tslib adapters provide it). "
-            "Use the default single-origin eval instead."
-        )
-
     if test_start > train_end and hasattr(forecaster, "set_rolling_validation"):
         forecaster.set_rolling_validation(y.iloc[:test_start], train_end)
     forecaster.fit(y.iloc[:train_end])
+    step_length = max(1, raw_stride) if (raw_stride is not None and raw_stride > 0) else 1
+    lookback = raw_rw if (raw_rw is not None and raw_rw > 0) else getattr(forecaster, "seq_len", None)
     res = _rolling_forecast_result(
-        forecaster, algorithm["name"], y, train_end, test_start, test_end, horizon, log
+        forecaster,
+        algorithm["name"],
+        y,
+        train_end,
+        test_start,
+        test_end,
+        horizon,
+        log,
+        step_length=step_length,
+        lookback_window=int(lookback) if lookback else None,
     )
     res["data_summary"] = {
         **slice_meta,
         "train_size": int(train_end),
         "test_size": int(test_end - test_start),
         "horizon": int(horizon),
+        "rolling_window": int(lookback or 0),
+        "rolling_stride": int(step_length),
+        "windows": int(res["metrics"]["Windows"]),
         "split_label": f"rolling train[:{train_end}] / test[{test_start}:{test_end}]",
     }
     return res
@@ -1629,6 +2366,9 @@ def _rolling_forecast_result(
     test_end: int,
     horizon: int,
     log: list[str],
+    *,
+    step_length: int = 1,
+    lookback_window: int | None = None,
 ) -> dict:
     """Windowed predictions + averaged metrics for a fitted rolling forecaster.
 
@@ -1639,10 +2379,13 @@ def _rolling_forecast_result(
 
     n = len(y)
     y_train = y.iloc[:train_end]
-    starts = list(range(test_start, test_end - horizon + 1))
+    step = max(1, int(step_length or 1))
+    starts = list(range(test_start, test_end - horizon + 1, step))
+    if not starts:
+        starts = [test_start]
     log.append(
         f"Rolling eval: fit on {train_end} rows, {len(starts)} windows "
-        f"(test region [{test_start}, {test_end}) of {n}, horizon={horizon})"
+        f"(test region [{test_start}, {test_end}) of {n}, horizon={horizon}, stride={step})"
     )
     preds = forecaster.predict_windows(y, starts, horizon)  # (W, h, c)
     values = y.to_numpy(dtype=float)
@@ -1668,28 +2411,26 @@ def _rolling_forecast_result(
     denom = np.where(np.abs(actual_n) < 1e-8, 1e-8, np.abs(actual_n))
     mape = float(np.mean(np.abs(err) / denom))
     per_window_mse = np.mean(err**2, axis=(1, 2))
+    per_window_mae = np.mean(np.abs(err), axis=(1, 2))
+    per_window_mape = np.mean(np.abs(err) / denom, axis=(1, 2))
 
-    # lightweight chart: sampled actuals + the last window's predictions
-    stride = max(1, n // 400)
-    last = starts[-1]
-    points = [
-        {
-            "x": i,
-            "actual": _clean_number(values[i, 0]),
-            "prediction": None,
-            "split": "train" if i < test_start else ("test" if i < test_end else "unused"),
-        }
-        for i in range(0, n, stride)
-    ]
-    for k in range(horizon):
-        points.append(
-            {
-                "x": last + k,
-                "actual": _clean_number(values[last + k, 0]),
-                "prediction": _clean_number(preds[-1, k, 0]),
-                "split": "test",
-            }
-        )
+    eff_lookback = lookback_window if lookback_window else getattr(forecaster, "seq_len", None)
+    index_labels = [_index_to_label(idx) for idx in y.index]
+    series, table_rows = _build_rolling_series_and_table(
+        values_1d=values[:, 0],
+        index_labels=index_labels,
+        starts=starts,
+        preds_1d=preds[:, :, 0],
+        per_window_mae=per_window_mae,
+        per_window_mse=per_window_mse,
+        per_window_mape=per_window_mape,
+        train_end=train_end,
+        test_start=test_start,
+        test_end=test_end,
+        horizon=horizon,
+        lookback_window=int(eff_lookback) if eff_lookback else None,
+        step_length=step,
+    )
     return {
         "status": "ok",
         "metrics": {
@@ -1698,24 +2439,8 @@ def _rolling_forecast_result(
             "MAPE": mape,
             "Windows": int(len(starts)),
         },
-        "series": {
-            "kind": "forecast",
-            "points": points,
-            "meta": {
-                "total": int(n),
-                "test_start": int(test_start),
-                "test_end": int(test_end),
-                "horizon": int(horizon),
-                "eval_mode": "rolling",
-                "windows": int(len(starts)),
-            },
-        },
-        "tables": {
-            "rolling": [
-                {"start": int(s), "mse": _clean_number(m)}
-                for s, m in list(zip(starts, per_window_mse))[:10]
-            ]
-        },
+        "series": series,
+        "tables": {"rolling": table_rows},
         "summary": (
             f"Rolling eval over {len(starts)} windows with {name}: "
             f"MSE={mse:.4f}, MAE={mae:.4f}."
@@ -1839,10 +2564,272 @@ def _run_forecasting_generic(spec: dict, dataset: dict, algorithm: dict, preproc
     }
 
 
+def _load_panel_for_kfold(dataset: dict, eval_params: dict, log: list[str]):
+    """Load fused panel (X_all, y_all, n_splits, seed, slice_meta) for K-Fold CV."""
+    X_train, y_train, X_test, y_test = _load_panel_xy(dataset, log)
+    s, e = _parse_slice_bounds(eval_params)
+    if s is not None or e is not None:
+        X_train = _slice_panel_time(X_train, s, e, log)
+        X_test = _slice_panel_time(X_test, s, e, log)
+    if dataset.get("single_split"):
+        X_all, y_all = X_train, np.asarray(y_train)
+    else:
+        X_all = _concat_panels(X_train, X_test)
+        y_all = np.concatenate([np.asarray(y_train), np.asarray(y_test)])
+
+    seed = _parse_optional_int(eval_params.get("seed"), "seed")
+    if seed is None:
+        seed = 42
+    max_samples = _parse_optional_int(eval_params.get("max_samples"), "max_samples")
+    if max_samples is not None and len(y_all) > max_samples:
+        idx = np.sort(np.random.default_rng(seed).choice(len(y_all), size=max(4, max_samples), replace=False))
+        X_all = _index_panel(X_all, idx)
+        y_all = y_all[idx]
+        log.append(f"Subsampled panel to {len(y_all)} series for CV (seed={seed})")
+
+    raw_k = _parse_optional_int(eval_params.get("cv_folds"), "cv_folds")
+    n_splits = max(2, min(10, raw_k if raw_k is not None else 5, len(y_all)))
+    meta = {
+        "total_instances": int(len(y_all)),
+        "cv_folds": int(n_splits),
+        "seed": int(seed),
+        "split_mode": "kfold",
+        "split_label": f"{n_splits}-Fold CV (n={len(y_all)}, seed={seed})",
+    }
+    if s is not None or e is not None:
+        meta["slice"] = [s, e]
+    return X_all, y_all, n_splits, seed, meta
+
+
+def _run_classification_kfold(
+    spec: dict,
+    dataset: dict,
+    algorithm: dict,
+    preprocessor,
+    log: list[str],
+    eval_params: dict,
+    est_params: dict,
+    *,
+    curated_factory=None,
+) -> dict:
+    from sklearn.metrics import accuracy_score, confusion_matrix, f1_score
+    from sklearn.model_selection import KFold, StratifiedKFold
+
+    X_all, y_all, n_splits, seed, data_summary = _load_panel_for_kfold(dataset, eval_params, log)
+    _, counts = np.unique(y_all, return_counts=True)
+    if len(counts) >= 2 and int(counts.min()) >= n_splits:
+        splitter = StratifiedKFold(n_splits=n_splits, shuffle=True, random_state=seed)
+    else:
+        splitter = KFold(n_splits=n_splits, shuffle=True, random_state=seed)
+
+    all_labels = sorted({str(x) for x in y_all})
+    oof_true: list[str] = []
+    oof_pred: list[str] = []
+    fold_accs: list[float] = []
+    fold_f1s: list[float] = []
+    folds_payload: list[dict] = []
+    table_rows: list[dict] = []
+
+    flatten = bool(
+        algorithm.get("flatten_panel")
+        or algorithm.get("class_name") in {"RotationForest", "ContinuousIntervalTree"}
+    )
+    log.append(f"Running {n_splits}-Fold CV on {len(y_all)} series with {algorithm['name']}")
+
+    for fold_idx, (tr_idx, va_idx) in enumerate(splitter.split(np.arange(len(y_all)), y_all)):
+        X_tr = _index_panel(X_all, tr_idx)
+        X_va = _index_panel(X_all, va_idx)
+        y_tr = y_all[tr_idx]
+        y_va = y_all[va_idx]
+        X_tr, X_va = _apply_panel_preprocessor(X_tr, X_va, preprocessor, spec, log if fold_idx == 0 else [])
+        if flatten:
+            from sktime.datatypes import convert_to
+
+            X_tr = convert_to(X_tr, to_type="numpy3D")
+            X_va = convert_to(X_va, to_type="numpy3D")
+            if algorithm.get("flatten_panel") or algorithm.get("class_name") == "RotationForest":
+                X_tr = X_tr.reshape(X_tr.shape[0], -1)
+                X_va = X_va.reshape(X_va.shape[0], -1)
+
+        clf = curated_factory() if curated_factory is not None else _build_estimator(algorithm, est_params)
+        clf.fit(X_tr, y_tr)
+        y_hat = clf.predict(X_va)
+
+        yt_s = [str(x) for x in y_va]
+        yp_s = [str(x) for x in y_hat]
+        oof_true.extend(yt_s)
+        oof_pred.extend(yp_s)
+        acc = float(accuracy_score(yt_s, yp_s))
+        mf1 = float(f1_score(yt_s, yp_s, average="macro", zero_division=0))
+        cm = confusion_matrix(yt_s, yp_s, labels=all_labels)
+        fold_accs.append(acc)
+        fold_f1s.append(mf1)
+        folds_payload.append(
+            {
+                "idx": fold_idx,
+                "fold_num": fold_idx + 1,
+                "train_size": int(len(tr_idx)),
+                "val_size": int(len(va_idx)),
+                "accuracy": _clean_number(acc),
+                "macro_f1": _clean_number(mf1),
+                "confusion_matrix": {"labels": all_labels, "matrix": cm.astype(int).tolist()},
+            }
+        )
+        table_rows.append(
+            {
+                "fold": fold_idx + 1,
+                "train": int(len(tr_idx)),
+                "val": int(len(va_idx)),
+                "Accuracy": _clean_number(acc),
+                "Macro F1": _clean_number(mf1),
+            }
+        )
+
+    pooled_cm = confusion_matrix(oof_true, oof_pred, labels=all_labels)
+    mean_acc = float(np.mean(fold_accs))
+    std_acc = float(np.std(fold_accs))
+    mean_f1 = float(np.mean(fold_f1s))
+    return {
+        "status": "ok",
+        "metrics": {
+            "Accuracy": mean_acc,
+            "Accuracy ±": std_acc,
+            "Macro F1": mean_f1,
+            "Folds": int(n_splits),
+        },
+        "data_summary": {
+            **data_summary,
+            "train_size": int(round(len(y_all) * (n_splits - 1) / n_splits)),
+            "test_size": int(round(len(y_all) / n_splits)),
+        },
+        "series": {
+            "kind": "kfold_classification",
+            "pooled_cm": {"labels": all_labels, "matrix": pooled_cm.astype(int).tolist()},
+            "folds": folds_payload,
+            "meta": {"n_splits": int(n_splits), "total_instances": int(len(y_all)), "seed": int(seed)},
+        },
+        "tables": {
+            "rolling": table_rows,
+            "confusion_matrix": {"labels": all_labels, "matrix": pooled_cm.astype(int).tolist()},
+        },
+        "summary": (
+            f"{n_splits}-Fold CV with {algorithm['name']} across {len(y_all)} series: "
+            f"Accuracy={mean_acc:.3f} ± {std_acc:.3f}, Macro F1={mean_f1:.3f}."
+        ),
+        "_metric_context": {"labels": oof_true, "predictions": oof_pred},
+    }
+
+
+def _run_regression_kfold(
+    spec: dict,
+    dataset: dict,
+    algorithm: dict,
+    preprocessor,
+    log: list[str],
+    eval_params: dict,
+    est_params: dict,
+    *,
+    curated_factory=None,
+) -> dict:
+    from sklearn.metrics import mean_absolute_error, mean_squared_error, r2_score
+    from sklearn.model_selection import KFold
+
+    X_all, y_all, n_splits, seed, data_summary = _load_panel_for_kfold(dataset, eval_params, log)
+    y_all = np.asarray(y_all, dtype=float)
+    splitter = KFold(n_splits=n_splits, shuffle=True, random_state=seed)
+
+    oof_true: list[float] = []
+    oof_pred: list[float] = []
+    fold_maes: list[float] = []
+    fold_rmses: list[float] = []
+    fold_r2s: list[float] = []
+    folds_payload: list[dict] = []
+    table_rows: list[dict] = []
+
+    log.append(f"Running {n_splits}-Fold CV on {len(y_all)} series with {algorithm['name']}")
+    for fold_idx, (tr_idx, va_idx) in enumerate(splitter.split(np.arange(len(y_all)))):
+        X_tr = _index_panel(X_all, tr_idx)
+        X_va = _index_panel(X_all, va_idx)
+        y_tr = y_all[tr_idx]
+        y_va = y_all[va_idx]
+        X_tr, X_va = _apply_panel_preprocessor(X_tr, X_va, preprocessor, spec, log if fold_idx == 0 else [])
+
+        reg = curated_factory() if curated_factory is not None else _build_estimator(algorithm, est_params)
+        reg.fit(X_tr, y_tr)
+        y_hat = np.asarray(reg.predict(X_va), dtype=float).ravel()
+
+        oof_true.extend(y_va.tolist())
+        oof_pred.extend(y_hat.tolist())
+        mae = float(mean_absolute_error(y_va, y_hat))
+        rmse = float(mean_squared_error(y_va, y_hat) ** 0.5)
+        r2 = float(r2_score(y_va, y_hat)) if len(y_va) > 1 else 0.0
+        fold_maes.append(mae)
+        fold_rmses.append(rmse)
+        fold_r2s.append(r2)
+        folds_payload.append(
+            {
+                "idx": fold_idx,
+                "fold_num": fold_idx + 1,
+                "train_size": int(len(tr_idx)),
+                "val_size": int(len(va_idx)),
+                "mae": _clean_number(mae),
+                "rmse": _clean_number(rmse),
+                "r2": _clean_number(r2),
+                "points": [
+                    {"x": int(i), "actual": _clean_number(a), "prediction": _clean_number(p)}
+                    for i, (a, p) in enumerate(zip(y_va, y_hat))
+                ],
+            }
+        )
+        table_rows.append(
+            {
+                "fold": fold_idx + 1,
+                "train": int(len(tr_idx)),
+                "val": int(len(va_idx)),
+                "MAE": _clean_number(mae),
+                "RMSE": _clean_number(rmse),
+                "R²": _clean_number(r2),
+            }
+        )
+
+    mean_mae = float(np.mean(fold_maes))
+    std_mae = float(np.std(fold_maes))
+    mean_rmse = float(np.mean(fold_rmses))
+    mean_r2 = float(np.mean(fold_r2s))
+    return {
+        "status": "ok",
+        "metrics": {
+            "MAE": mean_mae,
+            "MAE ±": std_mae,
+            "RMSE": mean_rmse,
+            "R²": mean_r2,
+            "Folds": int(n_splits),
+        },
+        "data_summary": {
+            **data_summary,
+            "train_size": int(round(len(y_all) * (n_splits - 1) / n_splits)),
+            "test_size": int(round(len(y_all) / n_splits)),
+        },
+        "series": {
+            "kind": "kfold_regression",
+            "folds": folds_payload,
+            "meta": {"n_splits": int(n_splits), "total_instances": int(len(y_all)), "seed": int(seed)},
+        },
+        "tables": {"rolling": table_rows},
+        "summary": (
+            f"{n_splits}-Fold CV with {algorithm['name']} across {len(y_all)} series: "
+            f"MAE={mean_mae:.4f} ± {std_mae:.4f}, R²={mean_r2:.3f}."
+        ),
+        "_metric_context": {"values": np.asarray(oof_true), "predictions": np.asarray(oof_pred)},
+    }
+
+
 def _run_classification_generic(spec: dict, dataset: dict, algorithm: dict, preprocessor, log: list[str]) -> dict:
     from sklearn.metrics import accuracy_score, confusion_matrix, f1_score
 
     eval_params, est_params = split_params("classification", spec.get("params") or {})
+    if str(eval_params.get("split_mode") or "official").strip().lower() == "kfold":
+        return _run_classification_kfold(spec, dataset, algorithm, preprocessor, log, eval_params, est_params)
     classifier = _build_estimator(algorithm, est_params)
     log.append(f"Estimator: {algorithm['name']} params={est_params or 'defaults'}")
 
@@ -1905,6 +2892,8 @@ def _run_classification_generic(spec: dict, dataset: dict, algorithm: dict, prep
 
 def _run_regression_generic(spec: dict, dataset: dict, algorithm: dict, preprocessor, log: list[str]) -> dict:
     eval_params, est_params = split_params("regression", spec.get("params") or {})
+    if str(eval_params.get("split_mode") or "official").strip().lower() == "kfold":
+        return _run_regression_kfold(spec, dataset, algorithm, preprocessor, log, eval_params, est_params)
     regressor = _build_estimator(algorithm, est_params)
     log.append(f"Estimator: {algorithm['name']} params={est_params or 'defaults'}")
 
@@ -2340,11 +3329,15 @@ def _run_anomaly_generic(spec: dict, dataset: dict, algorithm: dict, preprocesso
         return _run_anomaly_multiseries(
             spec, dataset, algorithm, preprocessor, log, est_params
         )
+    if str(eval_params.get("eval_mode") or "full").strip().lower() == "rolling":
+        return _run_anomaly_rolling(
+            spec, dataset, algorithm, preprocessor, log, eval_params, est_params
+        )
     detector = _build_estimator(algorithm, est_params)
     log.append(f"Estimator: {algorithm['name']} params={est_params or 'defaults'}")
 
     raw_all, y_all, slice_meta = _load_anomaly_series_raw(dataset, eval_params, log)
-    raw_train, raw_eval, y_true, split_idx = _anomaly_split_train_test(
+    raw_train, raw_eval, y_true, test_start, test_end, train_end = _anomaly_split_train_test(
         raw_all, y_all, eval_params, log
     )
     if raw_train is not None:
@@ -2371,18 +3364,27 @@ def _run_anomaly_generic(spec: dict, dataset: dict, algorithm: dict, preprocesso
     if scores is None:
         scores = _extract_anomaly_scores(detector, raw, y_pred)
     res = build_anomaly_result(raw, y_true, pred_indices, algorithm["name"], scores=scores)
-    if split_idx > 0:
-        for pt in res["series"]["points"]:
-            pt["x"] = int(pt["x"]) + split_idx
-        res["series"]["meta"]["split_offset"] = int(split_idx)
+    if raw_train is not None:
+        points, stride = _build_full_anomaly_points(
+            raw_all, y_all, y_pred, train_end, test_start, test_end, raw_eval_transformed=raw_eval
+        )
+        res["series"]["points"] = points
+        res["series"]["meta"] = {
+            "total": int(len(points)),
+            "stride": int(stride),
+            "split_offset": int(test_start),
+            "train_end": int(train_end),
+            "test_start": int(test_start),
+            "test_end": int(test_end),
+        }
         for row in res["tables"].get("detections", []):
-            row["iloc"] = int(row["iloc"]) + split_idx
+            row["iloc"] = int(row["iloc"]) + test_start
     res["data_summary"] = {
         **slice_meta,
         "train_size": int(len(raw_train)) if raw_train is not None else int(len(raw)),
         "test_size": int(len(raw)),
         "split_label": (
-            f"fit[:{split_idx}] / test[{split_idx}:]"
+            f"fit[:{train_end}] / test[{test_start}:{test_end}]"
             if raw_train is not None
             else f"full series ({len(raw)} pts)"
         ),
@@ -2531,17 +3533,121 @@ def build_segmentation_result(
     }
 
 
+def _dedupe_change_points(raw_cps: list[int], tolerance: int) -> list[int]:
+    """Merge nearby change points detected across overlapping rolling windows."""
+    if not raw_cps:
+        return []
+    ordered = sorted(int(c) for c in raw_cps)
+    clusters: list[list[int]] = [[ordered[0]]]
+    for cp in ordered[1:]:
+        if cp - clusters[-1][-1] <= tolerance:
+            clusters[-1].append(cp)
+        else:
+            clusters.append([cp])
+    return [int(round(sum(c) / len(c))) for c in clusters]
+
+
 def _run_segmentation(
     spec: dict, dataset: dict, algorithm: dict, preprocessor, log: list[str]
 ) -> dict:
+    from metrics import _compute_covering, _compute_cp_prf
+
     eval_params, est_params = split_params(
         "segmentation", spec.get("params") or {}, algorithm=algorithm
     )
+    eval_mode = str(eval_params.get("eval_mode") or "full").strip().lower()
+    raw, y_true, slice_meta = _load_anomaly_series_raw(dataset, eval_params, log)
+    raw = _apply_series_preprocessor(raw, None, preprocessor, spec, log)[0]
+    n = int(len(raw))
+
+    if eval_mode == "rolling":
+        raw_rw = _parse_optional_int(eval_params.get("rolling_window"), "rolling_window")
+        win_w = max(12, min(n, raw_rw)) if (raw_rw is not None and raw_rw > 0) else max(24, min(140, n // 2))
+        raw_rs = _parse_optional_int(eval_params.get("rolling_stride"), "rolling_stride")
+        step_len = max(4, raw_rs) if (raw_rs is not None and raw_rs > 0) else max(8, win_w // 2)
+        starts = list(range(0, n - win_w + 1, step_len)) or [0]
+        if starts[-1] + win_w < n:
+            starts.append(max(0, n - win_w))
+        if len(starts) > 40:
+            auto_s = max(step_len, int(math.ceil((n - win_w + 1) / 40)))
+            starts = list(range(0, n - win_w + 1, auto_s)) or [0]
+            step_len = auto_s
+
+        base_det = _build_estimator(algorithm, est_params)
+        log.append(
+            f"Rolling segmentation (W={win_w}, S={step_len}): {len(starts)} windows over {n} pts with {algorithm['name']}"
+        )
+        all_true_cps = sorted(int(i) for i in np.where(np.asarray(y_true, dtype=int) != 0)[0])
+        collected_cps: list[int] = []
+        windows_payload: list[dict] = []
+        table_rows: list[dict] = []
+
+        for w_idx, s_pos in enumerate(starts):
+            e_pos = min(n, s_pos + win_w)
+            sub_raw = raw.iloc[s_pos:e_pos].reset_index(drop=True)
+            det = base_det.clone() if hasattr(base_det, "clone") else _build_estimator(algorithm, est_params)
+            X_sub = sub_raw.to_frame("data")
+            if hasattr(det, "fit_predict"):
+                sp_sub = det.fit_predict(X_sub)
+            else:
+                det.fit(X_sub)
+                sp_sub = det.predict(X_sub)
+            local_cps = _extract_change_points(sp_sub, len(sub_raw))
+            global_cps = [int(s_pos + cp) for cp in local_cps if 0 < cp < len(sub_raw)]
+            collected_cps.extend(global_cps)
+            local_true = [int(t - s_pos) for t in all_true_cps if s_pos < t < e_pos]
+            w_cov = _compute_covering(local_true, local_cps, len(sub_raw))
+            _, _, w_f1 = _compute_cp_prf(local_true, local_cps, len(sub_raw))
+            windows_payload.append(
+                {
+                    "idx": w_idx,
+                    "window_num": w_idx + 1,
+                    "start": int(s_pos),
+                    "end": int(e_pos),
+                    "detected_cps": global_cps,
+                    "true_cps": [int(t) for t in all_true_cps if s_pos < t < e_pos],
+                    "cp_f1": _clean_number(w_f1),
+                    "covering": _clean_number(w_cov),
+                }
+            )
+            table_rows.append(
+                {
+                    "window": w_idx + 1,
+                    "range": f"[{s_pos}:{e_pos}]",
+                    "Detected": len(global_cps),
+                    "True CPs": len(local_true),
+                    "CP F1": _clean_number(w_f1),
+                    "Covering": _clean_number(w_cov),
+                }
+            )
+
+        tol = max(2, int(round(0.015 * n)))
+        agg_cps = _dedupe_change_points(collected_cps, tol)
+        res = build_segmentation_result(raw, y_true, agg_cps, algorithm["name"])
+        res["metrics"]["Windows"] = int(len(starts))
+        res["series"]["kind"] = "rolling_segmentation"
+        res["series"]["windows"] = windows_payload
+        res["series"]["meta"].update(
+            {
+                "window_length": int(win_w),
+                "step_length": int(step_len),
+                "windows": int(len(starts)),
+                "eval_mode": "rolling",
+            }
+        )
+        res["tables"]["rolling"] = table_rows
+        res["data_summary"] = {
+            **slice_meta,
+            "rolling_window": int(win_w),
+            "rolling_stride": int(step_len),
+            "windows": int(len(starts)),
+            "split_label": f"rolling W={win_w} · S={step_len} ({len(starts)} win)",
+        }
+        return res
+
     detector = _build_estimator(algorithm, est_params)
     log.append(f"Estimator: {algorithm['name']} params={est_params or 'defaults'}")
 
-    raw, y_true, slice_meta = _load_anomaly_series_raw(dataset, eval_params, log)
-    raw = _apply_series_preprocessor(raw, None, preprocessor, spec, log)[0]
     X = raw.to_frame("data")
     if hasattr(detector, "fit_predict"):
         sparse = detector.fit_predict(X)
@@ -3056,11 +4162,124 @@ def _anomaly_slice_code_lines(params: dict) -> list[str]:
     ]
 
 
+def _rolling_forecast_code_lines(
+    params: dict,
+    est_factory_expr: str,
+    *,
+    is_simple_plugin: bool = False,
+    is_recursive_sma: bool = False,
+    sma_window: int = 5,
+) -> list[str]:
+    """Emit self-contained executable rolling-window forecasting Python lines."""
+    slice_expr = _slice_code_expr(params)
+    lines: list[str] = []
+    if slice_expr:
+        lines.append(f"y = y.iloc{slice_expr}")
+    horizon = _safe_int(params.get("horizon"), 12, minimum=1)
+    raw_rw = _parse_optional_int(params.get("rolling_window"), "rolling_window")
+    lookback = raw_rw if (raw_rw is not None and raw_rw > 0) else 0
+    raw_stride = _parse_optional_int(params.get("rolling_stride"), "rolling_stride")
+    step_length = raw_stride if (raw_stride is not None and raw_stride > 0) else horizon
+
+    tsf = _parse_optional_fraction(params.get("test_start_fraction"), "test_start_fraction")
+    tef = _parse_optional_fraction(params.get("test_end_fraction"), "test_end_fraction", allow_one=True)
+    tf = _parse_optional_fraction(params.get("test_fraction"), "test_fraction")
+    trf = _parse_optional_fraction(params.get("train_fraction"), "train_fraction")
+
+    lines.append(f"horizon = {horizon}")
+    lines.append(f"rolling_window = {lookback}  # 0 = expanding window; >0 = fixed lookback L")
+    lines.append(f"rolling_stride = {step_length}")
+    if tsf is not None:
+        end_frac = tef if tef is not None else 1.0
+        lines.append(f"test_start = int(len(y) * {tsf!r})")
+        lines.append(f"test_end = int(len(y) * {end_frac!r})")
+    elif tf is not None:
+        lines.append(f"test_start = int(len(y) * (1 - {tf!r}))")
+        lines.append("test_end = len(y)")
+    elif trf is not None:
+        lines.append(f"test_start = int(len(y) * {trf!r})")
+        lines.append("test_end = len(y)")
+    else:
+        lines.append("test_start = int(len(y) * 0.8)")
+        lines.append("test_end = len(y)")
+
+    lines.extend(
+        [
+            "origins = list(range(test_start, test_end - horizon + 1, rolling_stride)) or [test_start]",
+            "fh = list(range(1, horizon + 1))",
+            "window_preds, window_actuals = [], []",
+            "for origin in origins:",
+            "    ctx_start = max(0, origin - rolling_window) if rolling_window > 0 else 0",
+            "    y_win = y.iloc[ctx_start:origin]",
+            "    y_fut = y.iloc[origin : origin + horizon].to_numpy(dtype=float)",
+        ]
+    )
+    if is_recursive_sma:
+        lines.extend(
+            [
+                f"    _hist = list(y_win.to_numpy(dtype=float))",
+                "    _preds = []",
+                "    for _ in range(horizon):",
+                f"        _nxt = sum(_hist[-{sma_window}:]) / min({sma_window}, len(_hist))",
+                "        _preds.append(_nxt)",
+                "        _hist.append(_nxt)",
+                "    y_hat = np.asarray(_preds, dtype=float)",
+            ]
+        )
+    elif is_simple_plugin:
+        lines.extend(
+            [
+                f"    est = {est_factory_expr}",
+                "    est.fit(y_win)",
+                "    y_hat = np.asarray(est.predict(horizon), dtype=float).ravel()[:horizon]",
+            ]
+        )
+    else:
+        lines.extend(
+            [
+                f"    est = {est_factory_expr}",
+                "    est.fit(y_win)",
+                "    y_hat = np.asarray(est.predict(fh=fh), dtype=float).ravel()[:horizon]",
+            ]
+        )
+    lines.extend(
+        [
+            "    window_preds.append(y_hat)",
+            "    window_actuals.append(y_fut)",
+            "preds_mat = np.stack(window_preds)",
+            "actual_mat = np.stack(window_actuals)",
+            'print("Windows", len(origins))',
+            'print("MAE", float(np.mean(np.abs(preds_mat - actual_mat))))',
+            'print("MSE", float(np.mean((preds_mat - actual_mat) ** 2)))',
+        ]
+    )
+    return lines
+
+
 def _forecasting_script(
     dataset: dict | None, dataset_id: str, params: dict, spec: dict
 ) -> str:
     sp = _safe_int(params.get("seasonal_period"), 12, minimum=1)
     load_imports, load_body = _forecasting_load_block(dataset, dataset_id)
+    eval_mode = str(params.get("eval_mode") or "single").strip().lower()
+    if eval_mode == "rolling":
+        is_sma = spec.get("algorithm_id") == "recursive-sma"
+        win = _safe_int(params.get("window"), 5, minimum=1)
+        imports = _dedupe_lines(
+            [
+                "import numpy as np",
+                *load_imports,
+                *([] if is_sma else ["from sktime.forecasting.naive import NaiveForecaster"]),
+            ]
+        )
+        roll_lines = _rolling_forecast_code_lines(
+            params,
+            f'NaiveForecaster(strategy="last", sp={sp})',
+            is_recursive_sma=is_sma,
+            sma_window=win,
+        )
+        return "\n".join(imports) + "\n\n" + "\n".join([load_body, *roll_lines]) + "\n"
+
     split_lines = _forecasting_split_code_lines(params)
     pre_imports, pre_lines = _script_preprocessor_blocks(spec, "forecasting")
     if spec.get("algorithm_id") == "recursive-sma":
@@ -3114,6 +4333,85 @@ def _forecasting_script(
     return "\n".join(imports) + "\n\n" + "\n".join(body) + "\n"
 
 
+def _panel_kfold_code_lines(
+    params: dict,
+    est_factory_expr: str,
+    *,
+    task: str,
+) -> tuple[list[str], list[str]]:
+    """Emit self-contained K-Fold CV Python code for classification or regression."""
+    k = _safe_int(params.get("cv_folds"), 5, minimum=2)
+    seed = _safe_int(params.get("seed"), 42)
+    max_samples = _parse_optional_int(params.get("max_samples"), "max_samples")
+    slice_expr = _slice_code_expr(params)
+    imports = [
+        "import numpy as np",
+        "import pandas as pd",
+        "from sklearn.model_selection import StratifiedKFold"
+        if task == "classification"
+        else "from sklearn.model_selection import KFold",
+        "from sklearn.metrics import accuracy_score, f1_score"
+        if task == "classification"
+        else "from sklearn.metrics import mean_absolute_error, r2_score",
+    ]
+    lines: list[str] = []
+    if slice_expr:
+        lines.extend(
+            [
+                f"X_train = X_train.apply(lambda col: [s.iloc{slice_expr}.reset_index(drop=True) for s in col])",
+                f"X_test = X_test.apply(lambda col: [s.iloc{slice_expr}.reset_index(drop=True) for s in col])",
+            ]
+        )
+    lines.extend(
+        [
+            "X_all = pd.concat([X_train, X_test], axis=0, ignore_index=True)",
+            "y_all = np.concatenate([np.asarray(y_train), np.asarray(y_test)])",
+        ]
+    )
+    if max_samples is not None:
+        lines.extend(
+            [
+                f"if len(y_all) > {max_samples}:",
+                f"    _idx = np.sort(np.random.default_rng({seed}).choice(len(y_all), size={max_samples}, replace=False))",
+                "    X_all, y_all = X_all.iloc[_idx].reset_index(drop=True), y_all[_idx]",
+            ]
+        )
+    splitter = (
+        f"StratifiedKFold(n_splits={k}, shuffle=True, random_state={seed})"
+        if task == "classification"
+        else f"KFold(n_splits={k}, shuffle=True, random_state={seed})"
+    )
+    lines.extend(
+        [
+            f"cv = {splitter}",
+            "fold_scores = []",
+            "for fold, (tr_idx, va_idx) in enumerate(cv.split(np.arange(len(y_all)), y_all), start=1):",
+            f"    est = {est_factory_expr}",
+            "    est.fit(X_all.iloc[tr_idx].reset_index(drop=True), y_all[tr_idx])",
+            "    y_hat = est.predict(X_all.iloc[va_idx].reset_index(drop=True))",
+        ]
+    )
+    if task == "classification":
+        lines.extend(
+            [
+                "    acc = accuracy_score(y_all[va_idx], y_hat)",
+                "    fold_scores.append(acc)",
+                '    print(f"Fold {fold}: accuracy={acc:.4f}")',
+                'print(f"Mean Accuracy: {np.mean(fold_scores):.4f} ± {np.std(fold_scores):.4f}")',
+            ]
+        )
+    else:
+        lines.extend(
+            [
+                "    mae = mean_absolute_error(y_all[va_idx], y_hat)",
+                "    fold_scores.append(mae)",
+                '    print(f"Fold {fold}: MAE={mae:.4f}")',
+                'print(f"Mean MAE: {np.mean(fold_scores):.4f} ± {np.std(fold_scores):.4f}")',
+            ]
+        )
+    return _dedupe_lines(imports), lines
+
+
 def _classification_script(
     dataset: dict | None, dataset_id: str, params: dict, spec: dict
 ) -> str:
@@ -3122,6 +4420,21 @@ def _classification_script(
     load_imports, load_body = _panel_load_block(
         dataset, "sktime.datasets._single_problem_loaders.load_unit_test"
     )
+    if str(params.get("split_mode") or "official").strip().lower() == "kfold":
+        cv_imports, cv_lines = _panel_kfold_code_lines(
+            params,
+            f"SummaryClassifier(estimator=RandomForestClassifier(n_estimators={n_estimators}, random_state={random_state}), random_state={random_state})",
+            task="classification",
+        )
+        imports = _dedupe_lines(
+            [
+                "from sklearn.ensemble import RandomForestClassifier",
+                "from sktime.classification.feature_based import SummaryClassifier",
+                *load_imports,
+                *cv_imports,
+            ]
+        )
+        return "\n".join(imports) + "\n\n" + "\n".join([load_body, *cv_lines]) + "\n"
     split_imports, split_lines = _panel_prep_code_blocks(params, stratify=True)
     pre_imports, pre_lines = _script_preprocessor_blocks(spec, "panel")
     imports = _dedupe_lines(
@@ -3159,6 +4472,22 @@ def _regression_script(
     load_imports, load_body = _panel_load_block(
         dataset, "sktime.datasets.load_covid_3month"
     )
+    if str(params.get("split_mode") or "official").strip().lower() == "kfold":
+        cv_imports, cv_lines = _panel_kfold_code_lines(
+            params,
+            f"SklearnRegressorPipeline(regressor=RandomForestRegressor(n_estimators={n_estimators}, random_state={random_state}), transformers=[SummaryTransformer()])",
+            task="regression",
+        )
+        imports = _dedupe_lines(
+            [
+                "from sklearn.ensemble import RandomForestRegressor",
+                "from sktime.regression.compose import SklearnRegressorPipeline",
+                "from sktime.transformations.series.summarize import SummaryTransformer",
+                *load_imports,
+                *cv_imports,
+            ]
+        )
+        return "\n".join(imports) + "\n\n" + "\n".join([load_body, *cv_lines]) + "\n"
     split_imports, split_lines = _panel_prep_code_blocks(params, stratify=False)
     pre_imports, pre_lines = _script_preprocessor_blocks(spec, "panel")
     imports = _dedupe_lines(
@@ -3230,6 +4559,51 @@ def _anomaly_script(
     window = _safe_int(params.get("window"), 24, minimum=2)
     load_imports, load_body = _anomaly_load_block(dataset, dataset_id)
     slice_lines = _anomaly_slice_code_lines(params)
+    eval_mode = str(params.get("eval_mode") or "full").strip().lower()
+    if eval_mode == "rolling":
+        raw_rw = _parse_optional_int(params.get("rolling_window"), "rolling_window") or 0
+        raw_step = _parse_optional_int(params.get("rolling_step"), "rolling_step") or 60
+        raw_rs = _parse_optional_int(params.get("rolling_stride"), "rolling_stride") or raw_step
+        tf = _parse_optional_fraction(params.get("test_fraction"), "test_fraction")
+        trf_r = _parse_optional_fraction(params.get("train_fraction"), "train_fraction")
+        start_expr = (
+            f"int(round(len(raw) * (1 - {tf!r})))"
+            if tf is not None
+            else f"int(round(len(raw) * {trf_r!r}))"
+            if trf_r is not None
+            else "int(round(len(raw) * 0.3))"
+        )
+        imports = _dedupe_lines(
+            ["import numpy as np", "import pandas as pd", "from sktime.detection.naive import ThresholdDetector", *load_imports]
+        )
+        body = [
+            load_body,
+            *slice_lines,
+            f"test_start = max(6, min(len(raw) - 4, {start_expr}))",
+            f"rolling_window, rolling_step, rolling_stride = {raw_rw}, {raw_step}, {raw_rs}",
+            "y_pred = np.zeros(len(raw), dtype=int)",
+            "origins = list(range(test_start, len(raw) - rolling_step + 1, rolling_stride)) or [test_start]",
+            "for origin in origins:",
+            "    ctx_start = max(0, origin - rolling_window) if rolling_window > 0 else 0",
+            "    y_fit = raw.iloc[ctx_start:origin].reset_index(drop=True)",
+            "    y_chk = raw.iloc[origin : origin + rolling_step].reset_index(drop=True)",
+            f"    res_tr = y_fit - y_fit.rolling({window}, center=True, min_periods=1).median()",
+            "    mu, sigma = float(res_tr.mean()), float(res_tr.std(ddof=0) or 1.0)",
+            f"    z = (y_chk - y_chk.rolling({window}, center=True, min_periods=1).median() - mu) / sigma",
+            f'    det = ThresholdDetector(upper={threshold}, lower=-{threshold}, mode="points")',
+            '    det.fit(((res_tr - mu) / sigma).to_frame("data"))',
+            '    sp = det.predict(z.to_frame("data"))',
+            '    idxs = sp["ilocs"].to_numpy(dtype=int) if hasattr(sp, "columns") and "ilocs" in sp.columns else np.array(sp, dtype=int)',
+            "    y_pred[origin + idxs[(idxs >= 0) & (idxs < len(y_chk))]] = 1",
+            "y_true_eval, y_pred_eval = y_true[test_start:], y_pred[test_start:]",
+            "tp = int(((y_true_eval == 1) & (y_pred_eval == 1)).sum())",
+            "fp = int(((y_true_eval == 0) & (y_pred_eval == 1)).sum())",
+            "fn = int(((y_true_eval == 1) & (y_pred_eval == 0)).sum())",
+            "p = tp / (tp + fp) if (tp + fp) else 0.0",
+            "r = tp / (tp + fn) if (tp + fn) else 0.0",
+            'print("windows", len(origins), "f1", 2 * p * r / (p + r) if (p + r) else 0.0)',
+        ]
+        return "\n".join(imports) + "\n\n" + "\n".join(body) + "\n"
     trf = _parse_optional_fraction(params.get("train_fraction"), "train_fraction", allow_one=True)
     pre_imports, pre_lines = _script_preprocessor_blocks(
         spec, "anomaly_split" if (trf is not None and trf < 1.0) else "anomaly"
@@ -3325,13 +4699,23 @@ def _generic_script(result: dict) -> str:
 
     if task == "forecasting":
         load_imports, load_body = _forecasting_load_block(dataset, dataset_id)
-        split_lines = _forecasting_split_code_lines(eval_params)
-        pre_imports, pre_lines = _script_preprocessor_blocks(spec, "forecasting")
+        eval_mode = str(eval_params.get("eval_mode") or "single").strip().lower()
         if algorithm.get("user"):
             _klass = import_estimator_class(algorithm["module"])
             _simple_contract = not callable(getattr(_klass, "get_params", None))
         else:
             _simple_contract = False
+        if eval_mode == "rolling":
+            all_imports = _dedupe_lines(["import numpy as np", *base_imports, *load_imports])
+            roll_lines = _rolling_forecast_code_lines(
+                eval_params,
+                f"{class_name}({args})",
+                is_simple_plugin=_simple_contract,
+            )
+            return "\n".join(all_imports) + "\n\n" + "\n".join([load_body, *roll_lines]) + "\n"
+
+        split_lines = _forecasting_split_code_lines(eval_params)
+        pre_imports, pre_lines = _script_preprocessor_blocks(spec, "forecasting")
         if _simple_contract:
             predict_block = (
                 "y_pred = est.predict(len(y_test))\n"
@@ -3358,6 +4742,12 @@ def _generic_script(result: dict) -> str:
         load_imports, load_body = _panel_load_block(
             dataset, "sktime.datasets._single_problem_loaders.load_unit_test"
         )
+        if str(eval_params.get("split_mode") or "official").strip().lower() == "kfold":
+            cv_imports, cv_lines = _panel_kfold_code_lines(
+                eval_params, f"{class_name}({args})", task="classification"
+            )
+            all_imports = _dedupe_lines([*base_imports, *load_imports, *cv_imports])
+            return "\n".join(all_imports) + "\n\n" + "\n".join([load_body, *cv_lines]) + "\n"
         split_imports, split_lines = _panel_prep_code_blocks(eval_params, stratify=True)
         pre_imports, pre_lines = _script_preprocessor_blocks(spec, "panel")
         all_imports = _dedupe_lines(
@@ -3385,6 +4775,12 @@ def _generic_script(result: dict) -> str:
         load_imports, load_body = _panel_load_block(
             dataset, "sktime.datasets.load_covid_3month"
         )
+        if str(eval_params.get("split_mode") or "official").strip().lower() == "kfold":
+            cv_imports, cv_lines = _panel_kfold_code_lines(
+                eval_params, f"{class_name}({args})", task="regression"
+            )
+            all_imports = _dedupe_lines([*base_imports, *load_imports, *cv_imports])
+            return "\n".join(all_imports) + "\n\n" + "\n".join([load_body, *cv_lines]) + "\n"
         split_imports, split_lines = _panel_prep_code_blocks(eval_params, stratify=False)
         pre_imports, pre_lines = _script_preprocessor_blocks(spec, "panel")
         all_imports = _dedupe_lines(
@@ -3449,6 +4845,23 @@ def _generic_script(result: dict) -> str:
                 *pre_imports,
             ]
         )
+        if str(eval_params.get("eval_mode") or "full").strip().lower() == "rolling":
+            win_w = _parse_optional_int(eval_params.get("rolling_window"), "rolling_window") or 120
+            step_len = _parse_optional_int(eval_params.get("rolling_stride"), "rolling_stride") or max(10, win_w // 2)
+            body = [
+                load_body,
+                *slice_lines,
+                *pre_lines,
+                f"win_w, stride = {win_w}, {step_len}",
+                "detected = []",
+                "for s in range(0, max(1, len(raw) - win_w + 1), stride):",
+                f"    est = {class_name}({args})",
+                '    out = est.fit_predict(raw.iloc[s : s + win_w].reset_index(drop=True).to_frame("data"))',
+                '    arr = np.asarray(out["ilocs"] if hasattr(out, "columns") and "ilocs" in out.columns else out).ravel()',
+                "    detected.extend(int(s + c) for c in arr if 0 < int(c) < win_w)",
+                'print("rolling change points:", sorted(set(detected)))',
+            ]
+            return "\n".join(all_imports) + "\n\n" + "\n".join(body) + "\n"
         body = [
             load_body,
             *slice_lines,
@@ -3462,6 +4875,39 @@ def _generic_script(result: dict) -> str:
 
     load_imports, load_body = _anomaly_load_block(dataset, dataset_id)
     slice_lines = _anomaly_slice_code_lines(eval_params)
+    eval_mode = str(eval_params.get("eval_mode") or "full").strip().lower()
+    if eval_mode == "rolling":
+        raw_rw = _parse_optional_int(eval_params.get("rolling_window"), "rolling_window") or 0
+        raw_step = _parse_optional_int(eval_params.get("rolling_step"), "rolling_step") or 60
+        raw_rs = _parse_optional_int(eval_params.get("rolling_stride"), "rolling_stride") or raw_step
+        tf = _parse_optional_fraction(eval_params.get("test_fraction"), "test_fraction")
+        trf_r = _parse_optional_fraction(eval_params.get("train_fraction"), "train_fraction")
+        start_expr = (
+            f"int(round(len(raw) * (1 - {tf!r})))"
+            if tf is not None
+            else f"int(round(len(raw) * {trf_r!r}))"
+            if trf_r is not None
+            else "int(round(len(raw) * 0.3))"
+        )
+        all_imports = _dedupe_lines(["import numpy as np", "import pandas as pd", *base_imports, *load_imports])
+        body = [
+            load_body,
+            *slice_lines,
+            f"test_start = max(6, min(len(raw) - 4, {start_expr}))",
+            f"rolling_window, rolling_step, rolling_stride = {raw_rw}, {raw_step}, {raw_rs}",
+            "y_pred = np.zeros(len(raw), dtype=int)",
+            "origins = list(range(test_start, len(raw) - rolling_step + 1, rolling_stride)) or [test_start]",
+            "for origin in origins:",
+            "    ctx_start = max(0, origin - rolling_window) if rolling_window > 0 else 0",
+            f"    est = {class_name}({args})",
+            '    est.fit(raw.iloc[ctx_start:origin].reset_index(drop=True).to_frame("data"))',
+            '    out = est.predict(raw.iloc[origin : origin + rolling_step].reset_index(drop=True).to_frame("data"))',
+            '    arr = np.asarray(out["ilocs"] if hasattr(out, "columns") and "ilocs" in out.columns else out).ravel()',
+            "    idxs = np.where(arr != 0)[0] if arr.size == rolling_step else np.array(arr, dtype=int)",
+            "    y_pred[origin + idxs[(idxs >= 0) & (idxs < rolling_step)]] = 1",
+            'print("windows", len(origins), "detected", int(y_pred[test_start:].sum()))',
+        ]
+        return "\n".join(all_imports) + "\n\n" + "\n".join(body) + "\n"
     trf = _parse_optional_fraction(eval_params.get("train_fraction"), "train_fraction", allow_one=True)
     pre_imports, pre_lines = _script_preprocessor_blocks(
         spec, "anomaly_split" if (trf is not None and trf < 1.0) else "anomaly"

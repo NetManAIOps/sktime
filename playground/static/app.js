@@ -60,6 +60,10 @@ const state = {
   chartDisplayStart: 0,
   splitDirty: false,
   dragActive: null,
+  rollingActiveIdx: 0,
+  rollingViewMode: "inspect",
+  rollingPlayTimer: null,
+  rollingBarHitRects: [],
   view: { start: 0, length: 0 },
   viewKey: null,
   extraParamOverrides: {},
@@ -252,6 +256,8 @@ function bindEvents() {
         renderParams();
       }
       if (id === "taskSelect" || id === "datasetSelect") {
+        stopRollingPlay();
+        state.rollingActiveIdx = 0;
         state.chartDisplayStart = 0;
         state.splitDirty = false;
         updateApplyButton();
@@ -313,6 +319,45 @@ function bindEvents() {
     state.splitDirty = false;
     updateApplyButton();
     runExperiment();
+  });
+  el("studioEvalModeTabs")?.addEventListener("click", onStudioEvalModeClick);
+  el("kfoldTrack")?.addEventListener("click", (ev) => {
+    const cell = ev.target.closest("[data-fold-idx]");
+    if (!cell) return;
+    stopRollingPlay();
+    const fIdx = Number(cell.dataset.foldIdx);
+    const kind = state.result?.series?.kind;
+    if (kind === "kfold_classification" || kind === "kfold_regression") {
+      setRollingWindowIndex(fIdx);
+    } else {
+      state.rollingActiveIdx = fIdx;
+      renderSplitStudio();
+    }
+  });
+  ["studioRollingWindow", "studioRollingHorizon", "studioRollingStride"].forEach((id) => {
+    el(id)?.addEventListener("input", onStudioRollingInput);
+    el(id)?.addEventListener("change", onStudioRollingInput);
+  });
+  el("rollPrevBtn")?.addEventListener("click", () => stepRollingWindow(-1));
+  el("rollNextBtn")?.addEventListener("click", () => stepRollingWindow(1));
+  el("rollPlayBtn")?.addEventListener("click", toggleRollingPlay);
+  el("rollWindowRange")?.addEventListener("input", (ev) => {
+    stopRollingPlay();
+    setRollingWindowIndex(Number(ev.target.value));
+  });
+  el("rollViewModes")?.addEventListener("click", (ev) => {
+    const btn = ev.target.closest("[data-roll-view]");
+    if (!btn) return;
+    state.rollingViewMode = btn.dataset.rollView;
+    syncRollingBar();
+    renderChart();
+  });
+  el("chart")?.addEventListener("click", onChartCanvasClick);
+  el("tableWrap")?.addEventListener("click", (ev) => {
+    const row = ev.target.closest("tr[data-rolling-idx]");
+    if (!row) return;
+    stopRollingPlay();
+    setRollingWindowIndex(Number(row.dataset.rollingIdx));
   });
   el("chartStartInput")?.addEventListener("input", onChartStartInput);
   el("viewStartFullBtn")?.addEventListener("click", () => setChartViewStartMode("full"));
@@ -1018,7 +1063,20 @@ function onSplitPresetClick(event) {
   const btn = event.target.closest("[data-split-preset]");
   if (!btn) return;
   const preset = btn.dataset.splitPreset;
-  if (preset === "fc:h12" || preset === "fc:h24") {
+  if (preset === "roll:fixed36" || preset === "roll:fixed24") {
+    const L = preset === "roll:fixed36" ? 36 : 24;
+    setEvalInput("eval_mode", "rolling");
+    setEvalInput("rolling_window", L);
+  } else if (preset === "roll:expanding") {
+    setEvalInput("eval_mode", "rolling");
+    setEvalInput("rolling_window", "");
+  } else if (preset === "roll:nonoverlap") {
+    setEvalInput("eval_mode", "rolling");
+    setEvalInput("rolling_stride", "");
+  } else if (preset === "roll:stride1") {
+    setEvalInput("eval_mode", "rolling");
+    setEvalInput("rolling_stride", 1);
+  } else if (preset === "fc:h12" || preset === "fc:h24") {
     setEvalInput("horizon", preset === "fc:h12" ? 12 : 24);
     setEvalInput("test_fraction", "");
     setEvalInput("train_fraction", "");
@@ -1051,6 +1109,8 @@ function resetDataConfig() {
     inp.value = inp.dataset.default ?? "";
   });
   setEvalInput("context_window", 0);
+  stopRollingPlay();
+  state.rollingActiveIdx = 0;
   state.chartDisplayStart = 0;
   state.chain = [];
   state.splitDirty = Boolean(state.result);
@@ -1087,7 +1147,21 @@ function computeEffectiveSplitSummary() {
 
   let previewText = "";
   if (task === "forecasting") {
-    if (ev.test_start_fraction !== undefined) {
+    const evalMode = String(document.querySelector('[data-eval="eval_mode"]')?.value || ev.eval_mode || "single");
+    if (evalMode === "rolling") {
+      customized = true;
+      const h = ev.horizon ?? Number(document.querySelector('[data-eval="horizon"]')?.value || 12);
+      const rw = ev.rolling_window;
+      const rs = ev.rolling_stride;
+      parts.push(`rolling${rw ? ` L=${rw}` : ""} H=${h}${rs ? ` S=${rs}` : ""}`);
+      if (effLen) {
+        const tf = ev.test_fraction ?? (ev.train_fraction ? 1 - ev.train_fraction : 0.2);
+        const testLen = Math.round(effLen * tf);
+        const stride = rs || h;
+        const nWins = testLen >= h ? Math.floor((testLen - h) / Math.max(1, stride)) + 1 : 0;
+        previewText = `Rolling (${rw ? `fixed L=${rw}` : "expanding"}) → H=${h}, S=${stride} · ${nWins} window${nWins === 1 ? "" : "s"}`;
+      }
+    } else if (ev.test_start_fraction !== undefined) {
       customized = true;
       parts.push(`region ${Math.round(ev.test_start_fraction * 100)}–${Math.round((ev.test_end_fraction || 1) * 100)}%`);
       if (effLen) {
@@ -1122,7 +1196,17 @@ function computeEffectiveSplitSummary() {
       }
     }
   } else if (task === "classification" || task === "regression" || task === "clustering") {
-    if (ev.split_mode === "custom" || ev.test_fraction !== undefined) {
+    const sm = String(document.querySelector('[data-eval="split_mode"]')?.value || ev.split_mode || "official");
+    if (sm === "kfold" && task !== "clustering") {
+      customized = true;
+      const k = ev.cv_folds ?? Number(document.querySelector('[data-eval="cv_folds"]')?.value || 5);
+      parts.push(`${k}-Fold CV`);
+      if (info?.total_instances) {
+        const tot = ev.max_samples ? Math.min(info.total_instances, ev.max_samples) : info.total_instances;
+        const va = Math.max(1, Math.round(tot / Math.max(2, k)));
+        previewText = `${k}-Fold CV → ~${tot - va} train / ~${va} val per fold (seed=${ev.seed ?? 42})`;
+      }
+    } else if (sm === "custom" || ev.test_fraction !== undefined) {
       customized = true;
       const tf = ev.test_fraction ?? 0.2;
       const pct = Math.round(tf * 100);
@@ -1143,17 +1227,35 @@ function computeEffectiveSplitSummary() {
       parts.push("Official");
     }
   } else if (task === "anomaly_detection") {
-    if (ev.train_fraction !== undefined && ev.train_fraction < 1) {
+    const adMode = String(document.querySelector('[data-eval="eval_mode"]')?.value || ev.eval_mode || "full");
+    if (adMode === "rolling") {
       customized = true;
-      const pct = Math.round(ev.train_fraction * 100);
+      const rw = ev.rolling_window;
+      const rs = ev.rolling_step;
+      parts.push(`rolling${rw ? ` L=${rw}` : ""}${rs ? ` H=${rs}` : ""}`);
+      previewText = `Rolling anomaly (${rw ? `fixed L=${rw}` : "expanding"} → score chunks)`;
+    } else if (adMode === "split" || (ev.train_fraction !== undefined && ev.train_fraction < 1) || ev.test_fraction !== undefined) {
+      customized = true;
+      const trf = ev.train_fraction ?? (ev.test_fraction !== undefined ? 1 - ev.test_fraction : 0.5);
+      const pct = Math.round(trf * 100);
       parts.push(`fit ${pct}%`);
       if (effLen) {
-        const sp = Math.max(4, Math.min(effLen - 2, Math.round(effLen * ev.train_fraction)));
+        const sp = Math.max(4, Math.min(effLen - 2, Math.round(effLen * trf)));
         previewText = `Semi-supervised → Fit on ${sp} pts · Score tail ${effLen - sp} pts`;
       }
     } else {
       parts.push(effLen ? `${effLen} pts` : "Full");
       if (effLen) previewText = `Full series (${effLen} pts) unsupervised fit_predict`;
+    }
+  } else if (task === "segmentation" || task === "causal") {
+    const m = String(document.querySelector('[data-eval="eval_mode"]')?.value || ev.eval_mode || "full");
+    if (m === "rolling") {
+      customized = true;
+      const rw = ev.rolling_window || (task === "causal" ? 300 : 120);
+      parts.push(`rolling W=${rw}`);
+      previewText = `Rolling sliding window (W=${rw}) across ${effLen || "series"}`;
+    } else if (effLen) {
+      parts.push(`${effLen} pts`);
     }
   } else if (effLen) {
     parts.push(`${effLen} pts`);
@@ -1203,6 +1305,7 @@ function getSplitStudioGeometry() {
     task === "forecasting" ||
     task === "anomaly_detection" ||
     task === "segmentation" ||
+    task === "causal" ||
     task === "transformation" ||
     task === "pairwise_distance";
 
@@ -1211,8 +1314,12 @@ function getSplitStudioGeometry() {
     const officialTrain = info?.train_instances ?? 80;
     const officialTest = info?.test_instances ?? 20;
     const total = info?.total_instances ?? officialTrain + officialTest;
-    const isCustom = ev.split_mode === "custom" || ev.test_fraction !== undefined;
-    const fitAll = task === "clustering" && ev.fit_on === "all";
+    const splitSel = String(document.querySelector('[data-eval="split_mode"]')?.value || ev.split_mode || "official");
+    const fitAll = task === "clustering" && String(document.querySelector('[data-eval="fit_on"]')?.value || ev.fit_on || "train") === "all";
+    const isKFold = !fitAll && task !== "clustering" && splitSel === "kfold";
+    const isCustom = !fitAll && !isKFold && (splitSel === "custom" || ev.test_fraction !== undefined);
+    const cvFolds = Math.max(2, Math.min(10, Number(document.querySelector('[data-eval="cv_folds"]')?.value || ev.cv_folds || 5)));
+    const seed = Number(document.querySelector('[data-eval="seed"]')?.value || ev.seed || 42);
     const cappedTotal = ev.max_samples ? Math.min(total, ev.max_samples) : total;
     let trainCount = officialTrain;
     let testCount = officialTest;
@@ -1221,6 +1328,10 @@ function getSplitStudioGeometry() {
       trainCount = cappedTotal;
       testCount = 0;
       trainRatio = 1.0;
+    } else if (isKFold) {
+      testCount = Math.max(1, Math.round(cappedTotal / cvFolds));
+      trainCount = Math.max(1, cappedTotal - testCount);
+      trainRatio = trainCount / Math.max(1, cappedTotal);
     } else if (isCustom) {
       const tf = ev.test_fraction ?? 0.2;
       trainRatio = Math.max(0.05, Math.min(0.95, 1 - tf));
@@ -1230,15 +1341,20 @@ function getSplitStudioGeometry() {
       trainCount = Math.max(2, Math.round(cappedTotal * trainRatio));
       testCount = Math.max(1, cappedTotal - trainCount);
     }
+    const panelMode = fitAll ? "all" : isKFold ? "kfold" : isCustom ? "custom" : "official";
     return {
       mode: "panel",
       task,
+      panelMode,
       total: cappedTotal,
       officialTotal: total,
       trainCount,
       testCount,
       trainRatio,
       isCustom,
+      isKFold,
+      cvFolds,
+      seed,
       fitAll,
     };
   }
@@ -1271,12 +1387,55 @@ function getSplitStudioGeometry() {
       : Math.min(total, Math.max(sliceStart + 4, rawE));
   const activeLen = Math.max(4, sliceEnd - sliceStart);
 
-  const hasSplit = task === "forecasting" || task === "anomaly_detection";
+  const defaultMode = task === "forecasting" ? "single" : "full";
+  let evalMode = String(document.querySelector('[data-eval="eval_mode"]')?.value || ev.eval_mode || defaultMode);
+  if (
+    task === "anomaly_detection" &&
+    evalMode === "full" &&
+    ((ev.train_fraction !== undefined && ev.train_fraction < 1) || ev.test_fraction !== undefined || ev.test_start_fraction !== undefined)
+  ) {
+    evalMode = "split";
+  }
+
+  const hasSplit =
+    task === "forecasting" ||
+    (task === "anomaly_detection" && evalMode !== "full");
   let splitIdx = sliceEnd;
   let splitModeLabel = "Full";
 
+  let rollingHorizon = Math.max(1, Number(document.querySelector('[data-eval="horizon"]')?.value || ev.horizon || 12));
+  let rollingWindow = 0;
+  let rollingStride = rollingHorizon;
+  let rollingOrigins = [];
+
   if (task === "forecasting") {
-    if (ev.test_start_fraction !== undefined) {
+    if (evalMode === "rolling") {
+      const rwRaw = document.querySelector('[data-eval="rolling_window"]')?.value;
+      rollingWindow = rwRaw !== undefined && rwRaw !== "" ? Math.max(0, Math.round(Number(rwRaw))) : 0;
+      const rsRaw = document.querySelector('[data-eval="rolling_stride"]')?.value;
+      rollingStride = rsRaw !== undefined && rsRaw !== "" && Number(rsRaw) > 0 ? Math.round(Number(rsRaw)) : rollingHorizon;
+
+      if (ev.test_start_fraction !== undefined) {
+        const ts = Math.max(2, Math.min(activeLen - 1, Math.round(activeLen * ev.test_start_fraction)));
+        splitIdx = sliceStart + ts;
+      } else if (ev.test_fraction !== undefined) {
+        const te = Math.max(1, Math.min(activeLen - 2, Math.round(activeLen * ev.test_fraction)));
+        splitIdx = sliceEnd - te;
+      } else if (ev.train_fraction !== undefined) {
+        const tr = Math.max(2, Math.min(activeLen - 1, Math.round(activeLen * ev.train_fraction)));
+        splitIdx = sliceStart + tr;
+      } else {
+        const te = Math.max(rollingHorizon, Math.min(activeLen - 2, Math.round(activeLen * 0.2)));
+        splitIdx = sliceEnd - te;
+      }
+      const maxOrigin = sliceEnd - rollingHorizon;
+      if (maxOrigin >= splitIdx) {
+        for (let o = splitIdx; o <= maxOrigin && rollingOrigins.length < 400; o += Math.max(1, rollingStride)) {
+          rollingOrigins.push(o);
+        }
+      }
+      splitModeLabel = `rolling (${rollingOrigins.length}w)`;
+    } else if (ev.test_start_fraction !== undefined) {
       const ts = Math.max(2, Math.min(activeLen - 1, Math.round(activeLen * ev.test_start_fraction)));
       splitIdx = sliceStart + ts;
       splitModeLabel = "Region";
@@ -1295,14 +1454,47 @@ function getSplitStudioGeometry() {
       splitModeLabel = `h=${sliceEnd - splitIdx}`;
     }
   } else if (task === "anomaly_detection") {
-    if (ev.train_fraction !== undefined && ev.train_fraction < 1) {
-      const tr = Math.max(4, Math.min(activeLen - 2, Math.round(activeLen * ev.train_fraction)));
+    if (evalMode === "rolling") {
+      const rwRaw = document.querySelector('[data-eval="rolling_window"]')?.value;
+      rollingWindow = rwRaw !== undefined && rwRaw !== "" ? Math.max(0, Math.round(Number(rwRaw))) : 0;
+      const trf = ev.train_fraction ?? (ev.test_fraction !== undefined ? 1 - ev.test_fraction : 0.3);
+      const tr = Math.max(6, Math.min(activeLen - 4, Math.round(activeLen * trf)));
       splitIdx = sliceStart + tr;
-      splitModeLabel = `fit ${Math.round(ev.train_fraction * 100)}%`;
+      const evalLen = Math.max(4, sliceEnd - splitIdx);
+      const stepRaw = document.querySelector('[data-eval="rolling_step"]')?.value;
+      rollingHorizon = stepRaw !== undefined && stepRaw !== "" && Number(stepRaw) > 0
+        ? Math.max(4, Math.min(evalLen, Math.round(Number(stepRaw))))
+        : Math.max(8, Math.min(120, Math.max(8, Math.floor(evalLen / 5))));
+      const rsRaw = document.querySelector('[data-eval="rolling_stride"]')?.value;
+      rollingStride = rsRaw !== undefined && rsRaw !== "" && Number(rsRaw) > 0 ? Math.round(Number(rsRaw)) : rollingHorizon;
+      const maxOrigin = sliceEnd - rollingHorizon;
+      if (maxOrigin >= splitIdx) {
+        for (let o = splitIdx; o <= maxOrigin && rollingOrigins.length < 400; o += Math.max(1, rollingStride)) {
+          rollingOrigins.push(o);
+        }
+      }
+      splitModeLabel = `rolling (${rollingOrigins.length}w)`;
+    } else if (evalMode === "split") {
+      const trf = ev.train_fraction ?? (ev.test_fraction !== undefined ? 1 - ev.test_fraction : 0.5);
+      const tr = Math.max(4, Math.min(activeLen - 2, Math.round(activeLen * trf)));
+      splitIdx = sliceStart + tr;
+      splitModeLabel = `fit ${Math.round(trf * 100)}%`;
     } else {
       splitIdx = sliceEnd;
       splitModeLabel = "Full unsupervised";
     }
+  } else if ((task === "segmentation" || task === "causal") && evalMode === "rolling") {
+    const rwRaw = document.querySelector('[data-eval="rolling_window"]')?.value;
+    const defW = task === "causal" ? Math.max(30, Math.min(400, Math.floor(activeLen / 3))) : Math.max(24, Math.min(140, Math.floor(activeLen / 2)));
+    rollingWindow = rwRaw !== undefined && rwRaw !== "" && Number(rwRaw) > 0 ? Math.max(12, Math.min(activeLen, Math.round(Number(rwRaw)))) : defW;
+    rollingHorizon = rollingWindow;
+    const rsRaw = document.querySelector('[data-eval="rolling_stride"]')?.value;
+    rollingStride = rsRaw !== undefined && rsRaw !== "" && Number(rsRaw) > 0 ? Math.round(Number(rsRaw)) : Math.max(8, Math.floor(rollingWindow / 2));
+    for (let o = sliceStart; o <= sliceEnd - rollingWindow && rollingOrigins.length < 200; o += Math.max(1, rollingStride)) {
+      rollingOrigins.push(o);
+    }
+    if (!rollingOrigins.length) rollingOrigins.push(sliceStart);
+    splitModeLabel = `rolling (${rollingOrigins.length}w)`;
   }
 
   // Resolve chart display start index inside [sliceStart, maxView]
@@ -1326,6 +1518,7 @@ function getSplitStudioGeometry() {
   return {
     mode: "series",
     task,
+    evalMode,
     total,
     isNormalized,
     sliceStart,
@@ -1338,6 +1531,10 @@ function getSplitStudioGeometry() {
     viewIdx,
     maxViewIdx,
     splitModeLabel,
+    rollingWindow,
+    rollingHorizon,
+    rollingStride,
+    rollingOrigins,
   };
 }
 
@@ -1356,25 +1553,178 @@ function renderSplitStudio() {
   const viewControls = el("viewStartControls");
   const legend = el("splitLegend");
   const presets = el("studioQuickPresets");
+  const modeTabs = el("studioEvalModeTabs");
+  const rollRow = el("rollingConfigRow");
+
+  // Universal task mode switcher pills
+  const modeDefsByTask = {
+    forecasting: [
+      ["single", "Single Split"],
+      ["rolling", "Rolling Window"],
+      ["walk_forward", "Walk-Forward"],
+    ],
+    anomaly_detection: [
+      ["full", "Full Series"],
+      ["split", "Train / Test"],
+      ["rolling", "Rolling Window"],
+    ],
+    segmentation: [
+      ["full", "Full Series"],
+      ["rolling", "Rolling Window"],
+    ],
+    causal: [
+      ["full", "Static DAG"],
+      ["rolling", "Rolling Window"],
+    ],
+    classification: [
+      ["official", "Official"],
+      ["custom", "Custom Split"],
+      ["kfold", "K-Fold CV"],
+    ],
+    regression: [
+      ["official", "Official"],
+      ["custom", "Custom Split"],
+      ["kfold", "K-Fold CV"],
+    ],
+    clustering: [
+      ["official", "Official"],
+      ["custom", "Custom Split"],
+      ["all", "Cluster All"],
+    ],
+  };
+  const taskModes = modeDefsByTask[g.task];
+  const activeModeVal = g.mode === "panel" ? g.panelMode : g.evalMode;
+  if (modeTabs) {
+    modeTabs.hidden = !taskModes;
+    if (taskModes) {
+      modeTabs.innerHTML = taskModes
+        .map(
+          ([val, lbl]) =>
+            `<button type="button" class="seg-btn${val === activeModeVal ? " active" : ""}" data-studio-mode="${val}" role="tab" aria-selected="${val === activeModeVal ? "true" : "false"}">${lbl}</button>`
+        )
+        .join("");
+    }
+  }
+
+  // Universal mode-specific inline config bar (Rolling L/H/S or W/S, or K-Fold K/Seed)
+  if (rollRow) {
+    const isSeriesRoll = g.mode === "series" && g.evalMode === "rolling";
+    const isKFold = g.mode === "panel" && g.isKFold;
+    rollRow.hidden = !(isSeriesRoll || isKFold);
+    const rwInp = el("studioRollingWindow");
+    const rhInp = el("studioRollingHorizon");
+    const rsInp = el("studioRollingStride");
+    const lblA = el("cfgLabelA");
+    const lblB = el("cfgLabelB");
+    const lblC = el("cfgLabelC");
+    const badge = el("rollingSummaryBadge");
+
+    if (isKFold) {
+      if (lblA) lblA.hidden = false;
+      if (lblB) lblB.hidden = false;
+      if (lblC) lblC.hidden = true;
+      if (el("cfgNameA")) el("cfgNameA").textContent = "Folds K";
+      if (el("cfgNameB")) el("cfgNameB").textContent = "Seed";
+      if (rwInp && document.activeElement !== rwInp) {
+        rwInp.min = 2;
+        rwInp.max = 10;
+        rwInp.placeholder = "5";
+        rwInp.value = String(g.cvFolds);
+      }
+      if (rhInp && document.activeElement !== rhInp) {
+        rhInp.min = 0;
+        rhInp.value = String(g.seed);
+      }
+      if (badge) {
+        badge.textContent = `${g.cvFolds}-Fold ${g.task === "classification" ? "Stratified " : ""}CV · ~${g.trainCount} train / ~${g.testCount} val per fold`;
+      }
+    } else if (isSeriesRoll) {
+      const twoKnob = g.task === "segmentation" || g.task === "causal";
+      if (lblA) lblA.hidden = false;
+      if (lblB) lblB.hidden = twoKnob;
+      if (lblC) lblC.hidden = false;
+      if (el("cfgNameA")) el("cfgNameA").textContent = twoKnob ? "Window W" : g.task === "anomaly_detection" ? "Fit Lookback L" : "Lookback L";
+      if (el("cfgNameB")) el("cfgNameB").textContent = g.task === "anomaly_detection" ? "Score Chunk H" : "Horizon H";
+      if (el("cfgNameC")) el("cfgNameC").textContent = "Stride S";
+      if (rwInp && document.activeElement !== rwInp) {
+        rwInp.min = twoKnob ? 12 : 0;
+        rwInp.removeAttribute("max");
+        rwInp.placeholder = twoKnob ? String(g.rollingWindow) : "expanding";
+        rwInp.value = g.rollingWindow > 0 ? String(g.rollingWindow) : "";
+      }
+      if (!twoKnob && rhInp && document.activeElement !== rhInp) {
+        rhInp.min = 1;
+        rhInp.value = String(g.rollingHorizon);
+      }
+      if (rsInp && document.activeElement !== rsInp) {
+        rsInp.value = document.querySelector('[data-eval="rolling_stride"]')?.value || "";
+      }
+      if (badge) {
+        const winCount = g.rollingOrigins.length;
+        if (twoKnob) {
+          badge.textContent = `${winCount} window${winCount === 1 ? "" : "s"} · W=${g.rollingWindow}, Stride S=${g.rollingStride}`;
+        } else {
+          const winMode = g.rollingWindow > 0 ? `Fixed L=${g.rollingWindow}` : "Expanding";
+          badge.textContent =
+            winCount > 0
+              ? `${winCount} window${winCount === 1 ? "" : "s"} · ${winMode} → H=${g.rollingHorizon} (S=${g.rollingStride})`
+              : `Eval region (${g.testLen}) < H=${g.rollingHorizon} — widen green region or reduce H`;
+        }
+      }
+    }
+  }
 
   if (g.mode === "panel") {
     if (seriesWrap) seriesWrap.hidden = true;
     if (panelWrap) panelWrap.hidden = false;
     if (viewControls) viewControls.hidden = true;
 
+    const splitTrack = el("panelSplitTrack");
+    const kfoldTrack = el("kfoldTrack");
+    if (splitTrack) splitTrack.hidden = g.isKFold;
+    if (kfoldTrack) kfoldTrack.hidden = !g.isKFold;
+
     if (legend) {
-      legend.innerHTML =
-        `<span class="legend-chip"><span class="legend-swatch train"></span>Train</span>` +
-        `<span class="legend-chip"><span class="legend-swatch test"></span>Test</span>`;
+      legend.innerHTML = g.isKFold
+        ? `<span class="legend-chip"><span class="legend-swatch train"></span>Train (K−1 folds)</span>` +
+          `<span class="legend-chip"><span class="legend-swatch test"></span>Validation fold</span>`
+        : `<span class="legend-chip"><span class="legend-swatch train"></span>Train</span>` +
+          `<span class="legend-chip"><span class="legend-swatch test"></span>Test</span>`;
     }
     if (presets) {
-      presets.innerHTML = [
-        `<button type="button" class="chip-btn${!g.isCustom && !g.fitAll ? " active" : ""}" data-studio-preset="panel:official">Official</button>`,
-        `<button type="button" class="chip-btn${g.isCustom && Math.round(g.trainRatio * 100) === 80 ? " active" : ""}" data-studio-preset="panel:80/20">80 / 20</button>`,
-        `<button type="button" class="chip-btn${g.isCustom && Math.round(g.trainRatio * 100) === 70 ? " active" : ""}" data-studio-preset="panel:70/30">70 / 30</button>`,
-        `<button type="button" class="chip-btn${g.isCustom && Math.round(g.trainRatio * 100) === 60 ? " active" : ""}" data-studio-preset="panel:60/40">60 / 40</button>`,
-      ].join("");
+      if (g.isKFold) {
+        presets.innerHTML = [3, 5, 10]
+          .map(
+            (k) =>
+              `<button type="button" class="chip-btn${g.cvFolds === k ? " active" : ""}" data-studio-preset="panel:k${k}">${k}-Fold</button>`
+          )
+          .join("");
+      } else {
+        presets.innerHTML = [
+          `<button type="button" class="chip-btn${g.panelMode === "official" ? " active" : ""}" data-studio-preset="panel:official">Official</button>`,
+          `<button type="button" class="chip-btn${g.isCustom && Math.round(g.trainRatio * 100) === 80 ? " active" : ""}" data-studio-preset="panel:80/20">80 / 20</button>`,
+          `<button type="button" class="chip-btn${g.isCustom && Math.round(g.trainRatio * 100) === 70 ? " active" : ""}" data-studio-preset="panel:70/30">70 / 30</button>`,
+          `<button type="button" class="chip-btn${g.isCustom && Math.round(g.trainRatio * 100) === 60 ? " active" : ""}" data-studio-preset="panel:60/40">60 / 40</button>`,
+        ].join("");
+      }
     }
+
+    if (g.isKFold && kfoldTrack) {
+      const activeFold = Math.max(0, Math.min(state.rollingActiveIdx || 0, g.cvFolds - 1));
+      const foldSize = Math.max(1, Math.round(g.total / g.cvFolds));
+      kfoldTrack.innerHTML = Array.from({ length: g.cvFolds }, (_, i) => {
+        const isVal = i === activeFold;
+        return `<button type="button" class="kfold-cell${isVal ? " val" : ""}" data-fold-idx="${i}" title="Click to preview/inspect Fold ${i + 1}"><strong>Fold ${i + 1}</strong><small>${isVal ? `Val (~${foldSize})` : "Train"}</small></button>`;
+      }).join("");
+      if (el("splitReadout")) {
+        el("splitReadout").innerHTML =
+          `<span>Mode: <strong>${g.cvFolds}-Fold CV</strong> (total ${g.total} series, seed=${g.seed})</span>` +
+          `<span>· Inspecting <strong>Fold ${activeFold + 1}</strong> (click any fold block)</span>`;
+      }
+      updateApplyButton();
+      return;
+    }
+
     const pctTrain = Math.round(g.trainRatio * 100);
     const pctTest = 100 - pctTrain;
     const trEl = el("panelSplitTrain");
@@ -1406,7 +1756,7 @@ function renderSplitStudio() {
   }
 
   // Mode A: Series waveform timeline
-  const supportsViewStart = g.task !== "pairwise_distance";
+  const supportsViewStart = g.task !== "pairwise_distance" && g.task !== "causal";
   if (seriesWrap) seriesWrap.hidden = false;
   if (panelWrap) panelWrap.hidden = true;
   if (viewControls) viewControls.hidden = !supportsViewStart;
@@ -1429,7 +1779,15 @@ function renderSplitStudio() {
   }
 
   if (presets) {
-    if (g.task === "forecasting") {
+    if (g.task === "forecasting" && g.evalMode === "rolling") {
+      presets.innerHTML = [
+        `<button type="button" class="chip-btn" data-studio-preset="roll:fixed36">Fixed L=36</button>`,
+        `<button type="button" class="chip-btn" data-studio-preset="roll:fixed24">Fixed L=24</button>`,
+        `<button type="button" class="chip-btn" data-studio-preset="roll:expanding">Expanding</button>`,
+        `<button type="button" class="chip-btn" data-studio-preset="roll:nonoverlap">Non-overlap</button>`,
+        `<button type="button" class="chip-btn" data-studio-preset="roll:stride1">Stride 1</button>`,
+      ].join("");
+    } else if (g.task === "forecasting") {
       presets.innerHTML = [
         `<button type="button" class="chip-btn" data-studio-preset="fc:h12">h=12</button>`,
         `<button type="button" class="chip-btn" data-studio-preset="fc:h24">h=24</button>`,
@@ -1437,12 +1795,26 @@ function renderSplitStudio() {
         `<button type="button" class="chip-btn" data-studio-preset="fc:70/30">70 / 30</button>`,
         `<button type="button" class="chip-btn" data-studio-preset="slice:last50">Last 50%</button>`,
       ].join("");
+    } else if (g.task === "anomaly_detection" && g.evalMode === "rolling") {
+      presets.innerHTML = [
+        `<button type="button" class="chip-btn" data-studio-preset="adroll:fixed200">Fixed L=200</button>`,
+        `<button type="button" class="chip-btn" data-studio-preset="adroll:fixed100">Fixed L=100</button>`,
+        `<button type="button" class="chip-btn" data-studio-preset="adroll:expanding">Expanding</button>`,
+        `<button type="button" class="chip-btn" data-studio-preset="adroll:overlap50">50% Overlap</button>`,
+      ].join("");
     } else if (g.task === "anomaly_detection") {
       presets.innerHTML = [
         `<button type="button" class="chip-btn" data-studio-preset="ad:full">Full series</button>`,
         `<button type="button" class="chip-btn" data-studio-preset="ad:50/50">50 / 50</button>`,
         `<button type="button" class="chip-btn" data-studio-preset="ad:70/30">70 / 30</button>`,
         `<button type="button" class="chip-btn" data-studio-preset="slice:last50">Last 50%</button>`,
+      ].join("");
+    } else if ((g.task === "segmentation" || g.task === "causal") && g.evalMode === "rolling") {
+      presets.innerHTML = [
+        `<button type="button" class="chip-btn" data-studio-preset="winroll:w100">W=100</button>`,
+        `<button type="button" class="chip-btn" data-studio-preset="winroll:w200">W=200</button>`,
+        `<button type="button" class="chip-btn" data-studio-preset="winroll:nonoverlap">Non-overlap</button>`,
+        `<button type="button" class="chip-btn" data-studio-preset="winroll:overlap50">50% Overlap</button>`,
       ].join("");
     } else {
       presets.innerHTML = [
@@ -1669,11 +2041,86 @@ function drawSplitSparkline(g) {
     }
     if (xEnd - xSplit > 54) {
       ctx.fillStyle = "#0b7a5e";
-      ctx.fillText(g.task === "forecasting" ? "TEST" : "SCORE", xSplit + 8, 15);
+      ctx.fillText(
+        g.task === "forecasting" && g.evalMode === "rolling"
+          ? `ROLLING (${g.rollingOrigins.length}w)`
+          : g.task === "forecasting"
+          ? "TEST"
+          : "SCORE",
+        xSplit + 8,
+        15
+      );
     }
   } else if (xEnd - xStart > 80) {
     ctx.fillStyle = "#1d4ed8";
     ctx.fillText("ACTIVE SLICE", xStart + 8, 15);
+  }
+
+  // Rolling-window preview overlay on sparkline: works for Forecasting, Anomaly Detection, Segmentation & Causal!
+  if (g.evalMode === "rolling" && g.rollingOrigins.length > 0) {
+    const origins = g.rollingOrigins;
+    const isSelfWindow = g.task === "segmentation" || g.task === "causal";
+    ctx.save();
+    ctx.strokeStyle = "rgba(16, 163, 127, 0.35)";
+    ctx.lineWidth = 1;
+    const tickStride = Math.max(1, Math.floor(origins.length / 80));
+    for (let i = 0; i < origins.length; i += tickStride) {
+      const ox = toX(origins[i]);
+      ctx.beginPath();
+      ctx.moveTo(ox, cssH - 14);
+      ctx.lineTo(ox, cssH - 4);
+      ctx.stroke();
+    }
+
+    let activeOrigin = origins[0];
+    let activeCtxStart = isSelfWindow
+      ? activeOrigin
+      : g.rollingWindow > 0
+      ? Math.max(g.sliceStart, activeOrigin - g.rollingWindow)
+      : g.sliceStart;
+    let activeH = g.rollingHorizon;
+    const curSeries = state.result?.series;
+    if (
+      (curSeries?.kind === "rolling_forecast" ||
+        curSeries?.kind === "rolling_anomaly" ||
+        curSeries?.kind === "rolling_segmentation" ||
+        curSeries?.kind === "rolling_causal") &&
+      curSeries.windows?.length
+    ) {
+      const wIdx = Math.max(0, Math.min(state.rollingActiveIdx || 0, curSeries.windows.length - 1));
+      const wObj = curSeries.windows[wIdx];
+      if (isSelfWindow) {
+        activeOrigin = g.sliceStart + (wObj.start ?? 0);
+        activeCtxStart = activeOrigin;
+        activeH = Math.max(1, (wObj.end ?? activeOrigin + g.rollingWindow) - (wObj.start ?? 0));
+      } else {
+        activeOrigin = g.sliceStart + (wObj.origin ?? 0);
+        activeCtxStart = g.sliceStart + (wObj.context_start ?? 0);
+        activeH = wObj.horizon ?? wObj.step ?? g.rollingHorizon;
+      }
+    }
+
+    const xCtx = toX(activeCtxStart);
+    const xOrig = toX(activeOrigin);
+    const xHorEnd = toX(Math.min(g.sliceEnd, activeOrigin + activeH));
+
+    if (!isSelfWindow && xOrig > xCtx) {
+      ctx.fillStyle = "rgba(37, 99, 235, 0.22)";
+      ctx.fillRect(xCtx, cssH - 11, Math.max(2, xOrig - xCtx), 7);
+      ctx.fillStyle = "#2563eb";
+      ctx.fillRect(xCtx, cssH - 11, Math.max(2, xOrig - xCtx), 2);
+    }
+
+    ctx.fillStyle = "rgba(16, 163, 127, 0.36)";
+    ctx.fillRect(xOrig, cssH - 11, Math.max(2, xHorEnd - xOrig), 7);
+    ctx.fillStyle = "#10a37f";
+    ctx.fillRect(xOrig, cssH - 11, Math.max(2, xHorEnd - xOrig), 2);
+
+    ctx.fillStyle = "#0d0d0d";
+    ctx.beginPath();
+    ctx.arc(xOrig, cssH - 7.5, 3, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
   }
 }
 
@@ -1754,6 +2201,18 @@ function bindSplitStudioDragHandles() {
         const nextEnd = Math.max(Math.min(g.total, minEnd), Math.min(g.total, g.sliceEnd + delta));
         setEvalInput("slice_end", nextEnd >= g.total ? "" : nextEnd);
         state.chartDisplayStart = Math.max(0, Math.min(state.chartDisplayStart || 0, Math.max(0, nextEnd - g.sliceStart - 4)));
+        state.splitDirty = true;
+        updateDataConfigSummary();
+        renderPipeline();
+        scheduleCodePreview();
+      } else if (kind === "split" && g.task === "forecasting" && g.evalMode === "rolling") {
+        const maxSplit = Math.max(g.sliceStart + 4, g.sliceEnd - g.rollingHorizon);
+        const nextSplit = Math.max(g.sliceStart + 4, Math.min(maxSplit, g.splitIdx + delta));
+        const tf = Number(Math.max(0.05, Math.min(0.8, (g.sliceEnd - nextSplit) / Math.max(1, g.activeLen))).toFixed(2));
+        setEvalInput("test_fraction", tf);
+        setEvalInput("train_fraction", "");
+        setEvalInput("test_start_fraction", "");
+        setEvalInput("test_end_fraction", "");
         state.splitDirty = true;
         updateDataConfigSummary();
         renderPipeline();
@@ -1844,7 +2303,27 @@ function onSplitPointerMove(ev) {
       tip.textContent = `Slice End: ${nextEnd}`;
     }
   } else if (kind === "split") {
-    if (g.task === "forecasting") {
+    if (g.task === "forecasting" && g.evalMode === "rolling") {
+      const maxSplit = Math.max(g.sliceStart + 4, g.sliceEnd - g.rollingHorizon);
+      const nextSplit = Math.max(g.sliceStart + 4, Math.min(maxSplit, idx));
+      const newTestLen = g.sliceEnd - nextSplit;
+      const newTrainLen = nextSplit - g.sliceStart;
+      const tf = Number(Math.max(0.05, Math.min(0.8, newTestLen / Math.max(1, g.activeLen))).toFixed(2));
+      setEvalInput("test_fraction", tf);
+      setEvalInput("train_fraction", "");
+      setEvalInput("test_start_fraction", "");
+      setEvalInput("test_end_fraction", "");
+      state.splitDirty = true;
+      updateDataConfigSummary();
+      renderPipeline();
+      if (tip) {
+        const updated = getSplitStudioGeometry();
+        const pctTr = Math.round((newTrainLen / Math.max(1, g.activeLen)) * 100);
+        tip.hidden = false;
+        tip.style.left = `${(nextSplit / Math.max(1, g.total)) * 100}%`;
+        tip.textContent = `Train ${pctTr}% | Test region ${100 - pctTr}% · ${updated.rollingOrigins.length} windows`;
+      }
+    } else if (g.task === "forecasting") {
       const nextSplit = Math.max(g.sliceStart + 2, Math.min(g.sliceEnd - 1, idx));
       const newTestLen = g.sliceEnd - nextSplit;
       const newTrainLen = nextSplit - g.sliceStart;
@@ -1869,22 +2348,29 @@ function onSplitPointerMove(ev) {
         tip.textContent = `Train ${newTrainLen} (${pctTr}%) | Test ${newTestLen} (${100 - pctTr}%)`;
       }
     } else if (g.task === "anomaly_detection") {
-      const nextSplit = Math.max(g.sliceStart + 4, Math.min(g.sliceEnd, idx));
-      const snapFull = nextSplit >= g.sliceEnd - Math.max(2, Math.round(g.activeLen * 0.03));
+      const nextSplit = Math.max(g.sliceStart + 4, Math.min(g.sliceEnd - (g.evalMode === "rolling" ? g.rollingHorizon : 0), idx));
+      const snapFull = g.evalMode !== "rolling" && nextSplit >= g.sliceEnd - Math.max(2, Math.round(g.activeLen * 0.03));
       if (snapFull) {
+        setEvalInput("eval_mode", "full");
         setEvalInput("train_fraction", "");
+        setEvalInput("test_fraction", "");
       } else {
+        if (g.evalMode === "full") setEvalInput("eval_mode", "split");
         const trf = Number(((nextSplit - g.sliceStart) / Math.max(1, g.activeLen)).toFixed(2));
         setEvalInput("train_fraction", Math.max(0.05, Math.min(0.95, trf)));
+        setEvalInput("test_fraction", "");
       }
       state.splitDirty = true;
       updateDataConfigSummary();
       renderPipeline();
       if (tip) {
+        const updated = getSplitStudioGeometry();
         tip.hidden = false;
         tip.style.left = `${((snapFull ? g.sliceEnd : nextSplit) / Math.max(1, g.total)) * 100}%`;
         tip.textContent = snapFull
           ? "Full series (100% unsupervised)"
+          : g.evalMode === "rolling"
+          ? `Fit prefix ${nextSplit - g.sliceStart} / Rolling region ${g.sliceEnd - nextSplit} · ${updated.rollingOrigins.length}w`
           : `Fit ${nextSplit - g.sliceStart} / Score ${g.sliceEnd - nextSplit}`;
       }
     }
@@ -1966,7 +2452,20 @@ function onStudioQuickPresetClick(event) {
   if (!btn) return;
   const preset = btn.dataset.studioPreset;
   const g = getSplitStudioGeometry();
-  if (preset === "fc:h12" || preset === "fc:h24") {
+  if (preset === "roll:fixed36" || preset === "roll:fixed24") {
+    const L = preset === "roll:fixed36" ? 36 : 24;
+    setEvalInput("eval_mode", "rolling");
+    setEvalInput("rolling_window", L);
+  } else if (preset === "roll:expanding") {
+    setEvalInput("eval_mode", "rolling");
+    setEvalInput("rolling_window", "");
+  } else if (preset === "roll:nonoverlap") {
+    setEvalInput("eval_mode", "rolling");
+    setEvalInput("rolling_stride", "");
+  } else if (preset === "roll:stride1") {
+    setEvalInput("eval_mode", "rolling");
+    setEvalInput("rolling_stride", 1);
+  } else if (preset === "fc:h12" || preset === "fc:h24") {
     setEvalInput("horizon", preset === "fc:h12" ? 12 : 24);
     setEvalInput("test_fraction", "");
     setEvalInput("train_fraction", "");
@@ -1978,16 +2477,43 @@ function onStudioQuickPresetClick(event) {
     setEvalInput("test_start_fraction", "");
     setEvalInput("test_end_fraction", "");
   } else if (preset === "ad:full") {
+    setEvalInput("eval_mode", "full");
     setEvalInput("train_fraction", "");
+    setEvalInput("test_fraction", "");
   } else if (preset === "ad:50/50" || preset === "ad:70/30") {
+    setEvalInput("eval_mode", "split");
     setEvalInput("train_fraction", preset === "ad:50/50" ? 0.5 : 0.7);
+    setEvalInput("test_fraction", "");
+  } else if (preset === "adroll:fixed200" || preset === "adroll:fixed100") {
+    setEvalInput("eval_mode", "rolling");
+    setEvalInput("rolling_window", preset === "adroll:fixed200" ? 200 : 100);
+  } else if (preset === "adroll:expanding") {
+    setEvalInput("eval_mode", "rolling");
+    setEvalInput("rolling_window", "");
+  } else if (preset === "adroll:overlap50") {
+    setEvalInput("eval_mode", "rolling");
+    setEvalInput("rolling_stride", Math.max(4, Math.floor(g.rollingHorizon / 2)));
+  } else if (preset === "winroll:w100" || preset === "winroll:w200") {
+    setEvalInput("eval_mode", "rolling");
+    setEvalInput("rolling_window", preset === "winroll:w100" ? 100 : 200);
+  } else if (preset === "winroll:nonoverlap") {
+    setEvalInput("eval_mode", "rolling");
+    setEvalInput("rolling_stride", g.rollingWindow);
+  } else if (preset === "winroll:overlap50") {
+    setEvalInput("eval_mode", "rolling");
+    setEvalInput("rolling_stride", Math.max(8, Math.floor(g.rollingWindow / 2)));
+  } else if (preset === "panel:k3" || preset === "panel:k5" || preset === "panel:k10") {
+    setEvalInput("split_mode", "kfold");
+    setEvalInput("cv_folds", Number(preset.slice(7)));
   } else if (preset === "panel:official") {
     setEvalInput("split_mode", "official");
     setEvalInput("test_fraction", "");
+    if (g.task === "clustering") setEvalInput("fit_on", "train");
   } else if (preset.startsWith("panel:")) {
     const ratio = preset === "panel:80/20" ? 0.2 : preset === "panel:70/30" ? 0.3 : 0.4;
     setEvalInput("split_mode", "custom");
     setEvalInput("test_fraction", ratio);
+    if (g.task === "clustering") setEvalInput("fit_on", "train");
   } else if (preset === "slice:full") {
     setEvalInput("slice_start", "");
     setEvalInput("slice_end", "");
@@ -2004,6 +2530,296 @@ function onStudioQuickPresetClick(event) {
   updateDataConfigSummary();
   renderPipeline();
   scheduleCodePreview(true);
+}
+
+function onStudioEvalModeClick(event) {
+  const btn = event.target.closest("[data-studio-mode]");
+  if (!btn) return;
+  const mode = btn.dataset.studioMode;
+  const task = el("taskSelect")?.value;
+  const ev = collectEvalParams();
+  const g = getSplitStudioGeometry();
+
+  if (task === "classification" || task === "regression") {
+    setEvalInput("split_mode", mode);
+    if (mode === "official") {
+      setEvalInput("test_fraction", "");
+    } else if (mode === "custom" && ev.test_fraction === undefined) {
+      setEvalInput("test_fraction", 0.2);
+    } else if (mode === "kfold") {
+      setEvalInput("test_fraction", "");
+      if (!document.querySelector('[data-eval="cv_folds"]')?.value) {
+        setEvalInput("cv_folds", 5);
+      }
+    }
+  } else if (task === "clustering") {
+    if (mode === "all") {
+      setEvalInput("fit_on", "all");
+    } else {
+      setEvalInput("fit_on", "train");
+      setEvalInput("split_mode", mode);
+      if (mode === "official") setEvalInput("test_fraction", "");
+      else if (mode === "custom" && ev.test_fraction === undefined) setEvalInput("test_fraction", 0.2);
+    }
+  } else if (task === "forecasting") {
+    setEvalInput("eval_mode", mode);
+    if (mode === "rolling") {
+      if (ev.test_fraction === undefined && ev.train_fraction === undefined && ev.test_start_fraction === undefined) {
+        setEvalInput("test_fraction", 0.3);
+      }
+      if (ev.rolling_window === undefined && g.activeLen >= 36) {
+        setEvalInput("rolling_window", Math.min(48, Math.max(12, Math.round(g.activeLen * 0.25))));
+      }
+    }
+  } else if (task === "anomaly_detection") {
+    setEvalInput("eval_mode", mode);
+    if (mode === "full") {
+      setEvalInput("train_fraction", "");
+      setEvalInput("test_fraction", "");
+      setEvalInput("test_start_fraction", "");
+      setEvalInput("test_end_fraction", "");
+    } else if (mode === "split") {
+      if (ev.train_fraction === undefined && ev.test_fraction === undefined) {
+        setEvalInput("train_fraction", 0.5);
+      }
+    } else if (mode === "rolling") {
+      if (ev.train_fraction === undefined && ev.test_fraction === undefined) {
+        setEvalInput("train_fraction", 0.3);
+      }
+      if (ev.rolling_window === undefined && g.activeLen >= 40) {
+        setEvalInput("rolling_window", Math.min(200, Math.max(24, Math.round(g.activeLen * 0.25))));
+      }
+    }
+  } else if (task === "segmentation" || task === "causal") {
+    setEvalInput("eval_mode", mode);
+    if (mode === "rolling" && ev.rolling_window === undefined) {
+      const defW = task === "causal"
+        ? Math.max(40, Math.min(400, Math.round((g.activeLen || 400) / 3)))
+        : Math.max(32, Math.min(120, Math.round((g.activeLen || 240) / 3)));
+      setEvalInput("rolling_window", defW);
+    }
+  }
+
+  state.splitDirty = true;
+  updateDataConfigSummary();
+  renderPipeline();
+  scheduleCodePreview(true);
+}
+
+function onStudioRollingInput() {
+  const g = getSplitStudioGeometry();
+  const aVal = el("studioRollingWindow")?.value;
+  const bVal = el("studioRollingHorizon")?.value;
+  const cVal = el("studioRollingStride")?.value;
+  if (g.mode === "panel" && g.isKFold) {
+    if (aVal !== undefined && aVal !== "") setEvalInput("cv_folds", Math.max(2, Math.min(10, Number(aVal))));
+    if (bVal !== undefined && bVal !== "") setEvalInput("seed", Number(bVal));
+  } else if (g.task === "anomaly_detection") {
+    if (aVal !== undefined) setEvalInput("rolling_window", aVal);
+    if (bVal !== undefined) setEvalInput("rolling_step", bVal);
+    if (cVal !== undefined) setEvalInput("rolling_stride", cVal);
+  } else if (g.task === "segmentation" || g.task === "causal") {
+    if (aVal !== undefined) setEvalInput("rolling_window", aVal);
+    if (cVal !== undefined) setEvalInput("rolling_stride", cVal);
+  } else {
+    if (aVal !== undefined) setEvalInput("rolling_window", aVal);
+    if (bVal !== undefined && bVal !== "") setEvalInput("horizon", bVal);
+    if (cVal !== undefined) setEvalInput("rolling_stride", cVal);
+  }
+  state.splitDirty = true;
+  updateDataConfigSummary();
+  renderPipeline();
+  scheduleCodePreview();
+}
+
+function stopRollingPlay() {
+  if (state.rollingPlayTimer) {
+    clearInterval(state.rollingPlayTimer);
+    state.rollingPlayTimer = null;
+  }
+  const btn = el("rollPlayBtn");
+  if (btn) {
+    btn.classList.remove("playing");
+    btn.textContent = "▶ Play";
+  }
+}
+
+function _activeInteractiveItems(series) {
+  if (!series) return null;
+  if (
+    series.kind === "rolling_forecast" ||
+    series.kind === "rolling_anomaly" ||
+    series.kind === "rolling_segmentation" ||
+    series.kind === "rolling_causal"
+  ) {
+    return Array.isArray(series.windows) && series.windows.length ? series.windows : null;
+  }
+  if (series.kind === "kfold_classification" || series.kind === "kfold_regression") {
+    return Array.isArray(series.folds) && series.folds.length ? series.folds : null;
+  }
+  return null;
+}
+
+function toggleRollingPlay() {
+  if (state.rollingPlayTimer) {
+    stopRollingPlay();
+    return;
+  }
+  const items = _activeInteractiveItems(state.result?.series);
+  if (!items || items.length <= 1) return;
+  const btn = el("rollPlayBtn");
+  if (btn) {
+    btn.classList.add("playing");
+    btn.textContent = "❚❚ Pause";
+  }
+  state.rollingPlayTimer = setInterval(() => {
+    const cur = _activeInteractiveItems(state.result?.series);
+    if (!cur || cur.length <= 1) {
+      stopRollingPlay();
+      return;
+    }
+    setRollingWindowIndex(((state.rollingActiveIdx || 0) + 1) % cur.length);
+  }, 460);
+}
+
+function stepRollingWindow(delta) {
+  stopRollingPlay();
+  const items = _activeInteractiveItems(state.result?.series);
+  if (!items) return;
+  setRollingWindowIndex(Math.max(0, Math.min(items.length - 1, (state.rollingActiveIdx || 0) + delta)));
+}
+
+function setRollingWindowIndex(idx) {
+  const items = _activeInteractiveItems(state.result?.series);
+  if (!items) return;
+  state.rollingActiveIdx = Math.max(0, Math.min(items.length - 1, Math.round(idx || 0)));
+  syncRollingBar();
+  highlightActiveRollingRow();
+  renderSplitStudio();
+  renderChart();
+}
+
+function highlightActiveRollingRow() {
+  const wrap = el("tableWrap");
+  if (!wrap) return;
+  wrap.querySelectorAll("tr[data-rolling-idx]").forEach((tr) => {
+    tr.classList.toggle("rolling-row-active", Number(tr.dataset.rollingIdx) === state.rollingActiveIdx);
+  });
+}
+
+function syncRollingBar() {
+  const bar = el("rollingBar");
+  const series = state.result?.series;
+  const items = _activeInteractiveItems(series);
+  if (!bar) return;
+  bar.hidden = !items;
+  if (!items) {
+    stopRollingPlay();
+    return;
+  }
+  const idx = Math.max(0, Math.min(state.rollingActiveIdx || 0, items.length - 1));
+  state.rollingActiveIdx = idx;
+  const item = items[idx];
+  const slider = el("rollWindowRange");
+  if (slider) {
+    slider.min = 0;
+    slider.max = Math.max(0, items.length - 1);
+    slider.value = idx;
+  }
+
+  // Configure view-mode pills per interactive series kind
+  const viewModeDefs = {
+    rolling_forecast: [
+      ["inspect", "Inspect Window"],
+      ["all", "All Windows"],
+      ["band", "Mean & Band"],
+    ],
+    rolling_anomaly: [
+      ["inspect", "Inspect Window"],
+      ["all", "All Detections"],
+      ["band", "Score Ribbon"],
+    ],
+    rolling_segmentation: [
+      ["inspect", "Inspect Window"],
+      ["all", "Aggregated CPs"],
+    ],
+    kfold_classification: [
+      ["inspect", "Selected Fold"],
+      ["all", "Pooled OOF"],
+    ],
+    kfold_regression: [
+      ["inspect", "Selected Fold"],
+      ["all", "All Folds"],
+    ],
+    rolling_causal: [["inspect", "Window DAG"]],
+  };
+  const defs = viewModeDefs[series.kind] || [["inspect", "Inspect"]];
+  if (!defs.some(([v]) => v === state.rollingViewMode)) {
+    state.rollingViewMode = defs[0][0];
+  }
+  const modeWrap = el("rollViewModes");
+  if (modeWrap) {
+    modeWrap.hidden = defs.length <= 1;
+    modeWrap.innerHTML = defs
+      .map(
+        ([v, lbl]) =>
+          `<button type="button" class="seg-btn${v === state.rollingViewMode ? " active" : ""}" data-roll-view="${v}" role="tab" aria-selected="${v === state.rollingViewMode ? "true" : "false"}">${lbl}</button>`
+      )
+      .join("");
+  }
+
+  const badge = el("rollWindowBadge");
+  if (badge) {
+    if (series.kind === "rolling_forecast") {
+      const totalW = series.meta?.windows || items.length;
+      badge.innerHTML =
+        `Window <strong>#${item.window_num || idx + 1}/${totalW}</strong> · ` +
+        `origin <strong>${item.origin}</strong> · ` +
+        `L=${item.origin - item.context_start} → H=${item.horizon} · ` +
+        `MAE <strong>${formatValue(item.mae)}</strong>`;
+    } else if (series.kind === "rolling_anomaly") {
+      badge.innerHTML =
+        `Window <strong>#${item.window_num}/${items.length}</strong> · ` +
+        `Fit [${item.context_start}:${item.origin}] → Score [${item.origin}:${item.origin + item.step}] · ` +
+        `Detected <strong>${item.detected}</strong> · F1 <strong>${formatValue(item.f1)}</strong>`;
+    } else if (series.kind === "rolling_segmentation") {
+      badge.innerHTML =
+        `Window <strong>#${item.window_num}/${items.length}</strong> · ` +
+        `range <strong>[${item.start}:${item.end}]</strong> · ` +
+        `CPs <strong>${(item.detected_cps || []).length}</strong> · CP F1 <strong>${formatValue(item.cp_f1)}</strong>`;
+    } else if (series.kind === "kfold_classification") {
+      badge.innerHTML =
+        `Fold <strong>#${item.fold_num}/${items.length}</strong> · ` +
+        `Train ${item.train_size} / Val ${item.val_size} · ` +
+        `Acc <strong>${formatValue(item.accuracy)}</strong> · F1 <strong>${formatValue(item.macro_f1)}</strong>`;
+    } else if (series.kind === "kfold_regression") {
+      badge.innerHTML =
+        `Fold <strong>#${item.fold_num}/${items.length}</strong> · ` +
+        `Train ${item.train_size} / Val ${item.val_size} · ` +
+        `MAE <strong>${formatValue(item.mae)}</strong> · R² <strong>${formatValue(item.r2)}</strong>`;
+    } else if (series.kind === "rolling_causal") {
+      badge.innerHTML =
+        `Window <strong>#${item.window_num}/${items.length}</strong> · ` +
+        `rows <strong>[${item.start}:${item.end}]</strong> · ` +
+        `Edges <strong>${item.edges_count}</strong> · F1 <strong>${formatValue(item.edge_f1)}</strong> · SHD <strong>${item.shd}</strong>`;
+    }
+  }
+}
+
+function onChartCanvasClick(ev) {
+  if (!_activeInteractiveItems(state.result?.series)) return;
+  const rects = state.rollingBarHitRects || [];
+  if (!rects.length) return;
+  const canvas = el("chart");
+  if (!canvas) return;
+  const bounds = canvas.getBoundingClientRect();
+  const x = ev.clientX - bounds.left;
+  const y = ev.clientY - bounds.top;
+  const hit = rects.find((r) => x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h);
+  if (hit) {
+    stopRollingPlay();
+    setRollingWindowIndex(hit.idx);
+  }
 }
 
 function renderMetricOptions() {
@@ -3014,6 +3830,8 @@ function renderResult(result) {
   }
 
   el("runMeta").textContent = `${result.dataset.name} · ${result.algorithm.name} · ${result.duration_ms} ms`;
+  stopRollingPlay();
+  state.rollingActiveIdx = 0;
   state.splitDirty = false;
   updateApplyButton();
   renderMetrics(result.metrics);
@@ -3022,6 +3840,8 @@ function renderResult(result) {
   state.viewKey = null;
   updateCompareControls();
   renderComparisonTable();
+  syncRollingBar();
+  highlightActiveRollingRow();
   renderSplitStudio();
   renderChart();
   updateEmptyOverlay();
@@ -3052,6 +3872,8 @@ function renderTable(tables) {
   let html = "";
   if (tables.forecast) {
     html = htmlTable(tables.forecast);
+  } else if (tables.rolling) {
+    html = rollingHtmlTable(tables.rolling);
   } else if (tables.predictions) {
     const cm = tables.confusion_matrix;
     html = htmlTable(tables.predictions) + confusionMatrix(cm);
@@ -3077,6 +3899,19 @@ function htmlTable(rows) {
   const columns = Object.keys(rows[0]);
   return `<table><thead><tr>${columns.map((col) => `<th>${escapeHtml(col)}</th>`).join("")}</tr></thead><tbody>${rows
     .map((row) => `<tr>${columns.map((col) => `<td>${escapeHtml(formatValue(row[col]))}</td>`).join("")}</tr>`)
+    .join("")}</tbody></table>`;
+}
+
+function rollingHtmlTable(rows) {
+  if (!rows || rows.length === 0) return "<p>No rolling windows.</p>";
+  const columns = Object.keys(rows[0]);
+  return `<table><thead><tr>${columns.map((col) => `<th>${escapeHtml(col)}</th>`).join("")}</tr></thead><tbody>${rows
+    .map(
+      (row, idx) =>
+        `<tr class="rolling-row${idx === state.rollingActiveIdx ? " rolling-row-active" : ""}" data-rolling-idx="${idx}" title="Click to inspect this rolling window on the chart">${columns
+          .map((col) => `<td>${escapeHtml(formatValue(row[col]))}</td>`)
+          .join("")}</tr>`
+    )
     .join("")}</tbody></table>`;
 }
 
@@ -3114,8 +3949,46 @@ function renderChart() {
   if (!series) {
     updateEmptyOverlay();
     toggleChartControls(false);
+    if (el("rollingBar")) el("rollingBar").hidden = true;
     return;
   }
+  if (series.kind === "rolling_forecast") {
+    toggleChartControls(false);
+    syncRollingBar();
+    drawRollingForecastChart(ctx, series, w, h);
+    return;
+  }
+  if (series.kind === "rolling_anomaly") {
+    toggleChartControls(false);
+    syncRollingBar();
+    drawRollingAnomalyChart(ctx, series, w, h);
+    return;
+  }
+  if (series.kind === "rolling_segmentation") {
+    toggleChartControls(false);
+    syncRollingBar();
+    drawRollingSegmentationChart(ctx, series, w, h);
+    return;
+  }
+  if (series.kind === "kfold_classification") {
+    toggleChartControls(false);
+    syncRollingBar();
+    drawKFoldClassificationChart(ctx, series, w, h);
+    return;
+  }
+  if (series.kind === "kfold_regression") {
+    toggleChartControls(false);
+    syncRollingBar();
+    drawKFoldRegressionChart(ctx, series, w, h);
+    return;
+  }
+  if (series.kind === "rolling_causal") {
+    toggleChartControls(false);
+    syncRollingBar();
+    drawRollingCausalChart(ctx, series, w, h);
+    return;
+  }
+  if (el("rollingBar")) el("rollingBar").hidden = true;
   if (series.kind === "causal_graph") {
     toggleChartControls(false);
     drawCausalGraph(ctx, series, w, h);
@@ -3329,6 +4202,425 @@ function drawForecastWindow(ctx, points, w, h) {
   drawLegend(ctx, [["actual", "#0d0d0d"], ["prediction", "#10a37f"], ["train", "rgba(37,99,235,0.28)"], ["test", "rgba(16,163,127,0.34)"]], w);
 }
 
+function drawRollingForecastChart(ctx, series, w, h) {
+  const points = series.points || [];
+  const windows = series.windows || [];
+  const meta = series.meta || {};
+  const total = Math.max(1, meta.total || points.length);
+  const viewStart = Math.max(0, Math.min(state.chartDisplayStart || 0, Math.max(0, total - 4)));
+  const viewMode = state.rollingViewMode || "inspect";
+  const activeIdx = Math.max(0, Math.min(state.rollingActiveIdx || 0, Math.max(0, windows.length - 1)));
+  const activeWin = windows[activeIdx] || null;
+
+  const legendItems =
+    viewMode === "band"
+      ? [
+          ["actual", "#0d0d0d"],
+          ["rolling mean", "#10a37f"],
+          ["min–max band", "rgba(16,163,127,0.26)"],
+          ["test region", "rgba(16,163,127,0.14)"],
+        ]
+      : viewMode === "all"
+      ? [
+          ["actual", "#0d0d0d"],
+          ["rolling forecasts", "#10a37f"],
+          ["selected window", "#2563eb"],
+        ]
+      : [
+          ["actual", "#0d0d0d"],
+          [meta.is_expanding ? "expanding lookback" : `lookback L=${meta.window_length}`, "#2563eb"],
+          [`forecast H=${meta.horizon}`, "#10a37f"],
+          ["other windows", "rgba(16,163,127,0.30)"],
+        ];
+  const legendH = drawLegend(ctx, legendItems, w);
+
+  const padL = 42;
+  const padR = 18;
+  const pw = Math.max(120, w - padL - padR);
+  const topY = legendH + 10;
+  const hasBarStrip = windows.length > 0;
+  const mainH = hasBarStrip ? Math.floor((h - topY - 34) * 0.70) : h - topY - 26;
+  const barTop = topY + mainH + 24;
+  const barH = Math.max(46, h - barTop - 16);
+
+  const visiblePts = points.filter((p) => p.x >= viewStart);
+  const yVals = [];
+  visiblePts.forEach((p) => {
+    if (typeof p.actual === "number") yVals.push(p.actual);
+  });
+  windows.forEach((win) => {
+    if (win.origin + win.horizon < viewStart) return;
+    (win.preds || []).forEach((v) => {
+      if (typeof v === "number") yVals.push(v);
+    });
+    (win.actuals || []).forEach((v) => {
+      if (typeof v === "number") yVals.push(v);
+    });
+  });
+  const rawMin = yVals.length ? Math.min(...yVals) : 0;
+  const rawMax = yVals.length ? Math.max(...yVals) : 1;
+  const yPad = (rawMax - rawMin || 1) * 0.06;
+  const minY = rawMin - yPad;
+  const maxY = rawMax + yPad;
+  const ySpan = maxY - minY || 1;
+
+  const xDenom = Math.max(1, total - 1 - viewStart);
+  const toX = (xVal) => padL + ((xVal - viewStart) / xDenom) * pw;
+  const toY = (val) => topY + mainH - ((val - minY) / ySpan) * mainH;
+
+  // Clip main chart drawing cleanly to plot area
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(padL, topY, pw, mainH);
+  ctx.clip();
+
+  // Subtle Train / Test background zones
+  const testStart = meta.test_start ?? total;
+  const testEnd = meta.test_end ?? total;
+  const xTestStart = Math.max(padL, Math.min(padL + pw, toX(testStart)));
+  const xTestEnd = Math.max(padL, Math.min(padL + pw, toX(testEnd)));
+  if (xTestStart > padL) {
+    ctx.fillStyle = "rgba(37, 99, 235, 0.03)";
+    ctx.fillRect(padL, topY, xTestStart - padL, mainH);
+  }
+  if (xTestEnd > xTestStart) {
+    ctx.fillStyle = "rgba(16, 163, 127, 0.055)";
+    ctx.fillRect(xTestStart, topY, xTestEnd - xTestStart, mainH);
+  }
+
+  // Selected window highlight shading in Inspect mode
+  if (viewMode === "inspect" && activeWin) {
+    const xCtx0 = Math.max(padL, toX(activeWin.context_start));
+    const xOrig = Math.max(padL, Math.min(padL + pw, toX(activeWin.origin)));
+    const xHor1 = Math.min(padL + pw, toX(activeWin.origin + activeWin.horizon - 1));
+    if (xOrig > xCtx0) {
+      ctx.fillStyle = "rgba(37, 99, 235, 0.13)";
+      ctx.fillRect(xCtx0, topY, xOrig - xCtx0, mainH);
+    }
+    if (xHor1 > xOrig) {
+      ctx.fillStyle = "rgba(16, 163, 127, 0.14)";
+      ctx.fillRect(xOrig, topY, xHor1 - xOrig, mainH);
+    }
+  }
+
+  // Test region divider line
+  if (testStart >= viewStart && testStart <= total) {
+    ctx.save();
+    ctx.strokeStyle = "rgba(16, 163, 127, 0.55)";
+    ctx.lineWidth = 1.2;
+    ctx.setLineDash([4, 4]);
+    ctx.beginPath();
+    ctx.moveTo(xTestStart, topY);
+    ctx.lineTo(xTestStart, topY + mainH);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  // Full actual curve
+  ctx.beginPath();
+  ctx.strokeStyle = "#0d0d0d";
+  ctx.lineWidth = 1.75;
+  let startedActual = false;
+  visiblePts.forEach((p) => {
+    if (typeof p.actual !== "number") {
+      startedActual = false;
+      return;
+    }
+    const px = toX(p.x);
+    const py = toY(p.actual);
+    if (!startedActual) {
+      ctx.moveTo(px, py);
+      startedActual = true;
+    } else {
+      ctx.lineTo(px, py);
+    }
+  });
+  ctx.stroke();
+
+  if (viewMode === "band" && windows.length > 0) {
+    // Aggregate per-timestamp mean / min / max across all overlapping rolling windows
+    const buckets = new Map();
+    windows.forEach((win) => {
+      (win.preds || []).forEach((val, k) => {
+        if (typeof val !== "number") return;
+        const t = win.origin + k;
+        if (t < viewStart) return;
+        let b = buckets.get(t);
+        if (!b) {
+          b = { sum: 0, count: 0, min: val, max: val };
+          buckets.set(t, b);
+        }
+        b.sum += val;
+        b.count += 1;
+        if (val < b.min) b.min = val;
+        if (val > b.max) b.max = val;
+      });
+    });
+    const ts = [...buckets.keys()].sort((a, b) => a - b);
+    if (ts.length >= 2) {
+      ctx.beginPath();
+      ts.forEach((t, i) => {
+        const px = toX(t);
+        const py = toY(buckets.get(t).max);
+        if (i === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      });
+      for (let i = ts.length - 1; i >= 0; i--) {
+        const t = ts[i];
+        ctx.lineTo(toX(t), toY(buckets.get(t).min));
+      }
+      ctx.closePath();
+      ctx.fillStyle = "rgba(16, 163, 127, 0.20)";
+      ctx.fill();
+
+      ctx.beginPath();
+      ctx.strokeStyle = "#10a37f";
+      ctx.lineWidth = 2.2;
+      ts.forEach((t, i) => {
+        const b = buckets.get(t);
+        const px = toX(t);
+        const py = toY(b.sum / b.count);
+        if (i === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      });
+      ctx.stroke();
+    }
+  } else if (viewMode === "all") {
+    const palette = ["#10a37f", "#2563eb", "#d97706", "#7c3aed"];
+    const nonOverlap = (meta.step_length || 1) >= (meta.horizon || 1);
+    windows.forEach((win, idx) => {
+      const preds = win.preds || [];
+      if (!preds.length) return;
+      const isSel = idx === activeIdx;
+      ctx.beginPath();
+      ctx.strokeStyle = isSel
+        ? "#0d0d0d"
+        : nonOverlap
+        ? palette[idx % palette.length]
+        : "rgba(16, 163, 127, 0.45)";
+      ctx.lineWidth = isSel ? 2.6 : nonOverlap ? 2.0 : 1.35;
+      let st = false;
+      preds.forEach((val, k) => {
+        const t = win.origin + k;
+        if (typeof val !== "number" || t < viewStart) {
+          st = false;
+          return;
+        }
+        const px = toX(t);
+        const py = toY(val);
+        if (!st) {
+          ctx.moveTo(px, py);
+          st = true;
+        } else {
+          ctx.lineTo(px, py);
+        }
+      });
+      ctx.stroke();
+      // Subtle origin dot
+      if (win.origin >= viewStart && typeof preds[0] === "number") {
+        ctx.fillStyle = isSel ? "#0d0d0d" : "#10a37f";
+        ctx.beginPath();
+        ctx.arc(toX(win.origin), toY(preds[0]), isSel ? 3.5 : 2.1, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    });
+  } else {
+    // Inspect Window mode: ghost fan of all windows + bold active Lookback & Forecast
+    windows.forEach((win, idx) => {
+      if (idx === activeIdx) return;
+      const preds = win.preds || [];
+      if (!preds.length) return;
+      ctx.beginPath();
+      ctx.strokeStyle = "rgba(16, 163, 127, 0.22)";
+      ctx.lineWidth = 1.2;
+      let st = false;
+      preds.forEach((val, k) => {
+        const t = win.origin + k;
+        if (typeof val !== "number" || t < viewStart) {
+          st = false;
+          return;
+        }
+        const px = toX(t);
+        const py = toY(val);
+        if (!st) {
+          ctx.moveTo(px, py);
+          st = true;
+        } else {
+          ctx.lineTo(px, py);
+        }
+      });
+      ctx.stroke();
+    });
+
+    if (activeWin) {
+      // Bold blue highlight over active Lookback actual curve
+      ctx.beginPath();
+      ctx.strokeStyle = "#2563eb";
+      ctx.lineWidth = 2.4;
+      let stCtx = false;
+      visiblePts.forEach((p) => {
+        if (p.x < activeWin.context_start || p.x > activeWin.origin || typeof p.actual !== "number") {
+          stCtx = false;
+          return;
+        }
+        const px = toX(p.x);
+        const py = toY(p.actual);
+        if (!stCtx) {
+          ctx.moveTo(px, py);
+          stCtx = true;
+        } else {
+          ctx.lineTo(px, py);
+        }
+      });
+      ctx.stroke();
+
+      // Translucent error ribbon between actuals and preds in active horizon
+      const preds = activeWin.preds || [];
+      const acts = activeWin.actuals || [];
+      if (preds.length >= 2 && acts.length === preds.length) {
+        ctx.beginPath();
+        preds.forEach((v, k) => {
+          const px = toX(activeWin.origin + k);
+          const py = toY(v);
+          if (k === 0) ctx.moveTo(px, py);
+          else ctx.lineTo(px, py);
+        });
+        for (let k = acts.length - 1; k >= 0; k--) {
+          ctx.lineTo(toX(activeWin.origin + k), toY(acts[k]));
+        }
+        ctx.closePath();
+        ctx.fillStyle = "rgba(16, 163, 127, 0.18)";
+        ctx.fill();
+      }
+
+      // Bold emerald forecast trajectory for active window
+      ctx.beginPath();
+      ctx.strokeStyle = "#10a37f";
+      ctx.lineWidth = 2.6;
+      preds.forEach((val, k) => {
+        if (typeof val !== "number") return;
+        const px = toX(activeWin.origin + k);
+        const py = toY(val);
+        if (k === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      });
+      ctx.stroke();
+
+      // Markers on short horizons
+      if (preds.length <= 36) {
+        ctx.fillStyle = "#10a37f";
+        preds.forEach((val, k) => {
+          if (typeof val !== "number") return;
+          ctx.beginPath();
+          ctx.arc(toX(activeWin.origin + k), toY(val), 2.8, 0, Math.PI * 2);
+          ctx.fill();
+        });
+      }
+
+      // Crisp vertical origin line + inline labels
+      const xOrig = toX(activeWin.origin);
+      if (xOrig >= padL && xOrig <= padL + pw) {
+        ctx.save();
+        ctx.strokeStyle = "#0d0d0d";
+        ctx.lineWidth = 1.5;
+        ctx.setLineDash([4, 3]);
+        ctx.beginPath();
+        ctx.moveTo(xOrig, topY);
+        ctx.lineTo(xOrig, topY + mainH);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.font = '600 10px ui-monospace, "SF Mono", Menlo, monospace';
+        const lookLbl = meta.is_expanding
+          ? `Lookback [0:${activeWin.origin}]`
+          : `Lookback L=${activeWin.origin - activeWin.context_start}`;
+        const xCtx0 = Math.max(padL, toX(activeWin.context_start));
+        if (xOrig - xCtx0 > 74) {
+          ctx.fillStyle = "#1d4ed8";
+          ctx.fillText(lookLbl, xCtx0 + 5, topY + 13);
+        }
+        const fcLbl = `#${activeWin.window_num || activeIdx + 1} H=${activeWin.horizon}`;
+        if (padL + pw - xOrig > 56) {
+          ctx.fillStyle = "#0b7a5e";
+          ctx.fillText(fcLbl, xOrig + 5, topY + 13);
+        }
+        ctx.restore();
+      }
+    }
+  }
+  ctx.restore();
+
+  // Plot frame + X ticks
+  ctx.strokeStyle = "#e7e7e7";
+  ctx.lineWidth = 1;
+  ctx.strokeRect(padL, topY, pw, mainH);
+  ctx.fillStyle = "#8e8e93";
+  ctx.font = '10px ui-monospace, "SF Mono", Menlo, monospace';
+  ctx.fillText(String(viewStart), padL, topY + mainH + 12);
+  const endLbl = String(total - 1);
+  ctx.fillText(endLbl, Math.max(padL + 60, padL + pw - ctx.measureText(endLbl).width), topY + mainH + 12);
+  ctx.fillText(formatValue(maxY), 4, topY + 9);
+  ctx.fillText(formatValue(minY), 4, topY + mainH - 2);
+
+  // Bottom Tier: Clickable Per-Window MAE Bar Chart
+  state.rollingBarHitRects = [];
+  if (hasBarStrip) {
+    ctx.strokeStyle = "#e7e7e7";
+    ctx.fillStyle = "#fbfbfa";
+    ctx.fillRect(padL, barTop, pw, barH);
+    ctx.strokeRect(padL, barTop, pw, barH);
+
+    const maes = windows.map((win) => (typeof win.mae === "number" ? win.mae : 0));
+    const maxMae = Math.max(...maes, 1e-9);
+    const meanMae = maes.reduce((a, b) => a + b, 0) / Math.max(1, maes.length);
+    const slotW = pw / windows.length;
+    const barW = Math.max(2, Math.min(28, slotW - (windows.length > 40 ? 1 : 3)));
+    const innerTop = barTop + 14;
+    const innerH = Math.max(16, barH - 18);
+
+    windows.forEach((win, idx) => {
+      const m = maes[idx];
+      const bh = Math.max(2, (m / maxMae) * innerH);
+      const bx = padL + idx * slotW + (slotW - barW) / 2;
+      const by = innerTop + innerH - bh;
+      const isSel = idx === activeIdx;
+      ctx.fillStyle = isSel ? "#10a37f" : "rgba(13, 13, 13, 0.24)";
+      ctx.fillRect(bx, by, barW, bh);
+      if (isSel) {
+        ctx.strokeStyle = "#0b7a5e";
+        ctx.lineWidth = 1.2;
+        ctx.strokeRect(bx, by, barW, bh);
+      }
+      state.rollingBarHitRects.push({
+        idx,
+        x: padL + idx * slotW,
+        y: barTop,
+        w: slotW,
+        h: barH,
+      });
+    });
+
+    // Mean MAE horizontal dashed line
+    const meanY = innerTop + innerH - (meanMae / maxMae) * innerH;
+    ctx.save();
+    ctx.strokeStyle = "#d97706";
+    ctx.lineWidth = 1.2;
+    ctx.setLineDash([4, 3]);
+    ctx.beginPath();
+    ctx.moveTo(padL, meanY);
+    ctx.lineTo(padL + pw, meanY);
+    ctx.stroke();
+    ctx.restore();
+
+    ctx.fillStyle = "#525252";
+    ctx.font = '600 10px ui-monospace, "SF Mono", Menlo, monospace';
+    ctx.fillText(
+      `Per-window MAE (click any bar to inspect) · Mean=${formatValue(meanMae)}`,
+      padL + 6,
+      barTop + 11
+    );
+  }
+}
+
 function drawForecastOverlay(ctx, baseSlice, runs, startIdx, w, h) {
   const firstTest = baseSlice.findIndex((p) => p.split === "test");
   const legendItems = [
@@ -3416,6 +4708,34 @@ function drawAnomalyWindow(ctx, points, w, h) {
   const min = Math.min(...values);
   const max = Math.max(...values);
   const pad = 38;
+  const hasTrain = points.some((p) => p.split === "train");
+  const firstTest = hasTrain ? points.findIndex((p) => p.split === "test") : -1;
+  if (firstTest >= 0) {
+    const x0 = pad + (firstTest / Math.max(points.length - 1, 1)) * (w - pad * 2);
+    ctx.fillStyle = "rgba(37, 99, 235, 0.045)";
+    ctx.fillRect(pad, pad, Math.max(0, x0 - pad), h - pad * 2);
+    ctx.fillStyle = "rgba(16, 163, 127, 0.08)";
+    ctx.fillRect(x0, pad, Math.max(0, w - pad - x0), h - pad * 2);
+    ctx.save();
+    ctx.strokeStyle = "#10a37f";
+    ctx.lineWidth = 1.4;
+    ctx.setLineDash([5, 4]);
+    ctx.beginPath();
+    ctx.moveTo(x0, pad);
+    ctx.lineTo(x0, h - pad);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.font = '600 10.5px ui-monospace, "SF Mono", Menlo, monospace';
+    if (x0 - pad > 52) {
+      ctx.fillStyle = "#1d4ed8";
+      ctx.fillText("Fit", pad + 6, pad + 14);
+    }
+    if (w - pad - x0 > 56) {
+      ctx.fillStyle = "#0b7a5e";
+      ctx.fillText("Score", x0 + 6, pad + 14);
+    }
+    ctx.restore();
+  }
   drawAxes(ctx, w, h, pad);
   drawLine(ctx, points, "value", "#0d0d0d", min, max, w, h, pad);
   drawAnomalies(ctx, points, min, max, w, h, pad);
@@ -3426,7 +4746,491 @@ function drawAnomalyWindow(ctx, points, w, h) {
     const endLbl = String(points[points.length - 1].x ?? points.length - 1);
     ctx.fillText(endLbl, Math.max(pad + 60, w - pad - ctx.measureText(endLbl).width), h - 12);
   }
-  drawLegend(ctx, [["signal", "#0d0d0d"], ["predicted anomaly", "#dc2626"], ["ground truth", "#10a37f"]], w);
+  const legendItems = [
+    ["signal", "#0d0d0d"],
+    ["predicted anomaly", "#dc2626"],
+    ["ground truth", "#10a37f"],
+  ];
+  if (firstTest >= 0) {
+    legendItems.push(["fit", "rgba(37,99,235,0.28)"], ["score", "rgba(16,163,127,0.34)"]);
+  }
+  drawLegend(ctx, legendItems, w);
+}
+
+function _drawClickableMetricStrip(ctx, values, activeIdx, padL, barTop, pw, barH, title, { showLabels = false, labels = null } = {}) {
+  state.rollingBarHitRects = [];
+  if (!values.length) return;
+  ctx.strokeStyle = "#e7e7e7";
+  ctx.fillStyle = "#fbfbfa";
+  ctx.fillRect(padL, barTop, pw, barH);
+  ctx.strokeRect(padL, barTop, pw, barH);
+
+  const safeVals = values.map((v) => (typeof v === "number" && Number.isFinite(v) ? Math.max(0, v) : 0));
+  const maxV = Math.max(...safeVals, 1e-6);
+  const meanV = safeVals.reduce((a, b) => a + b, 0) / Math.max(1, safeVals.length);
+  const slotW = pw / safeVals.length;
+  const barW = Math.max(3, Math.min(46, slotW - (safeVals.length > 30 ? 1.5 : 8)));
+  const innerTop = barTop + 16;
+  const innerBottomPad = showLabels ? 14 : 4;
+  const innerH = Math.max(14, barH - 16 - innerBottomPad);
+
+  safeVals.forEach((v, idx) => {
+    const bh = Math.max(2, (v / maxV) * innerH);
+    const bx = padL + idx * slotW + (slotW - barW) / 2;
+    const by = innerTop + innerH - bh;
+    const isSel = idx === activeIdx;
+    ctx.fillStyle = isSel ? "#10a37f" : "rgba(13, 13, 13, 0.24)";
+    ctx.fillRect(bx, by, barW, bh);
+    if (isSel) {
+      ctx.strokeStyle = "#0b7a5e";
+      ctx.lineWidth = 1.2;
+      ctx.strokeRect(bx, by, barW, bh);
+    }
+    if (showLabels && safeVals.length <= 12) {
+      ctx.fillStyle = isSel ? "#0b7a5e" : "#525252";
+      ctx.font = '600 9.5px ui-monospace, "SF Mono", Menlo, monospace';
+      ctx.textAlign = "center";
+      ctx.fillText(labels ? labels[idx] : `#${idx + 1}`, padL + idx * slotW + slotW / 2, barTop + barH - 3);
+      ctx.textAlign = "left";
+    }
+    state.rollingBarHitRects.push({ idx, x: padL + idx * slotW, y: barTop, w: slotW, h: barH });
+  });
+
+  const meanY = innerTop + innerH - (meanV / maxV) * innerH;
+  ctx.save();
+  ctx.strokeStyle = "#d97706";
+  ctx.lineWidth = 1.2;
+  ctx.setLineDash([4, 3]);
+  ctx.beginPath();
+  ctx.moveTo(padL, meanY);
+  ctx.lineTo(padL + pw, meanY);
+  ctx.stroke();
+  ctx.restore();
+
+  ctx.fillStyle = "#525252";
+  ctx.font = '600 10px ui-monospace, "SF Mono", Menlo, monospace';
+  ctx.fillText(`${title} · Mean=${formatValue(meanV)}`, padL + 6, barTop + 11);
+}
+
+function drawRollingAnomalyChart(ctx, series, w, h) {
+  const points = series.points || [];
+  const windows = series.windows || [];
+  const meta = series.meta || {};
+  const total = Math.max(1, meta.total || points.length);
+  const viewStart = Math.max(0, Math.min(state.chartDisplayStart || 0, Math.max(0, total - 4)));
+  const viewMode = state.rollingViewMode || "inspect";
+  const activeIdx = Math.max(0, Math.min(state.rollingActiveIdx || 0, Math.max(0, windows.length - 1)));
+  const activeWin = windows[activeIdx] || null;
+
+  const legendItems =
+    viewMode === "band"
+      ? [["signal", "#0d0d0d"], ["anomaly score", "#2563eb"], ["predicted", "#dc2626"], ["ground truth", "#10a37f"]]
+      : [
+          ["signal", "#0d0d0d"],
+          ["fit lookback", "#2563eb"],
+          ["score chunk", "#10a37f"],
+          ["predicted anomaly", "#dc2626"],
+          ["ground truth", "#2e7d32"],
+        ];
+  const legendH = drawLegend(ctx, legendItems, w);
+  const padL = 42;
+  const padR = 18;
+  const pw = Math.max(120, w - padL - padR);
+  const topY = legendH + 10;
+  const mainH = Math.floor((h - topY - 34) * (viewMode === "band" ? 0.50 : 0.70));
+  const scoreTop = topY + mainH + 10;
+  const scoreH = viewMode === "band" ? Math.max(36, Math.floor((h - topY - 34) * 0.20)) : 0;
+  const barTop = viewMode === "band" ? scoreTop + scoreH + 16 : topY + mainH + 24;
+  const barH = Math.max(44, h - barTop - 14);
+
+  const visPts = points.filter((p) => p.x >= viewStart);
+  const vals = visPts.map((p) => p.value).filter((v) => typeof v === "number");
+  const mn = vals.length ? Math.min(...vals) : 0;
+  const mx = vals.length ? Math.max(...vals) : 1;
+  const yPad = (mx - mn || 1) * 0.08;
+  const minY = mn - yPad;
+  const maxY = mx + yPad;
+  const ySpan = maxY - minY || 1;
+  const xDenom = Math.max(1, total - 1 - viewStart);
+  const toX = (xVal) => padL + ((xVal - viewStart) / xDenom) * pw;
+  const toY = (v) => topY + mainH - ((v - minY) / ySpan) * mainH;
+
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(padL, topY, pw, mainH);
+  ctx.clip();
+
+  const xTs = Math.max(padL, Math.min(padL + pw, toX(meta.test_start ?? 0)));
+  if (xTs > padL) {
+    ctx.fillStyle = "rgba(37, 99, 235, 0.03)";
+    ctx.fillRect(padL, topY, xTs - padL, mainH);
+  }
+  ctx.fillStyle = "rgba(16, 163, 127, 0.045)";
+  ctx.fillRect(xTs, topY, Math.max(0, padL + pw - xTs), mainH);
+
+  if (activeWin) {
+    const xCtx = Math.max(padL, toX(activeWin.context_start));
+    const xOrig = Math.max(padL, Math.min(padL + pw, toX(activeWin.origin)));
+    const xEnd = Math.min(padL + pw, toX(activeWin.origin + activeWin.step));
+    if (viewMode === "inspect") {
+      if (xOrig > xCtx) {
+        ctx.fillStyle = "rgba(37, 99, 235, 0.14)";
+        ctx.fillRect(xCtx, topY, xOrig - xCtx, mainH);
+      }
+      if (xEnd > xOrig) {
+        ctx.fillStyle = "rgba(16, 163, 127, 0.16)";
+        ctx.fillRect(xOrig, topY, xEnd - xOrig, mainH);
+      }
+    } else {
+      ctx.strokeStyle = "rgba(16, 163, 127, 0.7)";
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(xOrig, topY + 1, Math.max(2, xEnd - xOrig), mainH - 2);
+    }
+  }
+
+  // Signal line
+  ctx.beginPath();
+  ctx.strokeStyle = "#0d0d0d";
+  ctx.lineWidth = 1.5;
+  visPts.forEach((p, i) => {
+    const px = toX(p.x);
+    const py = toY(p.value);
+    if (i === 0) ctx.moveTo(px, py);
+    else ctx.lineTo(px, py);
+  });
+  ctx.stroke();
+
+  // Highlight active lookback curve in blue during Inspect mode
+  if (viewMode === "inspect" && activeWin) {
+    ctx.beginPath();
+    ctx.strokeStyle = "#2563eb";
+    ctx.lineWidth = 2.2;
+    let st = false;
+    visPts.forEach((p) => {
+      if (p.x < activeWin.context_start || p.x > activeWin.origin) {
+        st = false;
+        return;
+      }
+      const px = toX(p.x);
+      const py = toY(p.value);
+      if (!st) {
+        ctx.moveTo(px, py);
+        st = true;
+      } else {
+        ctx.lineTo(px, py);
+      }
+    });
+    ctx.stroke();
+  }
+
+  // Ground truth & predicted anomaly markers
+  const activePredSet = new Set(activeWin?.pred_indices || []);
+  visPts.forEach((p) => {
+    const px = toX(p.x);
+    const py = toY(p.value);
+    if (p.actual_anomaly) {
+      ctx.fillStyle = "rgba(46, 125, 50, 0.78)";
+      ctx.fillRect(px - 1.5, py - 9, 3, 18);
+    }
+    if (p.predicted_anomaly) {
+      const inActive = viewMode !== "inspect" || activePredSet.has(p.x);
+      ctx.fillStyle = inActive ? "#dc2626" : "rgba(220, 38, 38, 0.25)";
+      ctx.beginPath();
+      ctx.arc(px, py, inActive ? 4.2 : 2.6, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  });
+
+  // Origin divider
+  if (activeWin) {
+    const xOrig = toX(activeWin.origin);
+    ctx.save();
+    ctx.strokeStyle = "#0d0d0d";
+    ctx.lineWidth = 1.4;
+    ctx.setLineDash([4, 3]);
+    ctx.beginPath();
+    ctx.moveTo(xOrig, topY);
+    ctx.lineTo(xOrig, topY + mainH);
+    ctx.stroke();
+    ctx.restore();
+  }
+  ctx.restore();
+
+  ctx.strokeStyle = "#e7e7e7";
+  ctx.strokeRect(padL, topY, pw, mainH);
+
+  // Optional Score Ribbon sub-panel
+  if (viewMode === "band" && scoreH > 0) {
+    const scPts = (series.stitched_scores || []).filter((p) => p.x >= viewStart);
+    ctx.strokeStyle = "#e7e7e7";
+    ctx.fillStyle = "#fbfbfa";
+    ctx.fillRect(padL, scoreTop, pw, scoreH);
+    ctx.strokeRect(padL, scoreTop, pw, scoreH);
+    if (scPts.length >= 2) {
+      const sVals = scPts.map((p) => p.score || 0);
+      const sMin = Math.min(...sVals);
+      const sMax = Math.max(...sVals);
+      const sSpan = sMax - sMin || 1;
+      ctx.beginPath();
+      ctx.strokeStyle = "#2563eb";
+      ctx.lineWidth = 1.6;
+      scPts.forEach((pt, i) => {
+        const px = toX(pt.x);
+        const py = scoreTop + scoreH - 4 - (((pt.score || 0) - sMin) / sSpan) * (scoreH - 12);
+        if (i === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      });
+      ctx.stroke();
+      drawLabel(ctx, "Stitched anomaly score", padL + 6, scoreTop + 11);
+    }
+  }
+
+  ctx.fillStyle = "#8e8e93";
+  ctx.font = '10px ui-monospace, "SF Mono", Menlo, monospace';
+  ctx.fillText(String(viewStart), padL, topY + mainH + 11);
+  const endLbl = String(total - 1);
+  ctx.fillText(endLbl, Math.max(padL + 60, padL + pw - ctx.measureText(endLbl).width), topY + mainH + 11);
+
+  const hasAnyF1 = windows.some((win) => (win.f1 || 0) > 0);
+  _drawClickableMetricStrip(
+    ctx,
+    windows.map((win) => (hasAnyF1 ? win.f1 || 0 : win.detected || 0)),
+    activeIdx,
+    padL,
+    barTop,
+    pw,
+    barH,
+    hasAnyF1 ? "Per-window F1 (click bar to inspect)" : "Per-window Detected anomalies (click bar to inspect)"
+  );
+}
+
+function drawRollingSegmentationChart(ctx, series, w, h) {
+  const points = series.points || [];
+  const windows = series.windows || [];
+  const aggCps = (series.change_points || []).slice().sort((a, b) => a - b);
+  const trueCps = (series.true_change_points || []).slice().sort((a, b) => a - b);
+  const total = Math.max(1, series.meta?.total || points.length);
+  const viewStart = Math.max(0, Math.min(state.chartDisplayStart || 0, Math.max(0, total - 4)));
+  const viewMode = state.rollingViewMode || "inspect";
+  const activeIdx = Math.max(0, Math.min(state.rollingActiveIdx || 0, Math.max(0, windows.length - 1)));
+  const activeWin = windows[activeIdx] || null;
+
+  const legendH = drawLegend(
+    ctx,
+    [
+      ["active window", "rgba(16,163,127,0.28)"],
+      ["detected CP", "#dc2626"],
+      ...(trueCps.length ? [["true CP", "#2e7d32"]] : []),
+    ],
+    w
+  );
+  const padL = 42;
+  const padR = 18;
+  const pw = Math.max(120, w - padL - padR);
+  const topY = legendH + 10;
+  const mainH = Math.floor((h - topY - 34) * 0.70);
+  const barTop = topY + mainH + 24;
+  const barH = Math.max(44, h - barTop - 14);
+
+  const visPts = points.filter((p) => p.x >= viewStart);
+  const vals = visPts.map((p) => p.value).filter((v) => typeof v === "number");
+  const mn = vals.length ? Math.min(...vals) : 0;
+  const mx = vals.length ? Math.max(...vals) : 1;
+  const span = mx - mn || 1;
+  const toX = (xVal) => padL + ((xVal - viewStart) / Math.max(1, total - 1 - viewStart)) * pw;
+  const toY = (v) => topY + mainH - ((v - mn) / span) * mainH;
+
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(padL, topY, pw, mainH);
+  ctx.clip();
+
+  if (activeWin) {
+    const x0 = Math.max(padL, toX(activeWin.start));
+    const x1 = Math.min(padL + pw, toX(activeWin.end));
+    ctx.fillStyle = viewMode === "inspect" ? "rgba(16, 163, 127, 0.14)" : "rgba(16, 163, 127, 0.08)";
+    ctx.fillRect(x0, topY, Math.max(2, x1 - x0), mainH);
+    ctx.strokeStyle = "#10a37f";
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(x0, topY + 1, Math.max(2, x1 - x0), mainH - 2);
+  }
+
+  // Colored segments using aggregated CPs
+  const bounds = [0, ...aggCps, total];
+  for (let s = 0; s < bounds.length - 1; s++) {
+    const lo = Math.max(bounds[s], viewStart);
+    const hi = bounds[s + 1];
+    if (hi <= viewStart) continue;
+    ctx.beginPath();
+    ctx.strokeStyle = COMPARE_PALETTE[s % COMPARE_PALETTE.length];
+    ctx.lineWidth = 1.8;
+    let st = false;
+    visPts.forEach((p) => {
+      if (p.x < lo || p.x > hi || typeof p.value !== "number") return;
+      const px = toX(p.x);
+      const py = toY(p.value);
+      if (!st) {
+        ctx.moveTo(px, py);
+        st = true;
+      } else {
+        ctx.lineTo(px, py);
+      }
+    });
+    ctx.stroke();
+  }
+
+  trueCps.forEach((cp) => {
+    if (cp < viewStart) return;
+    ctx.save();
+    ctx.strokeStyle = "rgba(46, 125, 50, 0.55)";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(toX(cp), topY);
+    ctx.lineTo(toX(cp), topY + mainH);
+    ctx.stroke();
+    ctx.restore();
+  });
+
+  const shownCps = viewMode === "inspect" && activeWin ? activeWin.detected_cps || [] : aggCps;
+  if (viewMode === "inspect") {
+    aggCps.forEach((cp) => {
+      if (cp < viewStart) return;
+      ctx.save();
+      ctx.strokeStyle = "rgba(220, 38, 38, 0.22)";
+      ctx.lineWidth = 1.2;
+      ctx.setLineDash([4, 4]);
+      ctx.beginPath();
+      ctx.moveTo(toX(cp), topY);
+      ctx.lineTo(toX(cp), topY + mainH);
+      ctx.stroke();
+      ctx.restore();
+    });
+  }
+  shownCps.forEach((cp) => {
+    if (cp < viewStart) return;
+    ctx.save();
+    ctx.strokeStyle = "#dc2626";
+    ctx.lineWidth = 2;
+    ctx.setLineDash([6, 4]);
+    ctx.beginPath();
+    ctx.moveTo(toX(cp), topY);
+    ctx.lineTo(toX(cp), topY + mainH);
+    ctx.stroke();
+    ctx.restore();
+  });
+  ctx.restore();
+
+  ctx.strokeStyle = "#e7e7e7";
+  ctx.strokeRect(padL, topY, pw, mainH);
+  ctx.fillStyle = "#8e8e93";
+  ctx.font = '10px ui-monospace, "SF Mono", Menlo, monospace';
+  ctx.fillText(String(viewStart), padL, topY + mainH + 11);
+  const endLbl = String(total - 1);
+  ctx.fillText(endLbl, Math.max(padL + 60, padL + pw - ctx.measureText(endLbl).width), topY + mainH + 11);
+
+  _drawClickableMetricStrip(
+    ctx,
+    windows.map((win) => (typeof win.covering === "number" ? win.covering : win.cp_f1 || 0)),
+    activeIdx,
+    padL,
+    barTop,
+    pw,
+    barH,
+    "Per-window Covering score (click bar to inspect)"
+  );
+}
+
+function drawKFoldClassificationChart(ctx, series, w, h) {
+  const folds = series.folds || [];
+  const activeIdx = Math.max(0, Math.min(state.rollingActiveIdx || 0, Math.max(0, folds.length - 1)));
+  const activeFold = folds[activeIdx] || null;
+  const viewMode = state.rollingViewMode || "inspect";
+  const topH = Math.floor(h * 0.67);
+  const cm = viewMode === "all" ? series.pooled_cm : activeFold?.confusion_matrix || series.pooled_cm;
+  if (cm) {
+    drawConfusionHeatmap(ctx, cm, w, topH);
+  }
+  ctx.fillStyle = "#0b7a5e";
+  ctx.font = '600 11px ui-monospace, "SF Mono", Menlo, monospace';
+  ctx.fillText(
+    viewMode === "all"
+      ? `Pooled Out-of-Fold Confusion Matrix (${folds.length} folds)`
+      : `Fold #${activeFold?.fold_num || 1} Confusion Matrix (Acc=${formatValue(activeFold?.accuracy)})`,
+    w - 310,
+    18
+  );
+
+  const barTop = topH + 8;
+  const barH = Math.max(54, h - barTop - 10);
+  _drawClickableMetricStrip(
+    ctx,
+    folds.map((f) => f.accuracy || 0),
+    activeIdx,
+    42,
+    barTop,
+    Math.max(120, w - 60),
+    barH,
+    "Per-fold Accuracy (click any fold bar to inspect)",
+    { showLabels: true, labels: folds.map((f) => `F${f.fold_num}`) }
+  );
+}
+
+function drawKFoldRegressionChart(ctx, series, w, h) {
+  const folds = series.folds || [];
+  const activeIdx = Math.max(0, Math.min(state.rollingActiveIdx || 0, Math.max(0, folds.length - 1)));
+  const activeFold = folds[activeIdx] || null;
+  const viewMode = state.rollingViewMode || "inspect";
+  const topH = Math.floor(h * 0.67);
+  const pts =
+    viewMode === "all"
+      ? folds.flatMap((f) => f.points || []).map((p, idx) => ({ ...p, x: idx }))
+      : activeFold?.points || [];
+  if (pts.length) {
+    drawForecastWindow(ctx, pts, w, topH);
+  }
+  const barTop = topH + 8;
+  const barH = Math.max(54, h - barTop - 10);
+  _drawClickableMetricStrip(
+    ctx,
+    folds.map((f) => f.mae || 0),
+    activeIdx,
+    42,
+    barTop,
+    Math.max(120, w - 60),
+    barH,
+    "Per-fold MAE (click any fold bar to inspect)",
+    { showLabels: true, labels: folds.map((f) => `F${f.fold_num}`) }
+  );
+}
+
+function drawRollingCausalChart(ctx, series, w, h) {
+  const windows = series.windows || [];
+  const activeIdx = Math.max(0, Math.min(state.rollingActiveIdx || 0, Math.max(0, windows.length - 1)));
+  const activeWin = windows[activeIdx] || null;
+  const topH = Math.floor(h * 0.72);
+  if (activeWin?.graph) {
+    drawCausalGraph(ctx, activeWin.graph, w, topH);
+    ctx.fillStyle = "#0b7a5e";
+    ctx.font = '600 11px ui-monospace, "SF Mono", Menlo, monospace';
+    ctx.fillText(
+      `Window #${activeWin.window_num} [${activeWin.start}:${activeWin.end}] · Edge F1=${formatValue(activeWin.edge_f1)} · SHD=${activeWin.shd}`,
+      14,
+      topH - 6
+    );
+  }
+  const barTop = topH + 6;
+  const barH = Math.max(50, h - barTop - 10);
+  _drawClickableMetricStrip(
+    ctx,
+    windows.map((win) => win.edge_f1 || 0),
+    activeIdx,
+    42,
+    barTop,
+    Math.max(120, w - 60),
+    barH,
+    "Per-window Edge F1 (click bar or press Play to animate DAG)",
+    { showLabels: windows.length <= 12, labels: windows.map((win) => `W${win.window_num}`) }
+  );
 }
 
 function drawAnomalyOverlay(ctx, baseSlice, runs, startIdx, w, h) {
